@@ -1,5 +1,6 @@
 // More cooks
 // The same 20 jobs with concurrency 1, 5 and 20. Work that mostly waits (on a server, a disk) gets much faster.
+import { setTimeout as sleep } from 'node:timers/promises';
 import { makeQueue, makeWorker, waitUntilDone } from '../../lib/queue.ts';
 
 const queue = makeQueue('concurrency');
@@ -8,7 +9,7 @@ for (const concurrency of [1, 5, 20]) {
   await queue.obliterate({ force: true });
   await queue.addBulk(Array.from({ length: 20 }, (_, i) => ({ name: 'job', data: { i } })));
   const started = performance.now();
-  const worker = makeWorker('concurrency', () => Bun.sleep(200), { concurrency });
+  const worker = makeWorker('concurrency', async () => { await sleep(200); }, { concurrency });
   await waitUntilDone(queue);
   const s = (performance.now() - started) / 1000;
   await worker.close();

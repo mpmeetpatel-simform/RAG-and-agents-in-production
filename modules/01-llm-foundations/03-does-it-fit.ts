@@ -1,5 +1,6 @@
 // Does everything fit in the prompt?
 // Count the tokens in all of Acme's files and compare with a context window. Then count what pasting them all would cost every day.
+import { glob, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { tokens } from '../../lib/chunk.ts';
@@ -21,7 +22,7 @@ for (const [path, n] of sizes.slice(0, 5)) console.log(`  ${path.padEnd(40)} ${n
 
 // Legal's 2,000-file intranet archive is generated in chapter 5. If it's there, count it too; if not, estimate from its size on disk.
 const LARGE = join(DOCS, '..', 'large');
-const archive = existsSync(LARGE) ? (await Promise.all((await Array.fromAsync(new Bun.Glob('**/*.{md,txt,html}').scan(LARGE))).map(f => Bun.file(join(LARGE, f)).text()))).reduce((n, t) => n + tokens(t), 0) : 0;
+const archive = existsSync(LARGE) ? (await Promise.all((await Array.fromAsync(glob('**/*.{md,txt,html}', { cwd: LARGE }))).map(f => readFile(join(LARGE, f), 'utf8')))).reduce((n, t) => n + tokens(t), 0) : 0;
 const company = total + archive;
 if (archive) console.log(`Plus Legal's archive: about ${archive.toLocaleString('en')} tokens. Together: ${company.toLocaleString('en')}.`);
 

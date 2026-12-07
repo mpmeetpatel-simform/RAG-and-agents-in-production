@@ -8,7 +8,7 @@ It is one continuous engineering story that starts from zero: what a language mo
 
 | What | Why | Install |
 |---|---|---|
-| [Bun](https://bun.sh) | runs everything (TypeScript, tests, the app) | `curl -fsSL https://bun.sh/install \| bash` |
+| [Node.js](https://nodejs.org) 24 or later | runs everything (TypeScript, tests, the app) | `brew install node`, or [nvm](https://github.com/nvm-sh/nvm): `nvm install 24`; then `npm install -g pnpm` |
 | [Podman](https://podman.io) | Postgres, Redis and Docling in containers | `brew install podman podman-compose` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | runs the local models (`llama-server`) | `brew install llama.cpp` |
 | [LM Studio](https://lmstudio.ai) | downloads the models | in LM Studio, download Qwen3-0.6B, Qwen3-Embedding-4B, Qwen3-Embedding-0.6B and Qwen3-Reranker-0.6B |
@@ -21,7 +21,7 @@ The course looks for the models where LM Studio saves them (`~/.lmstudio/models`
 ## Start
 
 ```bash
-bun install
+pnpm install
 ```
 
 ```bash
@@ -29,7 +29,7 @@ cp .env.example .env
 ```
 
 ```bash
-bun run app
+pnpm app
 ```
 
 Open http://localhost:4000 and click **Setup** at the bottom left:
@@ -46,7 +46,7 @@ Follow the chapters in order. Each chapter has a lesson (**Learn**), the files t
 Every step is a plain file, so you can also run it in a terminal, and get the same output as in the app:
 
 ```bash
-bun modules/03-vectors-and-similarity/01-first-embedding.ts
+node modules/03-vectors-and-similarity/01-first-embedding.ts
 ```
 
 The services you start on the Setup page keep running when you close the app. Stop them there when you're done.
@@ -66,10 +66,10 @@ The services you start on the Setup page keep running when you close the app. St
 ```
 modules/      one folder per chapter: README.md (the lesson) + numbered steps
 lib/          code the chapters share; it grows as the course goes on
-app/          the course app (Bun.serve + React)
+app/          the course app (Node's HTTP server + Vite + React)
 data/docs/    Acme's documents (and two other companies, from chapter 6)
 data/questions.jsonl   the test questions with their expected answers (chapter 4)
-tests/        unit and integration tests (chapter 10): bun test
+tests/        unit and integration tests (chapter 10): pnpm test
 SCOREBOARD.md quality after every change     BENCHMARKS.md speed
 ```
 

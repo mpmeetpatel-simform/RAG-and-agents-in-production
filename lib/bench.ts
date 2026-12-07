@@ -1,4 +1,6 @@
 // Measure the same way every time (chapter 8): warm up, repeat, report p50 and p95, write BENCHMARKS.md.
+import { existsSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export type Stats = { runs: number; p50: number; p95: number; mean: number; min: number; max: number };
@@ -20,11 +22,11 @@ export const fmt = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` :
 
 /** Add one row to BENCHMARKS.md (running the same thing again replaces its row). */
 export async function addToBenchmarks(module: string, what: string, setup: string, s: Stats) {
-  const file = Bun.file(join(import.meta.dir, '..', 'BENCHMARKS.md'));
-  let text = (await file.exists()) ? await file.text()
+  const file = join(import.meta.dirname, '..', 'BENCHMARKS.md');
+  let text = existsSync(file) ? await readFile(file, 'utf8')
     : '# Benchmarks\n\nSame measurement, every change. Written by `lib/bench.ts`.\n\n| Date | Chapter | What | Setup | p50 | p95 | Runs |\n|---|---|---|---|---|---|---|\n';
   const key = `${module} | ${what} | ${setup}`;
   const row = `| ${new Date().toISOString().slice(0, 16).replace('T', ' ')} | ${key} | ${fmt(s.p50)} | ${fmt(s.p95)} | ${s.runs} |`;
   text = text.split('\n').filter(l => l.split(' | ').slice(1, 4).join(' | ') !== key).join('\n').trimEnd() + `\n${row}\n`;
-  await Bun.write(file, text);
+  await writeFile(file, text);
 }

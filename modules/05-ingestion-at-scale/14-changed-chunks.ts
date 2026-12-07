@@ -1,15 +1,17 @@
 // Re-embed only what changed
 // Change one section of the travel policy, ingest it, and count how many chunks actually went to the embedder.
 // @manual Edits the travel policy and ingests it again.
-import { join } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { DOCS, ingestFile } from '../../lib/ingest.ts';
 
 const original = join(DOCS, 'acme', 'travel-policy.md');
 const demoRoot = join(DOCS, '..', '.cache', 'demo');
 const changed = join(demoRoot, 'acme', 'travel-policy.md');
-const text = await Bun.file(original).text();
+const text = await readFile(original, 'utf8');
 const edited = text.replace(/(## [^\n]+\n)([^\n]+)/, '$1$2 (Updated: book through the new travel portal, TravelHub.)');
-await Bun.write(changed, edited);
+await mkdir(dirname(changed), { recursive: true });
+await writeFile(changed, edited);
 console.log('Changed one section of travel-policy.md.\n');
 
 let r = await ingestFile(changed, { root: demoRoot });

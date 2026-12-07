@@ -2,6 +2,7 @@
 // Turn one sentence into numbers. Look at how many there are.
 //
 // Needs: the Embedder (Qwen3-Embedding-4B on port 8082). Start it on the app's Setup page.
+import '../../lib/env.ts'; // reads .env (the URLs of the local models)
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { embed } from 'ai';
 

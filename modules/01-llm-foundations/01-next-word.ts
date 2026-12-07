@@ -1,6 +1,7 @@
 // It only picks the next word
 // Give a small local model the start of a sentence and look at its top 5 guesses for the next token, with how sure it is.
 // Uses the small local model (Qwen3-0.6B): start “Small LLM” on the Setup page.
+import '../../lib/env.ts'; // reads .env (the URLs of the local models)
 const server = process.env.NEXT_URL ?? 'http://localhost:8084';
 const start = process.argv.slice(2).join(' ') || 'The capital of France is';
 

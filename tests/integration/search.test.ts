@@ -1,5 +1,5 @@
 // Needs Postgres with Acme ingested (chapter 4) and the embedder running.
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { join } from 'node:path';
 import { sql } from '../../lib/db.ts';
 import { evaluate } from '../../lib/eval.ts';
@@ -25,4 +25,4 @@ test('ingesting the same file twice keeps one copy', async () => {
 test('answer key: recall@5 stays at or above 0.85', async () => {
   const { metrics } = await evaluate(q => denseSearch(q.q, { k: 10, tenant: q.tenant }), { quiet: true });
   expect(metrics.recall5).toBeGreaterThanOrEqual(0.85);
-}, 30_000); // embeds and searches every test question: more than Bun's default 5 s
+}, 30_000); // embeds and searches every test question: more than Vitest's default 5 s

@@ -1,11 +1,12 @@
 // Who owns what
 // Add tenant and groups to documents and chunks, fill them in, and ingest Globex's and Initech's files.
 // @manual Changes the tables and ingests two more companies’ files.
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sql } from '../../lib/db.ts';
 import { DOCS, ingestFile, listFiles } from '../../lib/ingest.ts';
 
-const permissions: Record<string, string[]> = await Bun.file(join(DOCS, 'permissions.json')).json();
+const permissions: Record<string, string[]> = await readFile(join(DOCS, 'permissions.json'), 'utf8').then(JSON.parse);
 for (const table of ['documents', 'chunks']) {
   await sql.unsafe(`alter table ${table} add column if not exists tenant text`);
   await sql.unsafe(`alter table ${table} add column if not exists groups text[] not null default '{}'`);

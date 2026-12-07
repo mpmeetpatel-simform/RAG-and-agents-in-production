@@ -1,6 +1,6 @@
 // Read one file
 // Any Acme file, read two ways: the simple way (what the file gives you) and the clean way (lib/parse.ts).
-// Try others: bun modules/04-basic-rag/02-read-a-file.ts data/docs/acme/it-helpdesk-guide.html
+// Try others: node modules/04-basic-rag/02-read-a-file.ts data/docs/acme/it-helpdesk-guide.html
 import { naiveRead, parseFile } from '../../lib/parse.ts';
 
 const file = process.argv[2] ?? 'data/docs/acme/employee-handbook-2026.pdf';

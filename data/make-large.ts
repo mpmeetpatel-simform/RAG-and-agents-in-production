@@ -1,11 +1,11 @@
 // Generate the large dataset for phase 2 onward: about 2,000 extra Acme files (the old intranet archive).
 // They are realistic noise: look-alike error codes, meeting notes and project pages that *mention*
 // leave, expenses or laptops without giving the answers. Search has to find the real policy among them.
-// Same seed = same files every time.  `bun data/make-large.ts [count]`
-import { rm } from 'node:fs/promises';
-import { join } from 'node:path';
+// Same seed = same files every time.  `node data/make-large.ts [count]`
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
-const OUT = join(import.meta.dir, 'large', 'acme', 'archive'); // in the database: acme/archive/…
+const OUT = join(import.meta.dirname, 'large', 'acme', 'archive'); // in the database: acme/archive/…
 const total = Number(process.argv[2] ?? 2000);
 
 // A tiny seeded random generator, so every student gets the same files.
@@ -100,6 +100,9 @@ for (let i = 0; i < letters; i++) {
 }
 
 await rm(OUT, { recursive: true, force: true });
-await Promise.all(files.map(([path, text]) => Bun.write(join(OUT, path), text)));
+await Promise.all(files.map(async ([path, text]) => {
+  await mkdir(dirname(join(OUT, path)), { recursive: true });
+  await writeFile(join(OUT, path), text);
+}));
 const count = (dir: string) => files.filter(([p]) => p.startsWith(dir)).length;
 console.log(`Wrote ${files.length} files to data/large/acme/archive: ${count('kb/')} help-desk articles, ${count('meeting-notes/')} meeting notes, ${count('projects/')} project pages, ${count('news/')} newsletters.`);

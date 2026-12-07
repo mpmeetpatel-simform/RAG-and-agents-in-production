@@ -2,8 +2,8 @@
 // Ask the same question twice: the second time comes from Redis. Then change a document and see the cache step aside.
 // @manual Adds a document to the database, then removes it.
 import { cached, normalize } from '../../lib/cache.ts';
-import { rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { sql } from '../../lib/db.ts';
 import { ingestFile } from '../../lib/ingest.ts';
 import { search } from '../../lib/search.ts';
@@ -21,9 +21,10 @@ await ask('how many vacation days do i get per year');
 
 // A document changes: new chunks appear, so the data version changes and old cache entries no longer match.
 console.log('\nHR adds a document…');
-const root = join(import.meta.dir, '..', '..', 'data', '.cache', 'demo');
+const root = join(import.meta.dirname, '..', '..', 'data', '.cache', 'demo');
 const file = join(root, 'acme', 'cache-demo.md');
-await Bun.write(file, '# Office notice\n\n## Plants\nPlease water the plants on your floor on Fridays.\n');
+await mkdir(dirname(file), { recursive: true });
+await writeFile(file, '# Office notice\n\n## Plants\nPlease water the plants on your floor on Fridays.\n');
 await ingestFile(file, { root });
 await ask('How many vacation days do I get per year?');
 await sql`delete from documents where path = 'acme/cache-demo.md'`; // its chunks go with it (on delete cascade)

@@ -1,5 +1,5 @@
 // The source of truth for the course documents.
-// `bun data/make-data.ts` turns these into real files (PDF, Word, HTML, Excel…) under data/docs/.
+// `node data/make-data.ts` turns these into real files (PDF, Word, HTML, Excel…) under data/docs/.
 // Everything here is made up: Acme, Globex and Initech are fictional companies.
 
 export type Doc = {

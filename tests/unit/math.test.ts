@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { cosine, dot, length, normalize } from '../../lib/math.ts';
 
 test('cosine of a vector with itself is 1', () => expect(cosine([1, 2, 3], [1, 2, 3])).toBeCloseTo(1));

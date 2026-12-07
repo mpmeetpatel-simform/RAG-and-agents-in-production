@@ -17,5 +17,5 @@ const ms = performance.now() - started;
 console.log(`“${question}”\n`);
 for (const h of hits) console.log(`${h.score.toFixed(3)}  ${h.heading}${h.page ? ` (p.${h.page})` : ''}\n       ${h.content.slice(0, 110)}…\n`);
 const [{ n }] = await sql`select count(*)::int as n from chunks`;
-console.log(`Compared against ${n} chunks in ${ms.toFixed(0)} ms. Try your own: bun modules/04-basic-rag/10-search.ts what is the dress code`);
+console.log(`Compared against ${n} chunks in ${ms.toFixed(0)} ms. Try your own: node modules/04-basic-rag/10-search.ts what is the dress code`);
 process.exit(0);

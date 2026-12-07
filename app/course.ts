@@ -1,10 +1,12 @@
 // Reads the course straight from the modules/ folders: README.md is the lesson, NN-*.ts files are the steps.
 // Nothing about lessons is hard-coded in the app; edit a README and the app shows it.
-import { readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
+import { marked } from 'marked';
 import { dirname, join, resolve } from 'node:path';
 import { highlight, type Lang } from './web/highlight.ts';
 
-export const ROOT = join(import.meta.dir, '..');
+export const ROOT = join(import.meta.dirname, '..');
 const MODULES = join(ROOT, 'modules');
 
 export const PHASES = [
@@ -26,14 +28,16 @@ export type Module = {
   intro: string; parts: Part[]; next: string | null; steps: Step[];
 };
 
-/** Markdown → HTML with Bun's built-in renderer, plus three course conventions:
+/** Markdown → HTML with marked (GitHub-flavoured: tables and all), plus three course conventions:
  *  > quote      → a tinted note (the everyday example)
  *  ```flow      → a diagram: A | *B | C  (* = the part this module is about)
  *  ```viz        → an interactive visual from app/web/viz/: the block holds its name (and an optional argument),
  *                   e.g. ```viz⏎cosine⏎```
  *  tables       → framed like the rest of the app */
+const html = (md: string) => marked.parse(md, { async: false });
+
 export function toHtml(md: string): string {
-  return Bun.markdown.html(md)
+  return html(md)
     .replace(/<pre><code class="language-viz">\s*([\w-]+)\s*([\w-]*)\s*<\/code><\/pre>/g, (_, name: string, arg: string) => `<div data-viz="${name}" data-arg="${arg}"></div>`)
     .replace(/<pre><code class="language-flow">([\s\S]*?)<\/code><\/pre>/g, (_, body: string) =>
       `<div class="frame"><div class="diagram">${body.trim().split(/\s*\|\s*/).map(n =>
@@ -53,15 +57,15 @@ function parseReadme(md: string) {
   const all = sections.map(s => { const [first = '', ...rest] = s.split('\n'); return { title: first.trim(), body: rest.join('\n').trim() }; });
   const nextPart = all.find(p => p.title === 'Next problem');
   return {
-    title, lede: Bun.markdown.html(lede).replace(/^<p>|<\/p>\s*$/g, ''), intro: toHtml(intro),
+    title, lede: html(lede).replace(/^<p>|<\/p>\s*$/g, ''), intro: toHtml(intro),
     parts: all.filter(p => p !== nextPart).map(p => ({ title: p.title, html: toHtml(p.body) })),
-    next: nextPart ? Bun.markdown.html(nextPart.body).replace(/^<p>|<\/p>\s*$/g, '') : null,
+    next: nextPart ? html(nextPart.body).replace(/^<p>|<\/p>\s*$/g, '') : null,
   };
 }
 
 /** The first two comment lines of a step file are its title and its "why". A `// @manual reason` line holds it until Run is pressed. */
 async function readStep(folder: string, file: string): Promise<Step> {
-  const text = await Bun.file(join(MODULES, folder, file)).text(), lines = text.split('\n');
+  const text = await readFile(join(MODULES, folder, file), 'utf8'), lines = text.split('\n');
   if (file.endsWith('.md')) return { file, title: lines[0]!.replace(/^#+\s*/, ''), why: lines.find((l, i) => i > 0 && l.trim()) ?? '', kind: 'read', uses: [] };
   const comments = lines.filter(l => /^(\/\/|--)\s?/.test(l) && !/^\/\/ @/.test(l)).map(l => l.replace(/^(\/\/|--)\s?/, ''));
   const manual = text.match(/^\/\/ @manual (.+)$/m)?.[1];
@@ -80,7 +84,7 @@ async function usesOf(path: string, seen = new Set<string>()): Promise<Set<'db' 
   seen.add(path);
   if (path.endsWith('/lib/db.ts')) out.add('db');
   if (path.endsWith('/lib/queue.ts')) out.add('queue');
-  const text = await Bun.file(path).text().catch(() => '');
+  const text = await readFile(path, 'utf8').catch(() => '');
   for (const m of text.matchAll(/from '(\.\.?\/[^']+\.ts)'/g)) for (const u of await usesOf(resolve(dirname(path), m[1]!), seen)) out.add(u);
   return out;
 }
@@ -92,9 +96,9 @@ export async function listFolders(): Promise<string[]> {
 export async function readModule(folder: string): Promise<Module> {
   const n = Number(folder.slice(0, 2)) - 1; // chapters are numbered from 1 on screen, from 0 in the app
   const files = (await readdir(join(MODULES, folder))).filter(f => /^\d\d-.+\.(ts|sql|md)$/.test(f)).sort();
-  const readme = Bun.file(join(MODULES, folder, 'README.md'));
+  const readme = join(MODULES, folder, 'README.md');
   const fallback = folder.slice(3).replace(/-/g, ' ');
-  const lesson = (await readme.exists()) ? parseReadme(await readme.text())
+  const lesson = existsSync(readme) ? parseReadme(await readFile(readme, 'utf8'))
     : { title: fallback[0]!.toUpperCase() + fallback.slice(1), lede: '', intro: '<p>This module is still being written.</p>', parts: [], next: null };
   return { n, folder, phase: PHASE_OF[n] ?? 4, ...lesson, steps: await Promise.all(files.map(f => readStep(folder, f))) };
 }

@@ -4,11 +4,11 @@
 //
 // Each company gets its own schema and its own read-only database user. The agent's SQL runs logged in as that user,
 // so it can only read that company's tables, and can't change anything.
-import { SQL } from 'bun';
-import { readdir } from 'node:fs/promises';
+import postgres from 'postgres';
+import { readdir, readFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import * as XLSX from 'xlsx';
-import { DATABASE_URL, sql } from './db.ts';
+import { DATABASE_URL, PG_OPTIONS, sql, type Sql } from './db.ts';
 import { DOCS } from './ingest.ts';
 
 const name = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'col';
@@ -16,7 +16,7 @@ export const schemaFor = (tenant: string) => `sheets_${name(tenant)}`;
 
 /** Load every public spreadsheet of every company into Postgres. Safe to run again. Returns the tables made. */
 export async function loadSheets(root = DOCS) {
-  const permissions: Record<string, string[]> = await Bun.file(join(root, 'permissions.json')).json().catch(() => ({}));
+  const permissions: Record<string, string[]> = await readFile(join(root, 'permissions.json'), 'utf8').then(JSON.parse, () => ({}));
   const made: { tenant: string; table: string; rows: number; columns: string[] }[] = [];
   for (const tenant of (await readdir(root, { withFileTypes: true })).filter(d => d.isDirectory()).map(d => d.name)) {
     const schema = schemaFor(tenant), role = `${schema}_reader`;
@@ -27,7 +27,7 @@ export async function loadSheets(root = DOCS) {
     await sql.unsafe(`grant usage on schema ${schema} to ${role}`);
     for (const file of (await readdir(join(root, tenant))).filter(f => ['.csv', '.xlsx'].includes(extname(f)))) {
       if (permissions[`${tenant}/${file}`]?.length) continue; // restricted (like salary bands): never in reach of SQL
-      const bytes = await Bun.file(join(root, tenant, file)).bytes();
+      const bytes = await readFile(join(root, tenant, file));
       const wb = extname(file) === '.csv' ? XLSX.read(new TextDecoder().decode(bytes), { type: 'string', raw: true }) : XLSX.read(bytes, { type: 'array' });
       for (const sheet of wb.SheetNames) {
         const [header, ...rows] = XLSX.utils.sheet_to_json<(string | number)[]>(wb.Sheets[sheet]!, { header: 1 }).filter(r => r.length);
@@ -38,7 +38,7 @@ export async function loadSheets(root = DOCS) {
         const isNumber = (v: unknown) => typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()));
         const numeric = columns.map((_, i) => rows.every(r => r[i] === undefined || r[i] === '' || isNumber(r[i])));
         await sql.unsafe(`create table ${schema}.${table} (${columns.map((c, i) => `"${c}" ${numeric[i] ? 'numeric' : 'text'}`).join(', ')})`);
-        for (const r of rows) await sql.unsafe(`insert into ${schema}.${table} values (${columns.map((_, i) => `$${i + 1}`).join(', ')})`, columns.map((_, i) => (r[i] === undefined || r[i] === '' ? null : r[i])));
+        for (const r of rows) await sql.unsafe(`insert into ${schema}.${table} values (${columns.map((_, i) => `$${i + 1}`).join(', ')})`, columns.map((_, i) => (r[i] === undefined || r[i] === '' ? null : r[i])) as (string | number | null)[]);
         await sql.unsafe(`grant select on ${schema}.${table} to ${role}`);
         made.push({ tenant, table, rows: rows.length, columns });
       }
@@ -58,7 +58,7 @@ export async function describeTables(tenant: string): Promise<string> {
  * A connection that logs in as the company's reader: its own key. Switching the admin connection to that role
  * is not enough, because the query itself could switch back with "reset role".
  */
-const readers = new Map<string, Promise<SQL>>();
+const readers = new Map<string, Promise<Sql>>();
 function readerFor(tenant: string) {
   const role = `${schemaFor(tenant)}_reader`;
   let reader = readers.get(role);
@@ -66,7 +66,7 @@ function readerFor(tenant: string) {
     reader = sql.unsafe(`alter role ${role} login password '${role}'`).then(() => {
       const url = new URL(DATABASE_URL);
       url.username = url.password = role;
-      return new SQL(url.href, { max: 2 });
+      return postgres(url.href, { ...PG_OPTIONS, max: 2 }) as unknown as Sql;
     });
     reader.catch(() => readers.delete(role));
     readers.set(role, reader);

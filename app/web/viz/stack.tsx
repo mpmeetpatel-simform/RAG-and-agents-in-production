@@ -7,7 +7,7 @@ import { Figure, VectorStrip } from './kit.tsx';
 type Piece = { name: string; is: string; job: string; where: string; from: number; status?: string; group: 'you' | 'app' | 'data' | 'model' };
 const PIECES: Piece[] = [
   { name: 'Browser', is: 'this page (React)', job: 'Where you ask, and see answers and sources.', where: 'app/web/', from: 1, group: 'you' },
-  { name: 'Bun', is: 'runs our TypeScript', job: 'The server: serves this page, runs every step, talks to everything below.', where: 'app/server.ts · :4002', from: 1, group: 'app' },
+  { name: 'Node.js', is: 'runs our TypeScript', job: 'The server: serves this page, runs every step, talks to everything below.', where: 'app/server.ts · :4002', from: 1, group: 'app' },
   { name: 'ChatGPT', is: 'a large LLM, in the cloud', job: 'Writes the answers. Reached through your signed-in account.', where: 'lib/ai.ts', from: 1, status: 'chat', group: 'model' },
   { name: 'Small LLM', is: 'Qwen3 0.6B, on your Mac', job: 'Shows how a model picks the next word (chapter 1 only).', where: 'llama-server · :8084', from: 1, status: 'nextWord', group: 'model' },
   { name: 'Embedding model', is: 'Qwen3-Embedding 4B, on your Mac', job: 'Turns text into 2,560 numbers.', where: 'llama-server · :8082', from: 3, status: 'embedder', group: 'model' },

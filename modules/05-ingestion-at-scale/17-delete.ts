@@ -1,14 +1,14 @@
 // Deletes reach the vectors
 // Add a file, ingest it, delete the file, then sync: the document and all its chunks are gone, and nothing is orphaned.
 // @manual Adds a file to the database, then deletes it.
-import { rm } from 'node:fs/promises';
+import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sql } from '../../lib/db.ts';
 import { DOCS, ingestFile, listFiles } from '../../lib/ingest.ts';
 
 const LARGE = join(DOCS, '..', 'large');
 const temp = join(DOCS, 'acme', 'temporary-notice.md');
-await Bun.write(temp, '# Temporary notice\n\n## Office closed\nThe Amsterdam office is closed on Friday for maintenance.\n');
+await writeFile(temp, '# Temporary notice\n\n## Office closed\nThe Amsterdam office is closed on Friday for maintenance.\n');
 await ingestFile(temp);
 console.log('Ingested temporary-notice.md. Now the file is deleted from the folder.\n');
 await rm(temp);

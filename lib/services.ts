@@ -2,15 +2,20 @@
 //   Models     → llama-server (llama.cpp) runs the GGUF files LM Studio downloaded
 //   Containers → Podman runs Postgres, Redis and Docling (see compose.yaml)
 //   ChatGPT    → signed in through aisubs (lib/ai.ts)
-import { RedisClient } from 'bun';
+import './env.ts';
+import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { chatAccounts } from './ai.ts';
 import { sql } from './db.ts';
+import { connectRedis } from './redis.ts';
 
 const env = process.env;
-const ROOT = join(import.meta.dir, '..');
+const ROOT = join(import.meta.dirname, '..');
+/** Is this program installed (somewhere on the PATH)? */
+const installed = (cmd: string) => (env.PATH ?? '').split(delimiter).some(dir => dir && existsSync(join(dir, cmd)));
 const MODELS_DIR = (env.MODELS_DIR ?? '~/.lmstudio/models').replace(/^~/, homedir());
 const EMBED_URL = env.EMBED_URL ?? 'http://localhost:8082/v1';
 const EMBED_URL_SMALL = env.EMBED_URL_SMALL ?? 'http://localhost:8083/v1';
@@ -43,11 +48,11 @@ const portOf = (url: string) => new URL(url).port;
 async function startModel(id: ModelId) {
   const m = MODELS[id], path = join(MODELS_DIR, m.file);
   if (!existsSync(path)) throw new Error(`Model file not found:\n${path}\nDownload it in LM Studio, or set MODELS_DIR in .env.`);
-  if (!Bun.which('llama-server')) throw new Error('llama-server is not installed. Install it with: brew install llama.cpp');
+  if (!installed('llama-server')) throw new Error('llama-server is not installed. Install it with: brew install llama.cpp');
   await freePort(portOf(m.url));
   mkdirSync(join(ROOT, 'data/.logs'), { recursive: true });
   const log = openSync(join(ROOT, `data/.logs/${id}.log`), 'w');
-  Bun.spawn(['llama-server', ...m.flags, '--port', portOf(m.url), '-m', path], { cwd: ROOT, stdin: 'ignore', stdout: log, stderr: log }).unref();
+  spawn('llama-server', [...m.flags, '--port', portOf(m.url), '-m', path], { cwd: ROOT, stdio: ['ignore', log, log] }).unref();
 }
 
 const stopModel = (id: ModelId) => freePort(portOf(MODELS[id].url));
@@ -75,24 +80,24 @@ export async function freePort(port: number | string) {
   }
   const stillThere = async () => (await listeners(port)).filter(l => found.some(f => f.pid === l.pid));
   const deadline = Date.now() + 3000;
-  while (Date.now() < deadline && (await stillThere()).length) await Bun.sleep(100);
+  while (Date.now() < deadline && (await stillThere()).length) await sleep(100);
   for (const p of await stillThere()) { try { process.kill(p.pid, 'SIGKILL'); } catch {} }
-  await Bun.sleep(200);
+  await sleep(200);
   const left = await stillThere();
   if (left.length) throw new Error(`Port ${port} is held by "${left[0]!.command.slice(0, 80)}" (pid ${left[0]!.pid}), and it couldn't be stopped. Close that program, then try again.`);
 }
 
 /** A command, run from the repo folder. Throws with its output if it fails. */
-async function run(cmd: string[]) {
-  const proc = Bun.spawn(cmd, { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
-  const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
-  if (code !== 0) throw new Error(`${cmd.join(' ')} failed:\n${(err || out).trim().split('\n').slice(-5).join('\n')}`);
-  return out;
+function run([program, ...args]: string[]) {
+  return new Promise<string>((resolve, reject) => execFile(program!, args, { cwd: ROOT }, (error, out, err) => {
+    if (error) reject(new Error(`${[program, ...args].join(' ')} failed:\n${(err || out || error.message).trim().split('\n').slice(-5).join('\n')}`));
+    else resolve(out);
+  }));
 }
 
 /** Start a container from compose.yaml. On a Mac, Podman runs containers in a small Linux VM: start it first if it's off. */
 async function startContainer(name: string, url: string) {
-  if (!Bun.which('podman')) throw new Error('Podman is not installed. Install it with: brew install podman podman-compose');
+  if (!installed('podman')) throw new Error('Podman is not installed. Install it with: brew install podman podman-compose');
   if (process.platform === 'darwin' || process.platform === 'win32') {
     const state = await run(['podman', 'machine', 'inspect', '--format', '{{.State}}']).catch(() => '');
     if (!state.includes('running')) await run(['podman', 'machine', 'start']);
@@ -123,14 +128,14 @@ export const SERVICES = {
   },
   postgres: {
     name: 'Postgres', what: 'stores chunks and vectors', from: 3,
-    check: () => Promise.race([sql`select 1`.then(() => true, () => false), Bun.sleep(1500).then(() => false)]),
+    check: () => Promise.race([sql`select 1`.then(() => true, () => false), sleep(1500).then(() => false)]),
     up: () => startContainer('postgres', env.DATABASE_URL ?? 'postgres://rag:rag@localhost:5433/rag'), down: () => stopContainer('postgres'),
   },
   redis: {
     name: 'Redis', what: 'the job queue and cache', from: 4,
     check: async () => {
-      const redis = new RedisClient(env.REDIS_URL ?? 'redis://localhost:6379', { connectionTimeout: 1500, autoReconnect: false });
-      try { await redis.connect(); return (await redis.ping()) === 'PONG'; } catch { return false; } finally { redis.close(); }
+      const redis = connectRedis({ lazyConnect: true, connectTimeout: 1500, retryStrategy: () => null, maxRetriesPerRequest: 0 });
+      try { await redis.connect(); return (await redis.ping()) === 'PONG'; } catch { return false; } finally { redis.disconnect(); }
     },
     up: () => startContainer('redis', env.REDIS_URL ?? 'redis://localhost:6379'), down: () => stopContainer('redis'),
   },

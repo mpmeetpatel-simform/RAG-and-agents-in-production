@@ -1,6 +1,7 @@
 // Ingest through the queue
 // Queue every Acme file (the file's hash is the job id, so duplicates are ignored), and watch progress as workers ingest.
 // @manual Takes a few minutes: ingests every file through the queue.
+import { setTimeout as sleep } from 'node:timers/promises';
 import { join } from 'node:path';
 import { DOCS, fileHash, ingestFile, listFiles, type IngestResult } from '../../lib/ingest.ts';
 import { makeEvents, makeQueue, makeWorker, waitUntilDone } from '../../lib/queue.ts';
@@ -24,7 +25,7 @@ events.on('completed', ({ returnvalue }) => {
 
 const worker = makeWorker<{ path: string }, IngestResult>('ingest-simple', job => ingestFile(job.data.path, { ocr: true }), { concurrency: 4 });
 await waitUntilDone(queue);
-await Bun.sleep(300);
+await sleep(300);
 console.log(`\n${done} done. Unchanged files were skipped by their hash, so this was fast. Change the text of one file and run again: only that file is re-ingested.`);
 await worker.close(); await events.close(); await queue.close();
 process.exit(0);

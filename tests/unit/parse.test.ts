@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { parseHtml, parseMarkdown, parseSheet } from '../../lib/parse.ts';
 import * as XLSX from 'xlsx';
 

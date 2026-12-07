@@ -1,9 +1,11 @@
 // The answer key (chapter 10): the same questions, run through every setup the course built.
 //
-//   bun lib/eval.ts                 dense search (chapter 4)
-//   bun lib/eval.ts hybrid          chapter 9
-//   bun lib/eval.ts rerank          chapter 9
-//   bun lib/eval.ts rerank --judge  also generate answers and grade them with the LLM
+//   node lib/eval.ts                 dense search (chapter 4)
+//   node lib/eval.ts hybrid          chapter 9
+//   node lib/eval.ts rerank          chapter 9
+//   node lib/eval.ts rerank --judge  also generate answers and grade them with the LLM
+import { existsSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { answer, judge } from './answer.ts';
 import { search, type Hit, type Mode } from './search.ts';
@@ -12,10 +14,10 @@ import { search, type Hit, type Mode } from './search.ts';
 export type Question = { q: string; answer: string; quote: string; also?: string[]; tenant: string; tags: string[] };
 export type Result = { question: Question; rank: number | null; ms: number; correct?: boolean };
 
-const ROOT = join(import.meta.dir, '..');
+const ROOT = join(import.meta.dirname, '..');
 
 export async function loadQuestions(tenant: string | null = 'acme'): Promise<Question[]> {
-  const lines = (await Bun.file(join(ROOT, 'data', 'questions.jsonl')).text()).trim().split('\n');
+  const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
   return lines.map(l => JSON.parse(l) as Question).filter(q => !tenant || q.tenant === tenant);
 }
 
@@ -90,17 +92,17 @@ export function printReport(name: string, { results, metrics: m }: { results: Re
 
 /** Add one row to SCOREBOARD.md so progress is visible over time. */
 export async function addToScoreboard(module: string, setup: string, m: Metrics) {
-  const file = Bun.file(join(ROOT, 'SCOREBOARD.md'));
-  let text = (await file.exists()) ? await file.text() : `# Scoreboard\n\nThe same test questions after every change. Written by \`lib/eval.ts\`.\n\n| Date | Chapter | Setup | recall@5 | hit@1 | MRR | Correct | p95 |\n|---|---|---|---|---|---|---|---|\n`;
+  const file = join(ROOT, 'SCOREBOARD.md');
+  let text = existsSync(file) ? await readFile(file, 'utf8') : `# Scoreboard\n\nThe same test questions after every change. Written by \`lib/eval.ts\`.\n\n| Date | Chapter | Setup | recall@5 | hit@1 | MRR | Correct | p95 |\n|---|---|---|---|---|---|---|---|\n`;
   const correct = m.correct === undefined ? '' : m.correct.toFixed(2);
   const row = `| ${new Date().toISOString().slice(0, 16).replace('T', ' ')} | ${module} | ${setup} | ${m.recall5.toFixed(2)} | ${m.hit1.toFixed(2)} | ${m.mrr.toFixed(2)} | ${correct} | ${Math.round(m.p95ms)} ms |`;
   // Running the same step again replaces its row instead of adding a copy.
   const same = (line: string) => line.split(' | ').slice(1, 3).join(' | ') === `${module} | ${setup}`;
   text = text.split('\n').filter(l => !same(l)).join('\n').trimEnd() + `\n${row}\n`;
-  await Bun.write(file, text);
+  await writeFile(file, text);
 }
 
-// ----- CLI: bun lib/eval.ts [dense|keyword|hybrid|rerank] [--judge] -----
+// ----- CLI: node lib/eval.ts [dense|keyword|hybrid|rerank] [--judge] -----
 if (import.meta.main) {
   const mode = (process.argv.find(a => ['dense', 'keyword', 'hybrid', 'rerank'].includes(a)) ?? 'dense') as Mode;
   const withJudge = process.argv.includes('--judge');

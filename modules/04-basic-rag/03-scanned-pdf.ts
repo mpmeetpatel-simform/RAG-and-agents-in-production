@@ -2,10 +2,11 @@
 // The overtime policy is a scan: no text inside. Docling reads the picture (OCR) and gives the text back.
 //
 // Needs: Docling. Start it on the app's Setup page (the first start downloads the OCR models: give it a few minutes).
+import { readFile } from 'node:fs/promises';
 import { parsePdf, parseWithDocling } from '../../lib/parse.ts';
 
 const file = 'data/docs/acme/overtime-policy.pdf';
-const bytes = await Bun.file(file).bytes();
+const bytes = await readFile(file);
 
 const plain = await parsePdf(bytes);
 console.log(`plain text extraction: ${plain.blocks.length} blocks ${plain.scanned ? '(scanned: there is no text in this PDF)' : ''}`);

@@ -1,9 +1,10 @@
 // A row needs its header
 // A bare row means nothing on its own. Write each row with its column names, so it reads like a sentence.
+import { readFile } from 'node:fs/promises';
 import * as XLSX from 'xlsx';
 import { parseSheet } from '../../lib/parse.ts';
 
-const bytes = await Bun.file('data/docs/acme/benefits-overview.xlsx').bytes();
+const bytes = await readFile('data/docs/acme/benefits-overview.xlsx');
 const sheet = XLSX.read(bytes).Sheets[XLSX.read(bytes).SheetNames[0]!]!;
 
 console.log('— a row as it is stored —');

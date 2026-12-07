@@ -1,4 +1,4 @@
-// `bun app/worker.ts`: ingestion workers that keep running and wait for files.
+// `node app/worker.ts`: ingestion workers that keep running and wait for files.
 // Start as many as you like (in more terminals, or on more machines): they share the same queues.
 import { createStatusTable, startWorkers } from '../lib/pipeline.ts';
 

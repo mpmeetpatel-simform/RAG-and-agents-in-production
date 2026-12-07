@@ -10,4 +10,4 @@ for (const [i, c] of chunks.entries()) {
   console.log(`#${i + 1}  ${c.heading}${c.page ? `  (page ${c.page})` : ''}  · ${tokens(c.text)} tokens`);
   console.log(`    ${c.text.replace(/\n/g, '\n    ')}\n`);
 }
-console.log('Try another file: bun modules/04-basic-rag/07-see-chunks.ts data/docs/acme/benefits-overview.xlsx');
+console.log('Try another file: node modules/04-basic-rag/07-see-chunks.ts data/docs/acme/benefits-overview.xlsx');

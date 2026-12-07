@@ -1,5 +1,6 @@
 // Rate limits
 // 10 workers, but at most 5 jobs start per second, so the embedding server is never flooded.
+import { setTimeout as sleep } from 'node:timers/promises';
 import { makeQueue, makeWorker, waitUntilDone } from '../../lib/queue.ts';
 
 const queue = makeQueue('ratelimit');
@@ -11,7 +12,7 @@ const perSecond = new Map<number, number>();
 const worker = makeWorker('ratelimit', async () => {
   const second = Math.floor((performance.now() - t0) / 1000);
   perSecond.set(second, (perSecond.get(second) ?? 0) + 1);
-  await Bun.sleep(50);
+  await sleep(50);
 }, { concurrency: 10, limiter: { max: 5, duration: 1000 } });
 await waitUntilDone(queue);
 await worker.close();

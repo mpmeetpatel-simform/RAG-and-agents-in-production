@@ -1,8 +1,8 @@
-// Builds the course documents from data/corpus.ts:  bun data/make-data.ts
+// Builds the course documents from data/corpus.ts:  node data/make-data.ts
 // The files are already in the repo, so you only need this if you change corpus.ts.
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { $ } from 'bun';
+import { execFileSync } from 'node:child_process';
 import { Document, HeadingLevel, Packer, Paragraph } from 'docx';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import * as XLSX from 'xlsx';
@@ -78,14 +78,14 @@ async function pdf(doc: Doc) {
 
 // A "scanned" PDF: only a picture of the page, no text inside. Needs OCR (module 02).
 async function scannedPdf(doc: Doc, out: string) {
-  const tmp = join(import.meta.dir, '.cache');
+  const tmp = join(import.meta.dirname, '.cache');
   await mkdir(tmp, { recursive: true });
-  await Bun.write(join(tmp, 'page.pdf'), await pdf(doc));
-  await $`sips -s format png -s formatOptions 150 ${join(tmp, 'page.pdf')} --out ${join(tmp, 'page.png')}`.quiet(); // macOS renders the page to an image
+  await writeFile(join(tmp, 'page.pdf'), await pdf(doc));
+  execFileSync('sips', ['-s', 'format', 'png', '-s', 'formatOptions', '150', join(tmp, 'page.pdf'), '--out', join(tmp, 'page.png')], { stdio: 'ignore' }); // macOS renders the page to an image
   const image = await PDFDocument.create();
-  const png = await image.embedPng(await Bun.file(join(tmp, 'page.png')).bytes());
+  const png = await image.embedPng(await readFile(join(tmp, 'page.png')));
   image.addPage([595, 842]).drawImage(png, { x: 0, y: 0, width: 595, height: 842 });
-  await Bun.write(out, await image.save());
+  await writeFile(out, await image.save());
 }
 
 const csv = (rows: Doc['rows']) => rows!.map(r => r.map(c => /[",]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n') + '\n';
@@ -94,19 +94,19 @@ async function write(doc: Doc, root: string) {
   const out = join(root, doc.path);
   await mkdir(dirname(out), { recursive: true });
   const ext = doc.path.split('.').pop();
-  if (ext === 'md' || ext === 'txt') await Bun.write(out, doc.md!.trim() + '\n');
-  else if (ext === 'html') await Bun.write(out, html(doc));
-  else if (ext === 'docx') await Bun.write(out, await docx(doc));
-  else if (ext === 'pdf') doc.scanned ? await scannedPdf(doc, out) : await Bun.write(out, await pdf(doc));
-  else if (ext === 'csv') await Bun.write(out, csv(doc.rows));
+  if (ext === 'md' || ext === 'txt') await writeFile(out, doc.md!.trim() + '\n');
+  else if (ext === 'html') await writeFile(out, html(doc));
+  else if (ext === 'docx') await writeFile(out, await docx(doc));
+  else if (ext === 'pdf') doc.scanned ? await scannedPdf(doc, out) : await writeFile(out, await pdf(doc));
+  else if (ext === 'csv') await writeFile(out, csv(doc.rows));
   else if (ext === 'xlsx') {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(doc.rows!), doc.title.slice(0, 31));
-    await Bun.write(out, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
+    await writeFile(out, XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }));
   } else throw new Error(`No writer for ${doc.path}`);
 }
 
-const docsDir = join(import.meta.dir, 'docs'), updatesDir = join(import.meta.dir, 'updates');
+const docsDir = join(import.meta.dirname, 'docs'), updatesDir = join(import.meta.dirname, 'updates');
 await rm(docsDir, { recursive: true, force: true });
 await rm(updatesDir, { recursive: true, force: true });
 for (const d of [...ACME, ...OTHERS]) await write(d, docsDir);
@@ -114,7 +114,7 @@ for (const d of UPDATES) await write(d, updatesDir);
 
 // Who may read what (module 10). Files not listed are readable by everyone in their company.
 const permissions = Object.fromEntries([...ACME, ...OTHERS].filter(d => d.groups).map(d => [d.path, d.groups]));
-await Bun.write(join(docsDir, 'permissions.json'), JSON.stringify(permissions, null, 2) + '\n');
-await rm(join(import.meta.dir, '.cache'), { recursive: true, force: true });
+await writeFile(join(docsDir, 'permissions.json'), JSON.stringify(permissions, null, 2) + '\n');
+await rm(join(import.meta.dirname, '.cache'), { recursive: true, force: true });
 
 console.log(`wrote ${ACME.length} Acme docs, ${OTHERS.length} Globex/Initech docs, ${UPDATES.length} update(s)`);

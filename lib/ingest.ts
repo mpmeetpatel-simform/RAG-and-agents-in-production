@@ -1,12 +1,13 @@
 // File → parse → chunk → embed → save. Built in chapter 4; workers (chapter 5) call the same steps.
-import { readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
 import { embed } from './ai.ts';
 import { chunk as chunkDoc, header, toEmbed, type Chunk } from './chunk.ts';
 import { hasColumn, sql, toVector } from './db.ts';
 import { parseFile, SUPPORTED, type Parsed } from './parse.ts';
 
-export const DOCS = join(import.meta.dir, '..', 'data', 'docs');
+export const DOCS = join(import.meta.dirname, '..', 'data', 'docs');
 
 /** Every supported file under a folder. */
 export async function listFiles(dir: string): Promise<string[]> {
@@ -15,11 +16,11 @@ export async function listFiles(dir: string): Promise<string[]> {
 }
 
 /** A fingerprint of the file's bytes. Same bytes = same hash, so unchanged files can be skipped. */
-export const fileHash = async (path: string) => new Bun.CryptoHasher('sha256').update(await Bun.file(path).bytes()).digest('hex');
+export const fileHash = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
 
 let permissions: Record<string, string[]> | undefined;
 const groupsFor = async (rel: string) => {
-  permissions ??= await Bun.file(join(DOCS, 'permissions.json')).json().catch(() => ({}));
+  permissions ??= await readFile(join(DOCS, 'permissions.json'), 'utf8').then(JSON.parse).catch(() => ({}));
   return permissions![rel] ?? [];
 };
 

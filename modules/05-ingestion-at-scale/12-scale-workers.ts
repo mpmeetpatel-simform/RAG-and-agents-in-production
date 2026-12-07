@@ -7,7 +7,7 @@ import { listFiles } from '../../lib/ingest.ts';
 import { parseFile } from '../../lib/parse.ts';
 import { makeQueue, makeWorker, waitUntilDone } from '../../lib/queue.ts';
 
-const files = (await listFiles(join(import.meta.dir, '..', '..', 'data', 'large', 'acme'))).slice(0, 300);
+const files = (await listFiles(join(import.meta.dirname, '..', '..', 'data', 'large', 'acme'))).slice(0, 300);
 const queue = makeQueue<{ path: string }>('parse-bench');
 console.log('parse workers   time     files/sec');
 for (const concurrency of [1, 4, 8]) {

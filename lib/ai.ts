@@ -1,6 +1,7 @@
 // Every model call in the course goes through this file.
 //   Embeddings → local llama-server (Qwen3-Embedding)          embed(), embedQuery()
 //   Chat       → your ChatGPT account(s) through aisubs (npm)  chat(), chatModel()
+import './env.ts';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { embedMany, streamText, type ModelMessage } from 'ai';
@@ -94,7 +95,7 @@ export async function chatAccounts(): Promise<string[]> {
   const wanted = env.CHATGPT_ACCOUNTS?.split(',').map(s => s.trim()).filter(Boolean);
   const accounts = wanted?.length ? wanted.filter(a => signedIn.includes(a)) : signedIn;
   if (!accounts.length) throw new Error(`No ChatGPT account is signed in${wanted?.length ? ` (CHATGPT_ACCOUNTS=${wanted.join(',')})` : ''}.
-Sign in on the app's Setup page (bun run app, then Setup).`);
+Sign in on the app's Setup page (pnpm app, then Setup).`);
   return accounts;
 }
 

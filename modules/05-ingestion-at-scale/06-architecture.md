@@ -14,7 +14,7 @@ Read this before running anything: it's the whole ingestion system.
                          ingest_files: one row per file: queued → parsing → embedding → done | empty | failed
 ```
 
-The code is in `lib/pipeline.ts` (about 100 lines). Long-running workers: `bun app/worker.ts`.
+The code is in `lib/pipeline.ts` (about 100 lines). Long-running workers: `node app/worker.ts`.
 
 Rules that keep it correct:
 

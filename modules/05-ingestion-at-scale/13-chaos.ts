@@ -1,27 +1,29 @@
 // Chaos: kill a worker mid-job
 // Start a worker, queue 40 files, kill the worker with SIGKILL halfway, start a new one. Every file must end up saved exactly once.
 // @manual Starts and kills workers; takes a minute or two.
+import { setTimeout as sleep } from 'node:timers/promises';
 import { join } from 'node:path';
 import { sql } from '../../lib/db.ts';
 import { listFiles } from '../../lib/ingest.ts';
 import { enqueueFiles, stageCounts } from '../../lib/pipeline.ts';
+import { startScript } from '../../lib/run.ts';
 
-const root = join(import.meta.dir, '..', '..', 'data', 'large');
+const root = join(import.meta.dirname, '..', '..', 'data', 'large');
 const files = (await listFiles(join(root, 'acme', 'archive', 'projects'))).slice(0, 40);
 if (files.length < 40) { console.log('Run chapter 5 step 10 first (the archive).'); process.exit(1); }
 const rels = files.map(f => f.slice(root.length + 1));
 const prefix = rels; // count only these 40 files
-const startWorker = () => Bun.spawn(['bun', 'app/worker.ts'], { stdout: 'ignore', stderr: 'ignore', env: { ...process.env, PARSE_CONCURRENCY: '2', EMBED_CONCURRENCY: '1' } });
+const startWorker = () => startScript('app/worker.ts', [], { stdio: 'ignore', env: { ...process.env, PARSE_CONCURRENCY: '2', EMBED_CONCURRENCY: '1' } });
 const progress = async () => { const c = await stageCounts(prefix); return `done ${c.done}, in progress ${c.queued + c.parsing + c.embedding}, failed ${c.failed}`; };
 
 let worker = startWorker();
-await Bun.sleep(1500);
+await sleep(1500);
 await enqueueFiles(files, root, { force: true });
 console.log('Worker started, 40 files queued (forced, so they are all re-done).');
-while ((await stageCounts(prefix)).done < 10) await Bun.sleep(300);
+while ((await stageCounts(prefix)).done < 10) await sleep(300);
 worker.kill('SIGKILL');
 console.log(`\n💥 Killed the worker with SIGKILL: ${await progress()}`);
-await Bun.sleep(1000);
+await sleep(1000);
 console.log('Jobs it was holding are locked. When the lock runs out (~15 s), a new worker takes them over.\n');
 
 worker = startWorker();
@@ -30,7 +32,7 @@ for (;;) {
   const c = await stageCounts(prefix);
   if (c.done + c.failed >= files.length && c.queued + c.parsing + c.embedding === 0) break;
   console.log(`${String(Math.round((performance.now() - t0) / 1000)).padStart(3)} s  ${await progress()}`);
-  await Bun.sleep(3000);
+  await sleep(3000);
 }
 worker.kill();
 

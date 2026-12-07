@@ -1,7 +1,7 @@
 # RAG: Basics → Production (plan)
 
 > Learn RAG from zero to production, step by step, all **local and free**.
-> Rule #1: **keep it simple.** One runtime (Bun), one package.json, one compose file, plain `.ts` files you run one by one.
+> Rule #1: **keep it simple.** One runtime (Node.js), one package.json, one compose file, plain `.ts` files you run one by one.
 
 ---
 
@@ -9,20 +9,20 @@
 
 | What | Tool |
 |---|---|
-| Runtime, tests, env, server, Postgres client, Redis client | **Bun** (built-ins: `Bun.serve`, `Bun.sql`, `Bun.redis`, `bun test`, auto `.env`) |
+| Runtime, tests, env, server, Postgres client, Redis client | **Node.js** (runs `.ts` files as they are; `postgres` and `ioredis` clients, Vitest for tests, `.env` loaded by `lib/env.ts`) |
 | LLM + embeddings code | Vercel AI SDK (`@ai-sdk/openai-compatible`) |
 | Embedding models | Qwen3-Embedding-4B (default, 2,560 numbers) · Qwen3-Embedding-0.6B (chapter 8), served by `llama-server` on :8082 / :8083 |
 | Reranker | Qwen3-Reranker-0.6B on `llama-server` :8081, scored by reading its “yes”/“no” probabilities (chapter 9) |
 | Chat model | your ChatGPT account(s) through the aisubs npm package, in-process (no server), rotating accounts when one hits a limit |
 | Database | ParadeDB = Postgres + pgvector + pg_search (BM25), in Podman on :5433 |
-| Queue | BullMQ + Redis, in Podman (from chapter 5), using Bun's Redis client |
+| Queue | BullMQ + Redis, in Podman (from chapter 5), using ioredis |
 | PDF parsing for hard PDFs | Docling, in Podman (from chapter 4) |
-| UI (from chapter 4) | core-loop's look, rebuilt in plain CSS + React 19 + lucide, served by `Bun.serve` on :4000 (no Vite, no Tailwind) |
+| UI (from chapter 4) | core-loop's look, rebuilt in plain CSS + React 19 + lucide, served by Node's HTTP server + Vite on :4000 (no Tailwind) |
 
 Why not LM Studio for the models: its engine crashed on this machine, so `llama-server` runs the GGUF files LM Studio downloaded.
 No .pptx parsing: the formats are pdf, docx, html, md, txt, csv, xlsx.
 
-No ORM, no web framework, no monorepo. Raw SQL. Original files stay in `data/` and are served by `Bun.serve`.
+No ORM, no web framework, no monorepo. Raw SQL. Original files stay in `data/` and are served by the app server.
 
 ---
 
@@ -35,7 +35,7 @@ RAG-basics-to-production/
 ├── SCOREBOARD.md        # quality: eval results, one row per run (auto-written)
 ├── BENCHMARKS.md        # speed: benchmark results, one row per run (auto-written, from chapter 8)
 ├── package.json         # one package.json for everything
-├── .env                 # model names, DB url (Bun loads it automatically)
+├── .env                 # model names, DB url (lib/env.ts loads it)
 ├── compose.yaml         # postgres, redis, docling
 │
 ├── data/
@@ -46,12 +46,12 @@ RAG-basics-to-production/
 │
 ├── lib/                 # small helpers reused by later chapters (grows slowly)
 │   ├── ai.ts            # embed() via llama-server, chat() via aisubs (ChatGPT)
-│   ├── db.ts            # Bun.sql connection + which columns exist yet
+│   ├── db.ts            # Postgres connection (postgres npm package) + which columns exist yet
 │   ├── eval.ts          # run questions → score → SCOREBOARD.md
 │   └── …                # parse, chunk, ingest, search, queue, pipeline, bench, sheets, agent, trace, cache, safety
 │
 ├── app/                 # the RAG Lab UI + API (arrives in chapter 4, grows after)
-│   ├── server.ts        # Bun.serve: serves the UI + /api/chat, /api/models, /api/docs …
+│   ├── server.ts        # Node HTTP + Vite: serves the UI + /api/chat, /api/models, /api/docs …
 │   └── web/             # React UI in core-loop style (tokens copied from core-loop)
 │
 ├── mockups/
@@ -67,7 +67,7 @@ RAG-basics-to-production/
 ```
 
 **Every chapter = one folder = a README + numbered files.** The app reads them: README → Learn tab + slides, numbered files → Steps tab.
-Run them in order: `bun modules/03-vectors-and-similarity/01-first-embedding.ts`.
+Run them in order: `node modules/03-vectors-and-similarity/01-first-embedding.ts`.
 The README is the lesson: each `##` section goes Problem → idea → visual → real numbers → the steps that build it.
 
 When something is useful later (like `embed()` or the eval runner), it moves to `lib/`. That's it.
@@ -82,7 +82,7 @@ When something is useful later (like `embed()` or the eval runner), it moves to 
 ```
 
 A search result counts as correct if it contains the `quote`. This works no matter how we chunk.
-`bun lib/eval.ts` → prints scores and adds a row to `SCOREBOARD.md`, so every change shows a number.
+`node lib/eval.ts` → prints scores and adds a row to `SCOREBOARD.md`, so every change shows a number.
 
 ---
 

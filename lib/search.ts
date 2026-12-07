@@ -3,6 +3,7 @@
 //   keyword → chapter 9 (exact words, BM25)
 //   hybrid  → chapter 9 (both, merged with RRF)
 //   rerank  → chapter 9 (hybrid, then a reranker reorders the top 20)
+import './env.ts';
 import { EMBED_MODEL, embedQuery } from './ai.ts';
 import { changed, record, since } from './calls.ts';
 import { hasColumn, hasIndex, sql, toVector } from './db.ts';

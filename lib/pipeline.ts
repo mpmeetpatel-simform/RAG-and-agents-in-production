@@ -3,6 +3,7 @@
 //   file → [parse queue: CPU] → [embed queue: model server] → Postgres
 //
 // Every file has a row in ingest_files saying where it is. Every job is safe to run twice.
+import { createHash } from 'node:crypto';
 import { relative } from 'node:path';
 import { embed } from './ai.ts';
 import { chunk, toEmbed, type Chunk } from './chunk.ts';
@@ -34,7 +35,7 @@ const setStage = (rel: string, stage: string, error: string | null = null) =>
   sql`update ingest_files set stage = ${stage}, error = ${error} where path = ${rel}`;
 
 /** The job id is a hash of path + content: the same file twice is one job; a changed file is a new job. */
-const jobId = (rel: string, hash: string) => new Bun.CryptoHasher('sha1').update(`${rel}\n${hash}`).digest('hex');
+const jobId = (rel: string, hash: string) => createHash('sha1').update(`${rel}\n${hash}`).digest('hex');
 
 /** Queue files for ingestion. Unchanged files that are already in the database are skipped. */
 export async function enqueueFiles(paths: string[], root: string, opts: { ocr?: boolean; force?: boolean } = {}) {
@@ -92,5 +93,5 @@ export async function stageCounts(prefix: string | string[] = '') {
   return Object.fromEntries(STAGES.map(s => [s, rows.find((r: { stage: string }) => r.stage === s)?.n ?? 0])) as Record<(typeof STAGES)[number], number>;
 }
 
-/** Are workers running somewhere (another terminal, `bun app/worker.ts`)? */
+/** Are workers running somewhere (another terminal, `node app/worker.ts`)? */
 export const workersRunning = async () => (await parseQueue.getWorkersCount()) > 0 && (await embedQueue.getWorkersCount()) > 0;

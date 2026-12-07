@@ -1,6 +1,9 @@
 // Turn any file into clean text blocks that remember where they came from.
 // Built step by step in chapter 4; later modules just call parseFile().
+import './env.ts';
+import { readFile } from 'node:fs/promises';
 import { extname, basename } from 'node:path';
+import { Parser } from 'htmlparser2';
 import mammoth from 'mammoth';
 import { extractText, getDocumentProxy } from 'unpdf';
 import * as XLSX from 'xlsx';
@@ -36,13 +39,22 @@ export async function parseHtml(html: string): Promise<Omit<Parsed, 'path'>> {
     }
     current = null;
   };
-  // Only text inside <main> (or <article>) counts. nav, aside, footer and banners are ignored.
-  const inContent = 'main h1, main h2, main h3, main p, main li, article h1, article h2, article h3, article p, article li';
-  const rewriter = new HTMLRewriter().on(inContent, {
-    element(el) { flush(); current = { tag: el.tagName, text: '' }; el.onEndTag(flush); },
-    text(chunk) { if (current) current.text += chunk.text; },
+  // Only headings, paragraphs and list items inside <main> (or <article>) count. nav, aside, footer and banners are ignored.
+  const KEEP = new Set(['h1', 'h2', 'h3', 'p', 'li']);
+  const open: string[] = [];  // the elements we're inside right now, outermost first
+  const kept: number[] = [];  // how deep each kept element that is still open sits
+  const parser = new Parser({
+    onopentag(tag) {
+      if (KEEP.has(tag) && open.some(t => t === 'main' || t === 'article')) { flush(); current = { tag, text: '' }; kept.push(open.length); }
+      open.push(tag);
+    },
+    ontext(text) { if (current) current.text += text; },
+    onclosetag() {
+      open.pop();
+      if (kept.at(-1) === open.length) { kept.pop(); flush(); }
+    },
   });
-  await rewriter.transform(new Response(html)).text();
+  parser.end(html);
   flush();
   return { title, blocks };
 }
@@ -107,31 +119,31 @@ const titleFromPath = (path: string) => basename(path, extname(path)).replace(/[
 
 /** Parse any supported file. */
 export async function parseFile(path: string, opts: { ocr?: boolean } = {}): Promise<Parsed> {
-  const file = Bun.file(path), ext = extname(path).toLowerCase();
+  const ext = extname(path).toLowerCase();
   let parsed: Omit<Parsed, 'path'> & { scanned?: boolean };
-  if (ext === '.md' || ext === '.txt') parsed = parseMarkdown(await file.text());
-  else if (ext === '.html') parsed = await parseHtml(await file.text());
-  else if (ext === '.docx') parsed = await parseDocx(await file.bytes());
+  if (ext === '.md' || ext === '.txt') parsed = parseMarkdown(await readFile(path, 'utf8'));
+  else if (ext === '.html') parsed = await parseHtml(await readFile(path, 'utf8'));
+  else if (ext === '.docx') parsed = await parseDocx(await readFile(path));
   else if (ext === '.pdf') {
-    parsed = await parsePdf(await file.bytes());
-    if (parsed.scanned && opts.ocr) parsed = await parseWithDocling(await file.bytes(), basename(path));
+    parsed = await parsePdf(await readFile(path));
+    if (parsed.scanned && opts.ocr) parsed = await parseWithDocling(await readFile(path), basename(path));
     else if (parsed.scanned) parsed.warning = 'scanned PDF: no text found (needs OCR)';
-  } else if (ext === '.csv' || ext === '.xlsx') parsed = parseSheet(await file.bytes(), titleFromPath(path), ext === '.csv');
+  } else if (ext === '.csv' || ext === '.xlsx') parsed = parseSheet(await readFile(path), titleFromPath(path), ext === '.csv');
   else throw new Error(`Don't know how to read ${ext} files`);
   return { path, title: parsed.title || titleFromPath(path), blocks: parsed.blocks, warning: parsed.warning };
 }
 
 /** What a simple read gets, before any of the cleaning above: for showing what parsing fixes (chapter 4). */
 export async function naiveRead(path: string): Promise<string> {
-  const file = Bun.file(path), ext = extname(path).toLowerCase();
-  if (ext === '.pdf') return (await extractText(await getDocumentProxy(new Uint8Array(await file.bytes())), { mergePages: true })).text;
-  if (ext === '.html') return (await file.text()).replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '\n').replace(/&amp;/g, '&');
-  if (ext === '.docx') return (await mammoth.extractRawText({ buffer: Buffer.from(await file.bytes()) })).value;
+  const ext = extname(path).toLowerCase();
+  if (ext === '.pdf') return (await extractText(await getDocumentProxy(new Uint8Array(await readFile(path))), { mergePages: true })).text;
+  if (ext === '.html') return (await readFile(path, 'utf8')).replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '\n').replace(/&amp;/g, '&');
+  if (ext === '.docx') return (await mammoth.extractRawText({ buffer: await readFile(path) })).value;
   if (ext === '.xlsx' || ext === '.csv') {
-    const wb = XLSX.read(await file.bytes(), { type: 'array' });
+    const wb = XLSX.read(await readFile(path), { type: 'array' });
     return wb.SheetNames.map(n => XLSX.utils.sheet_to_csv(wb.Sheets[n]!)).join('\n');
   }
-  return file.text();
+  return readFile(path, 'utf8');
 }
 
 export const SUPPORTED = ['.md', '.txt', '.html', '.docx', '.pdf', '.csv', '.xlsx'];

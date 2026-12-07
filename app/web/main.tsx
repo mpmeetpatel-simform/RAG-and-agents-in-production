@@ -404,7 +404,7 @@ function Steps(p: {
   return (
     <div className="scroll"><div className="col steps">
       <h1>Steps</h1>
-      <p className="muted" style={{ margin: 0 }}>The real code, running on your machine (the same as <span className="mono">bun modules/{mod.folder}/…</span> in a terminal). Open a step and it runs.</p>
+      <p className="muted" style={{ margin: 0 }}>The real code, running on your machine (the same as <span className="mono">node modules/{mod.folder}/…</span> in a terminal). Open a step and it runs.</p>
       {mod.steps.length === 0 && <div className="empty">No steps in this chapter yet.</div>}
       {mod.steps.length > 0 && <div className="steplist">
         {mod.steps.map((s, i) => {
@@ -434,7 +434,7 @@ function Steps(p: {
                 {s.kind === 'run' && <div className="bench">
                   <CodeView folder={mod.folder} file={s.file} />
                   <div className="pane">
-                    <div className="pane-head"><span>What it printed {out?.running && <span className="live">running</span>}</span><span className="mono muted">$ bun {s.file}{s.input ? ` "${inputOf(s)}"` : ''}</span></div>
+                    <div className="pane-head"><span>What it printed {out?.running && <span className="live">running</span>}</span><span className="mono muted">$ node {s.file}{s.input ? ` "${inputOf(s)}"` : ''}</span></div>
                     {out ? <div className="term" ref={term}>{out.text || ' '}
                       {!out.running && out.code !== 0 && <span className="exit">{'\n'}Stopped with exit code {out.code}. Read the message above.</span>}</div>
                       : <p className="muted pad">Not run yet. Press <b>Run</b>.</p>}

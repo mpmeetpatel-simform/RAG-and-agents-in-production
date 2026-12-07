@@ -1,5 +1,5 @@
 // Leak test (chapter 6): nobody sees another company's chunks, and only HR sees HR-only files.
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'vitest';
 import { hasColumn, sql } from '../../lib/db.ts';
 import { search } from '../../lib/search.ts';
 

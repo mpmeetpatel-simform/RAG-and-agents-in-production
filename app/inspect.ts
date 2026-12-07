@@ -1,6 +1,7 @@
 // What the step workbench shows next to the code: the real database and the real queues, as they are right now.
-import { RedisClient } from 'bun';
+import type { Redis } from 'ioredis';
 import { sql } from '../lib/db.ts';
+import { connectRedis } from '../lib/redis.ts';
 
 export type Column = { name: string; type: string; key?: 'pk' | 'fk'; ref?: string };
 export type Table = { name: string; rows: number; rls: boolean; columns: Column[]; indexes: { name: string; kind: string }[] };
@@ -82,17 +83,17 @@ export async function sampleRows(table: string, upto = 99) {
 }
 
 // BullMQ keeps each queue under bull:<name>:… keys: lists for waiting and running jobs, sorted sets for the rest.
-let redis: RedisClient | null = null;
+let redis: Redis | null = null;
 export async function queueSnapshot() {
-  redis ??= new RedisClient(process.env.REDIS_URL ?? 'redis://localhost:6379');
-  const metas = (await redis.send('KEYS', ['bull:*:meta'])) as string[];
+  redis ??= connectRedis();
+  const metas = await redis.keys('bull:*:meta');
   const names = [...new Set(metas.map(k => k.split(':').slice(1, -1).join(':')))].sort();
   return Promise.all(names.map(async name => {
     const k = (s: string) => `bull:${name}:${s}`;
     const [waiting, active, delayed, prioritized, completed, failed] = await Promise.all([
-      redis!.send('LLEN', [k('wait')]), redis!.send('LLEN', [k('active')]), redis!.send('ZCARD', [k('delayed')]),
-      redis!.send('ZCARD', [k('prioritized')]), redis!.send('ZCARD', [k('completed')]), redis!.send('ZCARD', [k('failed')]),
-    ]) as number[];
+      redis!.llen(k('wait')), redis!.llen(k('active')), redis!.zcard(k('delayed')),
+      redis!.zcard(k('prioritized')), redis!.zcard(k('completed')), redis!.zcard(k('failed')),
+    ]);
     return { name, waiting: waiting! + prioritized!, active: active!, retrying: delayed!, done: completed!, failed: failed! };
   }));
 }

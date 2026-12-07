@@ -97,7 +97,7 @@ knows
 stack 1
 ```
 
-Two models so far: a small one on your Mac, to look inside, and ChatGPT, to answer. **Bun** runs our TypeScript and connects them.
+Two models so far: a small one on your Mac, to look inside, and ChatGPT, to answer. **Node.js** runs our TypeScript and connects them.
 
 ## Next problem
 

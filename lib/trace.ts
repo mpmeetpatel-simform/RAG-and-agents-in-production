@@ -17,7 +17,12 @@ export async function createTraceTable() {
 export class Trace {
   spans: Span[] = [];
   private started = performance.now();
-  constructor(public question: string, public who = '') {}
+  question: string;
+  who: string;
+  constructor(question: string, who = '') {
+    this.question = question;
+    this.who = who;
+  }
 
   /** Time one step and remember what it returned (via `describe`), or the error if it failed. */
   async step<T>(name: string, fn: () => Promise<T>, describe?: (result: T) => unknown): Promise<T> {

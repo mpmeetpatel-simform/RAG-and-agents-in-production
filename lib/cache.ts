@@ -1,9 +1,11 @@
 // Caching and rate limits (chapter 10), both in Redis.
-import { RedisClient } from 'bun';
+import { createHash } from 'node:crypto';
+import type { Redis } from 'ioredis';
 import { sql } from './db.ts';
+import { connectRedis } from './redis.ts';
 
-let client: RedisClient | undefined;
-const redis = () => (client ??= new RedisClient(process.env.REDIS_URL ?? 'redis://localhost:6379'));
+let client: Redis | undefined;
+const redis = () => (client ??= connectRedis());
 
 /**
  * The data version: changes whenever a chunk is added or removed.
@@ -15,7 +17,7 @@ async function dataVersion() {
 }
 
 const keyOf = async (parts: unknown[]) =>
-  `rag:cache:${new Bun.CryptoHasher('sha1').update(JSON.stringify([await dataVersion(), ...parts])).digest('hex')}`;
+  `rag:cache:${createHash('sha1').update(JSON.stringify([await dataVersion(), ...parts])).digest('hex')}`;
 
 /** Return the cached value for these inputs, or compute it, store it for `ttl` seconds, and return it. */
 export async function cached<T>(parts: unknown[], compute: () => Promise<T>, ttl = 3600): Promise<{ value: T; hit: boolean }> {
@@ -23,7 +25,7 @@ export async function cached<T>(parts: unknown[], compute: () => Promise<T>, ttl
   const stored = await redis().get(key);
   if (stored) return { value: JSON.parse(stored) as T, hit: true };
   const value = await compute();
-  await redis().send('SET', [key, JSON.stringify(value), 'EX', String(ttl)]);
+  await redis().set(key, JSON.stringify(value), 'EX', ttl);
   return { value, hit: false };
 }
 

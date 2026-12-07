@@ -17,4 +17,4 @@ const ranked = SENTENCES.map((text, i) => ({ text, score: cosine(q!, vectors[i]!
 console.log(`question: "${question}"\n`);
 console.log('rank  score  sentence');
 ranked.slice(0, 3).forEach((r, i) => console.log(` ${i + 1}    ${r.score.toFixed(2)}   ${r.text}`));
-console.log(`\nTry your own: bun modules/03-vectors-and-similarity/04-search-in-memory.ts "can I park my electric car?"`);
+console.log(`\nTry your own: node modules/03-vectors-and-similarity/04-search-in-memory.ts "can I park my electric car?"`);

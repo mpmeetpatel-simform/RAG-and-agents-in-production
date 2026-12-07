@@ -3,11 +3,12 @@
 // @manual Writes draft questions to a file for you to check.
 //
 // Needs: ChatGPT (sign in on the app's Setup page). Writes data/questions.draft.jsonl, never the real file.
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chat, needChat } from '../../lib/ai.ts';
 
 const file = process.argv[2] ?? 'data/docs/acme/remote-work-policy.md';
-const text = await Bun.file(file).text();
+const text = await readFile(file, 'utf8');
 
 await needChat();
 const reply = await chat(
@@ -26,6 +27,6 @@ for (const d of drafts) {
   if (found) ok++;
   console.log(`${found ? '✓' : '✗ quote not in document'}  ${d.q}\n     quote: "${d.quote}"`);
 }
-const out = join(import.meta.dir, '..', '..', 'data', 'questions.draft.jsonl');
-await Bun.write(out, drafts.map(d => JSON.stringify({ ...d, tenant: 'acme', tags: [] })).join('\n') + '\n');
+const out = join(import.meta.dirname, '..', '..', 'data', 'questions.draft.jsonl');
+await writeFile(out, drafts.map(d => JSON.stringify({ ...d, tenant: 'acme', tags: [] })).join('\n') + '\n');
 console.log(`\n${ok}/${drafts.length} quotes check out. Read data/questions.draft.jsonl, keep the good ones, and paste them into data/questions.jsonl.`);

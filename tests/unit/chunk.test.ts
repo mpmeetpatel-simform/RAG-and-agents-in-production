@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { byHeadings, bySentences, fixedSize, tokens } from '../../lib/chunk.ts';
 import type { Parsed } from '../../lib/parse.ts';
 

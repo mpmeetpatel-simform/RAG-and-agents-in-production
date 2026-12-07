@@ -1,5 +1,6 @@
 // Your first queue
 // Add five jobs to a queue, then start a worker that does them. The jobs wait in Redis until someone picks them up.
+import { setTimeout as sleep } from 'node:timers/promises';
 import { makeQueue, makeWorker, waitUntilDone } from '../../lib/queue.ts';
 
 const queue = makeQueue<{ file: string }>('hello');
@@ -12,7 +13,7 @@ console.log('\nNo worker yet, so nothing happens. Now a worker starts:\n');
 
 const started = performance.now();
 const worker = makeWorker<{ file: string }>('hello', async job => {
-  await Bun.sleep(300); // pretend to parse and embed
+  await sleep(300); // pretend to parse and embed
   console.log(`  ${Math.round(performance.now() - started).toString().padStart(5)} ms  done: ${job.data.file}`);
 });
 

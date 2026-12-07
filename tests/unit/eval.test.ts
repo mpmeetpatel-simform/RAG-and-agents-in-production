@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test } from 'vitest';
 import { isMatch, metrics, rankOf } from '../../lib/eval.ts';
 
 test('isMatch ignores case, spacing and quote style', () => expect(isMatch('He said  “Hello  World”.', '"hello world"')).toBe(true));
