@@ -1,0 +1,10 @@
+# Parking Rules (Amsterdam office)
+
+## Booking
+There are 12 parking spots. Book a spot in FacilityBot no earlier than 7 days ahead.
+
+## Electric cars
+Spots 1 to 4 have chargers. Move your car when it is full so others can charge.
+
+## Visitors
+Visitors can park in spot 12 if the host books it for them.

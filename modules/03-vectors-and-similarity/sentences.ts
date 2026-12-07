@@ -1,0 +1,23 @@
+// 20 sentences copied from Acme's handbook and policies.
+export const SENTENCES = [
+  'Full-time staff get 25 days of annual leave a year, plus public holidays.',
+  'You can carry over up to 5 unused days into the next year, but they must be used by 31 March.',
+  'Public holidays are not counted as leave.',
+  'If you are ill, tell your manager before 10:00 on the first day.',
+  'From the fourth day in a row you need a note from a doctor.',
+  'The primary caregiver receives 12 weeks of fully paid parental leave.',
+  'Most roles can work from home up to 3 days a week.',
+  'New employees get a one-time home office allowance of €300.',
+  'While travelling for work you can claim up to €40 per day for meals.',
+  'Hotels are capped at €180 per night.',
+  'Passwords must be at least 14 characters long.',
+  'Laptops lock automatically after 5 minutes of inactivity.',
+  'Every employee has a learning budget of €1,500 per year.',
+  'Reviews happen twice a year, in April and October.',
+  'Salaries are paid on the 25th of each month.',
+  'There are 12 parking spots. Book a spot in FacilityBot no earlier than 7 days ahead.',
+  'Spots 1 to 4 have chargers for electric cars.',
+  'You may accept gifts worth less than €50.',
+  'Acme was founded in 2009 in Amsterdam.',
+  'Monday: lentil soup, chicken wraps, and a vegan bowl.',
+];

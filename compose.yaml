@@ -1,0 +1,26 @@
+# The containers the course needs (the models run on your Mac with llama-server).
+# Start and stop them on the app's Setup page.
+services:
+  postgres:
+    # ParadeDB = plain Postgres + pgvector (vectors) + pg_search (BM25, module 12)
+    image: docker.io/paradedb/paradedb:latest
+    ports: ["5433:5432"]
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: rag
+    volumes: [pgdata:/var/lib/postgresql]
+
+  redis:
+    # The job queue for background workers (module 06)
+    image: docker.io/library/redis:8-alpine
+    ports: ["6379:6379"]
+
+  docling:
+    # Optional: better PDF parsing and OCR (module 02). Start with: podman compose --profile docling up -d
+    image: quay.io/docling-project/docling-serve-cpu:latest
+    ports: ["5001:5001"]
+    profiles: ["docling"]
+
+volumes:
+  pgdata: {}

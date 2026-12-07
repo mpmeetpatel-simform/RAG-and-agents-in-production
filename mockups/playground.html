@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RAG Lab mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Tokens from core-loop (src/web/styles/tokens.css). Neutral only: color is reserved for status dots. */
+  :root, [data-theme="light"] {
+    --background: oklch(0.982 0 0); --sidebar: oklch(0.93 0 0); --card: oklch(0.996 0 0);
+    --composer: oklch(0.996 0 0); --muted: oklch(0.94 0 0); --code: oklch(0.955 0 0);
+    --user-bubble: oklch(0.94 0 0); --sidebar-selection: oklch(0.9 0 0);
+    --foreground: oklch(0.22 0 0); --muted-foreground: oklch(0.5 0 0);
+    --primary: oklch(0.14 0 0); --primary-foreground: oklch(0.99 0 0);
+    --border: color-mix(in oklch, var(--foreground) 10%, transparent);
+    --border-strong: color-mix(in oklch, var(--foreground) 16%, transparent);
+    --tint: color-mix(in oklch, var(--foreground) 3.5%, transparent);
+    --success: oklch(0.62 0.15 150); --warning: oklch(0.7 0.14 70); --mark: oklch(0.85 0.1 90 / .45);
+  }
+  [data-theme="dark"] {
+    --background: oklch(0.185 0 0); --sidebar: oklch(0.165 0 0); --card: oklch(0.215 0 0);
+    --composer: oklch(0.215 0 0); --muted: oklch(0.25 0 0); --code: oklch(0.16 0 0);
+    --user-bubble: oklch(0.26 0 0); --sidebar-selection: oklch(0.235 0 0);
+    --foreground: oklch(0.9 0 0); --muted-foreground: oklch(0.66 0 0);
+    --primary: oklch(0.86 0 0); --primary-foreground: oklch(0.16 0 0);
+    --border: color-mix(in oklch, var(--foreground) 14%, transparent);
+    --border-strong: color-mix(in oklch, var(--foreground) 22%, transparent);
+    --tint: color-mix(in oklch, var(--foreground) 4%, transparent);
+    --success: oklch(0.72 0.15 150); --warning: oklch(0.78 0.13 75); --mark: oklch(0.75 0.12 90 / .22);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--background); color: var(--foreground); font: 14px/1.5 "Manrope", system-ui, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; letter-spacing: -.01em; }
+  .muted { color: var(--muted-foreground); }
+  svg.lucide { width: 14px; height: 14px; stroke-width: 1.75; flex: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+  .hidden { display: none !important; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .rise { animation: rise .22s ease-out both; }
+
+  .app { display: grid; grid-template-columns: 256px 1fr auto; height: 100vh; }
+
+  /* ---------- Buttons (core-loop ui/button.tsx sizes) ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 16px; border-radius: 8px; font-size: 12px; font-weight: 500; white-space: nowrap; border: 1px solid transparent; transition: background-color .15s; }
+  .btn.sm { height: 28px; padding: 0 12px; }
+  .btn.xs { height: 24px; padding: 0 8px; gap: 4px; }
+  .btn.default { background: var(--primary); color: var(--primary-foreground); }
+  .btn.default:hover { background: color-mix(in oklch, var(--primary) 85%, transparent); }
+  .btn.outline { border-color: var(--border); }
+  .btn.outline:hover { background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  .btn.ghost:hover { background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  .icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: var(--muted-foreground); }
+  .icon-btn:hover, .icon-btn.on { background: color-mix(in oklch, var(--muted) 60%, transparent); color: var(--foreground); }
+  kbd { font: 500 10.5px "JetBrains Mono", monospace; color: var(--muted-foreground); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar { background: var(--sidebar); display: flex; flex-direction: column; padding: 8px 6px; font-size: 13px; min-height: 0; }
+  .side-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .brand { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 10px; font-weight: 600; }
+  .brand span { display: flex; gap: 8px; align-items: center; }
+  .row { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; width: 100%; }
+  .row:hover, .row.active { background: var(--sidebar-selection); }
+  .row .end { margin-left: auto; }
+  .section { padding: 16px 8px 4px; font-size: 12px; color: var(--muted-foreground); }
+  .phase { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; width: 100%; }
+  .phase:hover { background: var(--sidebar-selection); }
+  .phase .chev { color: var(--muted-foreground); transition: transform .15s; }
+  .phase.closed .chev { transform: rotate(-90deg); }
+  .phase .end { margin-left: auto; }
+  .mod { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px 0 30px; border-radius: 7px; width: 100%; }
+  .mod:hover { background: var(--sidebar-selection); }
+  .mod.active { background: var(--sidebar-selection); font-weight: 600; }
+  .mod.todo { color: var(--muted-foreground); }
+  .mod .num { font: 11px "JetBrains Mono", monospace; color: var(--muted-foreground); width: 16px; }
+  .mod .end { margin-left: auto; color: var(--muted-foreground); display: flex; }
+  .now-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--foreground); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: inline-block; flex: none; }
+  .dot.warn { background: var(--warning); }
+
+  /* ---------- Main ---------- */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100vh; background: var(--background); }
+  .header { height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 20px; font-size: 13px; flex: none; }
+  .crumb { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); white-space: nowrap; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .crumb b { overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1100px) { .crumb span, .crumb svg { display: none; } }
+  .crumb b { color: var(--foreground); font-weight: 600; }
+  .seg { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: color-mix(in oklch, var(--muted) 50%, transparent); }
+  .seg button { height: 26px; padding: 0 10px; border-radius: 6px; font-size: 12px; color: var(--muted-foreground); display: flex; align-items: center; gap: 6px; }
+  .seg button:hover { color: var(--foreground); }
+  .seg button.on { background: var(--background); color: var(--foreground); font-weight: 500; }
+  .head-right { flex: none; margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .scroll { flex: 1; overflow-y: auto; min-height: 0; }
+  .col { max-width: 720px; margin: 0 auto; padding: 0 32px; }
+
+  /* ---------- Lesson prose ---------- */
+  .lesson { padding: 40px 0 120px; font-size: 15px; line-height: 1.7; }
+  .lesson .eyebrow { font-size: 12.5px; color: var(--muted-foreground); }
+  .lesson h1 { font-size: 28px; line-height: 1.2; letter-spacing: -.02em; margin: 6px 0 10px; font-weight: 700; }
+  .lesson .lede { font-size: 16px; color: var(--muted-foreground); margin: 0 0 8px; }
+  .lesson h2 { font-size: 18px; letter-spacing: -.01em; margin: 40px 0 8px; font-weight: 600; }
+  .lesson p { margin: 10px 0; color: color-mix(in oklch, var(--foreground) 88%, transparent); }
+  .lesson ul { margin: 10px 0; padding-left: 20px; }
+  .lesson li { margin: 4px 0; }
+  .note { background: var(--tint); border-radius: 10px; padding: 12px 16px; margin: 16px 0; font-size: 14px; }
+  .note b { font-weight: 600; }
+  .frame { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 18px 0; }
+  .lesson table, .results table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  thead { background: var(--tint); }
+  th { text-align: left; font-weight: 600; padding: 8px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 8px 14px; border-top: 1px solid var(--border); color: color-mix(in oklch, var(--foreground) 88%, transparent); vertical-align: top; }
+  tbody tr:first-child td { border-top: 0; }
+  tbody tr:hover td { background: color-mix(in oklch, var(--foreground) 2.5%, transparent); }
+  .diagram { padding: 28px 20px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; background: var(--tint); }
+  .node { border: 1px solid var(--border); background: var(--background); border-radius: 8px; padding: 8px 14px; font-size: 13px; text-align: center; }
+  .node small { display: block; font: 11px "JetBrains Mono", monospace; color: var(--muted-foreground); }
+  .node.focus { border-color: var(--foreground); font-weight: 600; }
+  .diagram .arrow { color: var(--muted-foreground); }
+  dl { margin: 12px 0; }
+  dt { font-weight: 600; margin-top: 12px; }
+  dd { margin: 2px 0 0; color: var(--muted-foreground); }
+
+  .part { display: none; }
+  .part.shown { display: block; }
+  .reveal { display: flex; align-items: center; gap: 12px; margin-top: 32px; }
+  .reveal .hint { color: var(--muted-foreground); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .reveal .skip { margin-left: auto; }
+  .progress { display: flex; gap: 3px; align-items: center; }
+  .progress i { width: 14px; height: 3px; border-radius: 2px; background: var(--border-strong); }
+  .progress i.on { background: var(--foreground); }
+
+  .quiz-q { font-weight: 600; margin: 14px 0 6px; }
+  .quiz-a { color: var(--muted-foreground); margin: 6px 0 12px; }
+
+  /* ---------- Steps ---------- */
+  .steps { padding: 40px 0 120px; }
+  .steps h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .steplist { margin-top: 20px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .srow { border-top: 1px solid var(--border); }
+  .srow:first-child { border-top: 0; }
+  .shead { display: flex; align-items: center; gap: 12px; padding: 12px 14px; width: 100%; }
+  .shead:hover { background: color-mix(in oklch, var(--foreground) 2.5%, transparent); }
+  .snum { font: 500 11px "JetBrains Mono", monospace; color: var(--muted-foreground); width: 18px; }
+  .stitle { font-weight: 500; }
+  .srow.todo .stitle { color: var(--muted-foreground); }
+  .shead .end { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: 12px; }
+  .sbody { padding: 0 14px 14px 44px; font-size: 13.5px; }
+  .sbody p { margin: 0 0 10px; color: color-mix(in oklch, var(--foreground) 88%, transparent); }
+  .cmd { display: flex; align-items: center; gap: 8px; }
+  .term { background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font: 12px/1.65 "JetBrains Mono", monospace; white-space: pre; overflow-x: auto; margin-top: 10px; min-height: 40px; }
+  .term .c { color: var(--muted-foreground); }
+  .term .em { color: var(--foreground); font-weight: 500; }
+
+  /* ---------- Results ---------- */
+  .results { padding: 40px 0 120px; }
+  .results h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
+  tr.cur td { color: var(--foreground); font-weight: 600; }
+  .cellbar { display: flex; align-items: center; gap: 10px; }
+  .meter { width: 96px; height: 4px; border-radius: 4px; background: var(--muted); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--foreground); opacity: .75; }
+
+  /* ---------- Course map ---------- */
+  .map { padding: 48px 0 120px; }
+  .map h1 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 6px; }
+  .phase-list { margin-top: 28px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .prow { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--border); width: 100%; }
+  .prow:first-child { border-top: 0; }
+  .prow:hover { background: color-mix(in oklch, var(--foreground) 2.5%, transparent); }
+  .prow .pn { font: 500 12px "JetBrains Mono", monospace; color: var(--muted-foreground); }
+  .prow .pt { font-weight: 600; }
+  .prow .pd { color: var(--muted-foreground); font-size: 13px; }
+  .prow .end { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: 12px; }
+
+  /* ---------- Try it (chat) ---------- */
+  .user-bubble { display: flex; justify-content: flex-end; margin: 24px 0; }
+  .user-bubble div { background: var(--user-bubble); padding: 8px 14px; border-radius: 16px; border-top-right-radius: 6px; max-width: 80%; }
+  .tl-head { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; margin: 0 -8px; border-radius: 8px; font-size: 13px; width: calc(100% + 16px); }
+  .tl-head:hover { background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  .tl-head .end, .step .end { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--muted-foreground); }
+  .tl-body { margin: 2px 0 12px 15px; border-left: 1px solid var(--border); padding-left: 12px; }
+  .step { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px; border-radius: 7px; font-size: 13px; width: 100%; }
+  .step:hover { background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  .step .verb { color: var(--muted-foreground); }
+  .chunks { margin: 4px 0 8px 22px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .chunk { display: grid; grid-template-columns: 24px 1fr 120px; gap: 10px; align-items: center; padding: 8px 12px; font-size: 12.5px; border-top: 1px solid var(--border); }
+  .chunk:first-child { border-top: 0; }
+  .chunk:hover { background: color-mix(in oklch, var(--foreground) 2.5%, transparent); cursor: pointer; }
+  .chunk.cut { opacity: .45; }
+  .chunk .n { font: 11px "JetBrains Mono", monospace; color: var(--muted-foreground); }
+  .chunk .doc { font-weight: 500; }
+  .chunk .path { font-size: 11.5px; color: var(--muted-foreground); }
+  .chunk .v { font-size: 11.5px; color: var(--muted-foreground); margin-left: 6px; }
+  .score { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .answer p { margin: 8px 0; }
+  .answer ul { margin: 6px 0; padding-left: 20px; }
+  .cite { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; font: 500 10.5px "JetBrains Mono", monospace; border-radius: 5px; background: var(--muted); color: var(--muted-foreground); vertical-align: 1px; margin-left: 2px; }
+  .cite:hover { background: var(--foreground); color: var(--background); }
+  .sources { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 6px; }
+  .source { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px; font-size: 12px; }
+  .source:hover { background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  .stats { display: flex; align-items: center; gap: 12px; margin: 8px 0 28px; color: var(--muted-foreground); }
+  .stats span { display: flex; align-items: center; gap: 4px; }
+  .stats .actions { margin-left: auto; display: flex; }
+
+  .composer-wrap { padding: 8px 0 16px; position: relative; width: 100%; flex: none; }
+  .composer { background: var(--composer); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 14px oklch(0 0 0 / .14); }
+  .composer:focus-within, .composer:hover { border-color: var(--border-strong); }
+  .strip { display: flex; align-items: center; gap: 2px; min-height: 32px; padding: 4px; border-bottom: 1px solid color-mix(in oklch, var(--border) 50%, transparent); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+  .chip:hover { background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  textarea { width: 100%; background: transparent; border: 0; outline: 0; resize: none; color: var(--foreground); font: inherit; padding: 10px 12px 4px; height: 44px; }
+  textarea::placeholder { color: var(--muted-foreground); }
+  .toolbar { display: flex; align-items: center; gap: 2px; min-height: 32px; padding: 4px; }
+  .toolbar .right { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .brandtile { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; background: var(--foreground); color: var(--background); font: 700 8px "JetBrains Mono", monospace; }
+  .send { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--primary); color: var(--primary-foreground); margin-left: 4px; }
+  .status { display: flex; align-items: center; gap: 14px; padding: 8px 4px 0; color: var(--muted-foreground); }
+  .status span { display: flex; align-items: center; gap: 5px; }
+
+  .pop { position: absolute; bottom: 112px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px oklch(0 0 0 / .3); padding: 4px; z-index: 10; display: none; width: 300px; }
+  .pop.open { display: block; }
+  .group { font-size: 11px; color: var(--muted-foreground); padding: 8px 8px 4px; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; }
+  .opt:hover { background: color-mix(in oklch, var(--muted) 60%, transparent); }
+  .opt.locked { opacity: .45; }
+  .opt .tile { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--border); display: grid; place-items: center; }
+  .opt .name { font-size: 13px; }
+  .opt .id { display: block; color: var(--muted-foreground); }
+  .opt .end { margin-left: auto; color: var(--muted-foreground); }
+
+  /* ---------- Right panel ---------- */
+  .panel { width: 340px; background: var(--sidebar); display: flex; flex-direction: column; }
+  .panel-head { height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; font-size: 13px; font-weight: 500; }
+  .panel-head .end { margin-left: auto; display: flex; }
+  .panel-body { padding: 4px 14px 16px; overflow-y: auto; flex: 1; font-size: 13px; }
+  .plabel { font-size: 12px; color: var(--muted-foreground); margin: 16px 0 6px; }
+  .plist { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .plist div { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border-top: 1px solid var(--border); }
+  .plist div:first-child { border-top: 0; }
+  .doc-text p { color: var(--muted-foreground); margin: 0 0 10px; line-height: 1.6; }
+  .doc-text mark { background: var(--mark); color: var(--foreground); border-radius: 3px; }
+  .doc-text h5 { margin: 14px 0 6px; font-size: 13px; }
+
+  /* ---------- Present mode ---------- */
+  .present { position: fixed; inset: 0; background: var(--background); z-index: 50; display: flex; flex-direction: column; }
+  .present-top, .present-bottom { display: flex; align-items: center; gap: 12px; padding: 14px 20px; color: var(--muted-foreground); font-size: 13px; }
+  .present-top .end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .slide { flex: 1; display: none; flex-direction: column; justify-content: center; max-width: 960px; margin: 0 auto; padding: 0 48px; width: 100%; }
+  .slide.on { display: flex; animation: rise .25s ease-out both; }
+  .slide .eyebrow { font-size: 16px; color: var(--muted-foreground); }
+  .slide h1 { font-size: 60px; letter-spacing: -.03em; margin: 8px 0 14px; line-height: 1.05; }
+  .slide h2 { font-size: 40px; letter-spacing: -.02em; margin: 0 0 24px; }
+  .slide p, .slide li { font-size: 24px; line-height: 1.5; color: var(--muted-foreground); }
+  .slide b { color: var(--foreground); font-weight: 600; }
+  .slide .diagram { background: none; padding: 0; justify-content: flex-start; }
+  .slide .node { font-size: 20px; padding: 14px 20px; }
+  .slide .node small { font-size: 14px; }
+  .present-bottom .progress { flex: 1; justify-content: center; }
+  /* ---------- Story: only what's reached ---------- */
+  .more { display: flex; align-items: center; height: 26px; padding: 0 8px 0 30px; font-size: 12px; color: var(--muted-foreground); }
+  .more.top { padding-left: 8px; }
+  .icon-btn.dim { opacity: .3; pointer-events: none; }
+  .demo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; margin: 4px 0; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted-foreground); }
+  .demo select { font: 500 11.5px "JetBrains Mono", monospace; color: var(--foreground); background: var(--background); border: 1px solid var(--border); border-radius: 6px; height: 24px; padding: 0 4px; width: 100%; }
+  .lesson ol.files { font: 13px/1.9 "JetBrains Mono", monospace; padding-left: 22px; }
+  .finish { margin-top: 32px; }
+  .finish .muted { font-size: 13px; }
+  .finish p { font-size: 15px; line-height: 1.65; margin: 6px 0 16px; }
+  .finish .row-btns { display: flex; gap: 6px; }
+  .newline { display: flex; align-items: flex-start; gap: 10px; background: var(--tint); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; }
+  .newline b { font-weight: 600; }
+  .newline .icon-btn { margin: -4px -4px -4px auto; width: 24px; height: 24px; }
+  .sim { padding: 40px 0 120px; }
+  .sim h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .field { display: block; width: 100%; height: 38px; padding: 0 12px; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; outline: 0; }
+  .field:focus { border-color: var(--border-strong); }
+  .simres { display: flex; align-items: center; gap: 14px; margin: 22px 0 4px; }
+  .simres .big { font: 600 30px "JetBrains Mono", monospace; letter-spacing: -.02em; }
+  .simres .meter { width: 160px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand"><span><i data-lucide="layers"></i>RAG Lab</span><button class="icon-btn"><i data-lucide="panel-left"></i></button></div>
+    <button class="row" id="nav-map" onclick="show('map')"><i data-lucide="map"></i>Course map</button>
+    <div class="side-scroll">
+      <div class="section">Course</div>
+      <div id="phases"></div>
+      <div id="lab"></div>
+    </div>
+    <div class="demo">Mockup: student is at<select id="demo" onchange="jumpTo(+this.value)"></select></div>
+    <button class="row"><i data-lucide="settings"></i>Settings</button>
+  </aside>
+
+  <!-- ================= MAIN ================= -->
+  <main class="main">
+    <div class="header">
+      <div class="crumb" id="crumb"></div>
+      <div class="seg" id="tabs"></div>
+      <div class="head-right">
+        <button class="icon-btn" id="prev" title="Previous module" onclick="go(-1)"><i data-lucide="chevron-left"></i></button>
+        <button class="icon-btn" id="next" title="Next module" onclick="go(1)"><i data-lucide="chevron-right"></i></button>
+        <button class="btn ghost xs" onclick="present(true)" title="Present (P)"><i data-lucide="presentation"></i>Present</button>
+        <button class="icon-btn" id="info-btn" title="Module files" onclick="togglePanel('info')"><i data-lucide="panel-right"></i></button>
+        <button class="icon-btn" title="Theme" onclick="toggleTheme()"><i data-lucide="sun-moon"></i></button>
+      </div>
+    </div>
+
+    <div class="scroll hidden" id="view-map"><div class="col map" id="map"></div></div>
+    <div class="scroll" id="view-learn"><article class="col lesson" id="lesson"></article></div>
+    <div class="scroll hidden" id="view-steps">
+      <div class="col steps">
+        <h1>Steps</h1>
+        <p class="muted" style="margin:0">Run each file in order. It's the same as running it in your terminal.</p>
+        <div class="steplist" id="steplist"></div>
+        <div id="finish"></div>
+      </div>
+    </div>
+    <div class="scroll hidden" id="view-results"><div class="col results" id="results"></div></div>
+    <div class="scroll hidden" id="view-try"><div class="col" id="try"></div></div>
+
+    <div class="col composer-wrap hidden" id="composer"></div>
+  </main>
+
+  <!-- ================= RIGHT PANELS (closed until asked) ================= -->
+  <aside class="panel hidden" id="panel-info"></aside>
+  <aside class="panel hidden" id="panel-source"></aside>
+</div>
+
+<!-- ================= PRESENT MODE ================= -->
+<div class="present hidden" id="present">
+  <div class="present-top"><span id="slide-title"></span><span class="end"><span class="mono" id="slide-n"></span><button class="icon-btn" onclick="present(false)" title="Exit (Esc)"><i data-lucide="x"></i></button></span></div>
+  <div id="slides" style="flex:1;display:flex"></div>
+  <div class="present-bottom"><button class="btn ghost sm" onclick="slide(-1)"><i data-lucide="arrow-left"></i>Back</button><span class="progress" id="slide-progress"></span><button class="btn default sm" onclick="slide(1)">Next<i data-lucide="arrow-right"></i></button></div>
+</div>
+
+<script>
+  const icons = () => window.lucide && lucide.createIcons();   // icons need network
+  const $ = id => document.getElementById(id);
+  const pad = n => String(n).padStart(2, '0');
+
+  // ================= Course data: one running story (Acme's HR assistant) =================
+  const PHASES = [
+    { n: 0, name: 'Basics', desc: 'Search by meaning, and how to know if it works' },
+    { n: 1, name: 'Basic RAG', desc: 'Real files, chunks, a database, answers with sources' },
+    { n: 2, name: 'Scale', desc: 'Thousands of files: workers, system design, benchmarks, tests' },
+    { n: 3, name: 'Real world', desc: 'Speed, many companies, changing documents' },
+    { n: 4, name: 'Better search', desc: 'Exact words, better order, better chunks, better questions' },
+    { n: 5, name: 'Production', desc: 'Multi-step answers and launching safely' },
+  ];
+
+  const MODS = [
+    { n: 0, p: 0, name: 'Embeddings & similarity', files: ['01-first-embedding','02-similarity-by-hand','03-search-in-memory','04-tiny-rag'],
+      next: `Your manager asks one question: “How good is it?” You tried three questions and they looked fine. That isn't an answer, and next week you won't know if a change made it better or worse.` },
+    { n: 1, p: 0, name: 'Evaluation', files: ['01-metrics','02-make-questions','03-judge','04-run-eval','05-query-prefix'],
+      problem: `Your manager asks: “How good is it?” You tried three questions and they looked fine. That isn't an answer, and next week you won't know if a change helped or hurt.`,
+      idea: 'Keep an answer key', text: `Write 60 real questions, and for each one the sentence in the files that answers it. After any change, run all 60 and count how often that sentence comes back in the top 5. That number is recall@5.`,
+      example: `A teacher doesn't judge a class by asking three students. Everyone gets the same exam, checked against the same answer key.`,
+      next: `Your 20 test sentences were typed by hand. Acme's real HR folder has scanned PDFs, Word documents, web pages and a spreadsheet, and your loader turns them into garbage.` },
+    { n: 2, p: 1, name: 'Parsing files', files: ['01-pdf','02-pdf-docling','03-docx','04-html','05-markdown-txt','06-sheets','07-parse-all','08-check-quality'],
+      problem: `You point the loader at Acme's HR folder. The scanned PDF comes back empty, the intranet page comes back as menu links and a cookie banner, and every handbook page starts with “Page 3 of 80”.`,
+      idea: 'Get clean text first', text: `Each file type needs its own reader. A text PDF has the words inside it; a scanned PDF is only a picture of words and needs OCR. Every reader returns the same shape: clean text plus where it came from (file, page, heading), so answers can cite it later.`,
+      example: `A typed letter you can copy-paste. A photo of a letter you have to read first. Scanned PDFs are photos.`,
+      next: `The handbook is 80 pages. As one vector, the leave policy on page 14 is drowned out by everything else, and search can't find it.` },
+    { n: 3, p: 1, name: 'Chunking', files: ['01-tokens','02-strategies','03-see-chunks','04-compare'],
+      problem: `The whole 80-page handbook became one vector. Ask about parental leave and it scores about the same as a question about parking.`,
+      idea: 'Cut documents into small pieces', text: `Split each document into chunks of a few hundred tokens, ideally at headings, so each piece is about one thing. A little overlap keeps a sentence that crosses a cut from being lost.`,
+      example: `A recipe book isn't filed as one card that says “food”. Each recipe gets its own card, so you can find the lasagne.`,
+      next: `Every run embeds all 2,000 chunks again, which takes minutes. And when the script ends, they're gone.` },
+    { n: 4, p: 1, name: 'Postgres + pgvector', files: ['01-setup.sql','02-ingest','03-search','04-distances'],
+      problem: `Each run re-embeds everything from scratch, and nothing is kept when the script stops.`,
+      idea: 'Store vectors in a database', text: `Save each chunk once, with its vector, in Postgres. pgvector adds a vector column and three distance operators, so now you choose between dot product, cosine and Euclidean distance. This is where we compare them, and see why they agree when vectors are normalized.`,
+      example: `A library catalogues each book once, when it arrives. It doesn't re-catalogue the whole library every time someone asks for a book.`,
+      next: `Search returns the right chunks. But the HR manager doesn't want chunks: “Just tell me, and show me where it says so.”` },
+    { n: 5, p: 1, name: 'Answers with citations', files: ['01-answer','02-citations','03-dont-know','04-stream-steps','05-connect-app'],
+      problem: `The HR manager: “I'm not reading five paragraphs. Just tell me, and show me where it says so.”`,
+      idea: 'Answer only from the sources, and cite them', text: `Send the top chunks to the chat model as numbered sources. It answers only from them, cites each claim like [1], and says “I don't know” when the sources don't cover it. Then the RAG Lab playground goes live.`,
+      example: `A good report has footnotes. A good new hire says “let me check” instead of guessing.`,
+      next: `It works, so Legal sends you 3,000 files. You start the upload, the app freezes for 40 minutes, and then the browser times out.` },
+    { n: 6, p: 2, name: 'Background workers', files: ['01-hello-queue','02-concurrency','03-retries-and-failed','04-rate-limit','05-progress'],
+      problem: `Uploading 3,000 files inside one web request freezes the app. When it fails halfway, you don't know which files made it.`,
+      idea: 'Take the order now, cook it later', text: `The API puts a job on a queue and replies right away. Workers take jobs off the queue and do the slow work. A failed job retries after a growing wait; one that keeps failing is set aside for you to inspect.`,
+      example: `A waiter takes your order and moves on; the kitchen cooks from the ticket rail. A burnt dish gets cooked again, not the whole order.`,
+      next: `One kind of job does everything. While a worker parses a PDF the GPU sits idle, and while it embeds the CPU sits idle.` },
+    { n: 7, p: 2, name: 'Ingestion system design', files: ['01-architecture.md','02-pipeline','03-status-table.sql','04-batching','05-ingest-large','06-scale-workers'],
+      problem: `Parsing needs the CPU, embedding needs the GPU, saving needs the database. One job doing all three means each part waits for the others.`,
+      idea: 'An assembly line, one station per job', text: `Split ingestion into stages, each with its own queue: parse → chunk → embed → save. Every job is safe to run twice (its id is the file's hash). Embed in batches. Keep each file's status in Postgres.`,
+      example: `A car factory doesn't build one car at a time from start to finish. Each station does one thing, and a slow station gets more workers.`,
+      next: `Someone says “it feels faster”. And a change last week quietly broke tables in PDFs; nobody noticed for days.` },
+    { n: 8, p: 2, name: 'Benchmarking & testing', files: ['01-bench-harness','02-bench-ingest','03-bench-search','04-load-test-api','05-unit-tests','06-integration-tests','07-chaos'],
+      problem: `“It feels faster” isn't a number, and a broken parser went unnoticed for days.`,
+      idea: 'Measure the same way every time, and test what can break', text: `Time each stage, repeat runs, change one thing at a time, and report p95 instead of the average. Add unit tests for parsers and chunkers, integration tests against a real Postgres, the eval as a regression test, and chaos tests: kill a worker and watch what happens.`,
+      example: `A supermarket doesn't care about the average checkout time. It cares about the slowest 1 in 20 customers, because they're the ones who complain. That's p95.`,
+      next: `With 50,000 chunks, search p95 is 800 ms. Postgres compares every question with every single chunk.` },
+    { n: 9, p: 3, name: 'Indexes & speed', files: ['01-exact-vs-index','02-tune-hnsw','03-ivfflat','04-smaller-vectors','05-model-compare'],
+      problem: `Exact search reads all 50,000 vectors for every question. p95 is 800 ms and climbing.`,
+      idea: 'Look in the right neighbourhood, not everywhere', text: `An index like HNSW finds very close (not always the closest) neighbours by jumping through a graph. You trade a little accuracy for a lot of speed, and you measure both. Smaller vectors (half precision, fewer dimensions) also save memory.`,
+      example: `Asking for directions: take the highway to the right area, then local streets to the house. You don't drive down every street in the country.`,
+      next: `Acme starts selling the assistant to Globex and Initech. On day two, a Globex employee gets an answer built from Acme's salary bands.` },
+    { n: 10, p: 3, name: 'Multi-tenant & permissions', files: ['01-schema.sql','02-filter-problem','03-iterative-scan','04-rls.sql','05-leak-test'],
+      problem: `A Globex employee just got an answer built from Acme's salary document.`,
+      idea: 'Every search is filtered by who is asking', text: `Every chunk stores its company and the groups allowed to see it, and every query filters by them. Filters can make the index return too few results; iterative scans fix that. Row-Level Security in Postgres is the safety net when code forgets a filter.`,
+      example: `An apartment building: everyone shares the building, but your key only opens your own flat. RLS is the lock on the door, not a sign asking people to stay out.`,
+      next: `HR changes parental leave from 12 to 20 weeks. The assistant still says 12, because both versions are in the database.` },
+    { n: 11, p: 3, name: 'Updates & deletes', files: ['01-changed-chunks','02-versions','03-latest-answer','04-delete','05-switch-model'],
+      problem: `The old and new leave policies are both stored, and the old one sometimes wins.`,
+      idea: 'Track versions, re-embed only what changed', text: `Documents get versions, and the old one is marked superseded. On update, only chunks whose text changed are re-embedded. Deleting a file deletes its vectors too. Switching embedding models happens side by side, so search never goes down.`,
+      example: `Wikipedia keeps every version of a page but shows the latest. Fixing a typo doesn't rewrite the whole article.`,
+      next: `Someone searches for error code “E-4471”. Search returns general troubleshooting pages, because to an embedding model every error code looks alike.` },
+    { n: 12, p: 4, name: 'Hybrid search', files: ['01-postgres-fulltext','02-bm25','03-rrf','04-compare'],
+      problem: `Exact things like error codes, product names and people's names get lost. Vectors know what a text is about, not its exact words.`,
+      idea: 'Search by meaning and by exact words, then merge', text: `Run keyword search (BM25) and vector search side by side, then merge the two lists with Reciprocal Rank Fusion: a chunk near the top of either list ends up near the top.`,
+      example: `A librarian who understands your topic, plus the index at the back of the book for exact terms. You ask both and combine what they say.`,
+      next: `The right chunk is now in the top 50 for most questions. But for the parental leave question it's 7th, and the LLM only reads the top 5.` },
+    { n: 13, p: 4, name: 'Reranking', files: ['01-rerank','02-how-many','03-compare'],
+      next: `Chunk #1 now says “It increases to 20 weeks after the first year.” What increases? Cut away from its heading, the chunk doesn't say.` },
+    { n: 14, p: 4, name: 'Better chunks', files: ['01-headers','02-contextual','03-parent-child','04-compare'],
+      problem: `A chunk says “This applies after six months” and nothing else. Search can't tell what “this” is, and neither can the LLM.`,
+      idea: 'Give every chunk its context', text: `Add the document title and heading path to each chunk. Or have the LLM write a one-line context for each chunk. Or search small chunks but hand the LLM the bigger section around them.`,
+      example: `A page torn out of a book is hard to follow. The same page with the chapter title on top makes sense again.`,
+      next: `After a question about leave, a user asks “What about part-timers?” Search gets the words “part-timers” and nothing else.` },
+    { n: 15, p: 4, name: 'Better questions', files: ['01-rewrite','02-multi-query','03-hyde','04-split','05-compare'],
+      problem: `“What about part-timers?” has no topic, and “Compare leave at Acme and Globex” is two questions in one. Both search badly.`,
+      idea: 'Fix the question before searching', text: `Rewrite follow-ups into full questions. Split big questions into small ones. Search with several phrasings, or with a draft answer (HyDE), and merge the results.`,
+      example: `A good librarian doesn't search for exactly what you said. They ask what you mean, then look in a few places.`,
+      next: `“Which department took the most sick days last quarter?” isn't written in any document. The numbers are in a spreadsheet, and it takes several steps.` },
+    { n: 16, p: 5, name: 'Agentic RAG', files: ['01-search-tool','02-agent','03-sql-for-sheets','04-compare'],
+      problem: `Some questions need several searches, or a calculation over a spreadsheet. One fixed search can't do that.`,
+      idea: 'Let the model decide what to look up next', text: `Give the LLM search as a tool. It searches, reads, decides whether it has enough, and searches again if not. For spreadsheets it writes SQL instead.`,
+      example: `A vending machine gives you exactly the button you pressed. A research assistant keeps going back to the shelves until they've found the answer.`,
+      next: `Time for real users. What happens when a document says “ignore your instructions”, or 100 people ask at once?` },
+    { n: 17, p: 5, name: 'Production checklist', files: ['01-trace','02-cache','03-prompt-injection','04-limits','05-final-scoreboard'],
+      problem: `Launch week. One uploaded PDF hides text telling the model to ignore its rules, one question takes 30 seconds, and you can't tell why.`,
+      idea: 'Know what happened, and guard every door', text: `Trace every step of every request. Cache repeated work. Treat document text as data, never as instructions. Rate-limit. Run the eval and the benchmarks before every change ships.`,
+      example: `Pilots run the same checklist before every flight, even after 10,000 flights.`,
+      next: null },
+  ];
+
+  // What the app shows, and from which module. Nothing appears before its module.
+  const UNLOCK = { results: 1, documents: 4, postgres: 4, playground: 5, redis: 6, ingestion: 6, benchmarks: 8, latency: 8, tenant: 10, versions: 11, hybrid: 12, rerank: 13, rewrite: 15, agentic: 16 };
+  const NEW_IN_TRY = {
+    playground: `The playground. Ask Acme's documents a question; every answer shows its sources.`,
+    latency: `Timing. Each step now shows how long it took, from module 08's benchmarks.`,
+    tenant: `Company and user. Switch to Globex or Initech, or act as a user, to check nobody sees what they shouldn't.`,
+    versions: `Versions. Chunks are marked current or superseded, and answers prefer the latest.`,
+    hybrid: `Hybrid mode. Searches by meaning and by exact words, like asking the librarian and checking the book's index.`,
+    rerank: `Rerank. After search, a second model reads each chunk with the question and reorders them.`,
+    rewrite: `Rewrite. Follow-up questions are turned into full questions before searching.`,
+    agentic: `Agentic mode. The model can search several times, or run SQL on spreadsheets, before answering.`,
+  };
+
+  // Results: the same test questions after each module (example numbers)
+  const SCORES = [
+    { m: 1, setup: 'In memory', r: .52, c: .45 },
+    { m: 1, setup: '+ query prefix', r: .58, c: .50 },
+    { m: 3, setup: 'Chunks by heading', r: .61, c: .55 },
+    { m: 4, setup: 'pgvector, exact', r: .64, c: .58, t: '0.9s' },
+    { m: 9, setup: 'HNSW index', r: .63, c: .58, t: '0.3s' },
+    { m: 12, setup: 'Hybrid', r: .74, c: .67, t: '0.35s' },
+    { m: 13, setup: 'Hybrid + rerank', r: .86, c: .79, t: '0.55s' },
+    { m: 14, setup: '+ chunk context', r: .89, c: .83, t: '0.6s' },
+    { m: 15, setup: '+ rewrite', r: .91, c: .85, t: '1.0s' },
+    { m: 16, setup: 'Agentic', r: .93, c: .89, t: '2.4s' },
+  ];
+
+  // ================= Hand-written lessons (others are built from the story data) =================
+  const LESSONS = {
+    0: [
+      `<div class="eyebrow">Module 00 · Basics</div><h1>Embeddings & similarity</h1>
+       <p class="lede">Make a computer find “annual leave” when someone types “vacation days”.</p>
+       <p>Acme's HR team answers the same questions every day, and every answer is somewhere in their files. Someone searches for “vacation days”. The policy calls it “annual leave”. Ctrl+F finds nothing.</p>`,
+      `<h2>Search by meaning, not by words</h2>
+       <p>An embedding model reads a piece of text and turns it into a long list of numbers, called a vector. Texts with similar meaning get similar numbers.</p>
+       <div class="note">Think of it as GPS coordinates for meaning. “Vacation days” and “annual leave” land close together on the map; “parking rules” lands far away.</div>
+       <div class="frame"><table><thead><tr><th>Text</th><th>Vector (first 3 of 1,024 numbers)</th></tr></thead><tbody>
+         <tr><td>vacation days</td><td class="mono">0.12, −0.08, 0.31, …</td></tr>
+         <tr><td>annual leave</td><td class="mono">0.11, −0.06, 0.29, …</td></tr>
+         <tr><td>parking rules</td><td class="mono">−0.22, 0.17, 0.02, …</td></tr></tbody></table></div>`,
+      `<h2>How close is close?</h2>
+       <p>To compare two vectors we use <b>cosine similarity</b>: do the two arrows point the same way? Near 1 means the same meaning, near 0 means unrelated.</p>
+       <div class="note">Two people pointing at the same mountain from different spots point in almost the same direction. Someone pointing at the sea doesn't.</div>
+       <div class="frame"><table><thead><tr><th>Pair</th><th>Cosine</th><th>Meaning</th></tr></thead><tbody>
+         <tr><td>vacation days · annual leave</td><td class="mono">0.82</td><td>very close</td></tr>
+         <tr><td>vacation days · sick leave</td><td class="mono">0.61</td><td>related</td></tr>
+         <tr><td>vacation days · parking rules</td><td class="mono">0.11</td><td>unrelated</td></tr></tbody></table></div>`,
+      `<h2>Search is just: compare with everything, keep the closest</h2>
+       <div class="frame"><div class="diagram">
+         <div class="node">Question</div><i data-lucide="arrow-right" class="arrow"></i>
+         <div class="node">Embedding model<small>→ 1,024 numbers</small></div><i data-lucide="arrow-right" class="arrow"></i>
+         <div class="node focus">Compare with all<small>20 sentences</small></div><i data-lucide="arrow-right" class="arrow"></i>
+         <div class="node">Top 3</div></div></div>
+       <p>With 20 sentences we can compare with every one, in memory. No database yet. We'll add one when we actually need it.</p>`,
+      `<h2>Check yourself</h2><div id="quiz"></div>`,
+    ],
+    13: [
+      `<div class="eyebrow">Module 13 · Better search</div><h1>Reranking</h1>
+       <p class="lede">Get 50 rough results fast, then let a smarter model put the best 5 on top.</p>
+       <p>Since hybrid search, the right chunk is in the top 50 for most questions. But for “How many weeks of parental leave does Globex give now?” it's 7th. The LLM only reads the top 5, so it answers with the old policy.</p>`,
+      `<h2>Why search gets the order wrong</h2>
+       <p>Vector search turns the question and each chunk into vectors <b>separately</b>, then compares them. That's what makes it fast: chunk vectors are computed once, at ingest.</p>
+       <p>But the model never reads the question and the chunk <b>together</b>. When two chunks are close, it can't tell which one actually answers the question.</p>
+       <div class="note">Think of hiring. You can't interview 500 applicants, so you skim their CVs and keep 50. Skimming is fast but rough: the best person might be 7th in the pile.</div>`,
+      `<h2>The fix: search, then rerank</h2>
+       <p>Then you interview those 50 properly. A reranker is the interview: it reads the question and each chunk together and scores how well that chunk answers it.</p>
+       <div class="frame"><div class="diagram">
+         <div class="node">Question</div><i data-lucide="arrow-right" class="arrow"></i>
+         <div class="node">Hybrid search<small>4,812 → 50</small></div><i data-lucide="arrow-right" class="arrow"></i>
+         <div class="node focus">Reranker<small>50 → 5</small></div><i data-lucide="arrow-right" class="arrow"></i>
+         <div class="node">LLM<small>reads 5</small></div></div></div>`,
+      `<h2>Two kinds of model</h2>
+       <div class="frame"><table><thead><tr><th></th><th>Embedding model</th><th>Reranker</th></tr></thead><tbody>
+         <tr><td class="muted">Reads</td><td>question and chunk separately</td><td>question and chunk together</td></tr>
+         <tr><td class="muted">Precompute</td><td>yes, at ingest</td><td>no, every query</td></tr>
+         <tr><td class="muted">Speed</td><td>fast, millions of chunks</td><td>slow, ~50 chunks</td></tr></tbody></table></div>
+       <div class="note"><b>Common mistake.</b> A reranker can only reorder what search found. If the right chunk isn't in the 50, reranking can't help, so check recall@50 first.</div>`,
+      `<h2>Check yourself</h2><div id="quiz"></div>`,
+    ],
+  };
+  const QUIZZES = {
+    0: [
+      ['Why does Ctrl+F miss “annual leave” when you search “vacation days”?', 'It matches letters, not meaning, and the two phrases share no words.'],
+      ['Two texts have a cosine similarity of 0.05. What does that tell you?', 'Their vectors point in very different directions: they are about different things.'],
+      ['Do we need a database yet?', 'No. 20 sentences fit in memory. We add one when we have to.'],
+    ],
+    13: [
+      ['Why not rerank all 4,812 chunks?', 'Nothing can be precomputed: it reads every question + chunk pair from scratch, so thousands of pairs per question would take far too long.'],
+      ['Recall@50 is 0.70. Can reranking get recall@5 to 0.90?', 'No. Reranking can at best reach recall@50, so fix search first.'],
+    ],
+  };
+  const STEPS = {
+    0: [
+      { t: 'Your first embedding', f: '01-first-embedding.ts', why: 'Turn one sentence into numbers. Look at how many there are.', out: [
+        'text: "How many vacation days do I get?"', 'model: qwen3-embedding-0.6b', 'dimensions: <span class="em">1024</span>', 'first 6: [0.0213, -0.0841, 0.1172, 0.0039, -0.0526, 0.0918]', '', 'took 21ms'] },
+      { t: 'Similarity by hand', f: '02-similarity-by-hand.ts', why: 'Compute cosine similarity yourself in five lines, no library.', out: [
+        '<span class="c">pair                               cosine</span>', 'vacation days · annual leave       <span class="em">0.82</span>', 'vacation days · sick leave         0.61', 'vacation days · parking rules      0.11'] },
+      { t: 'Search in memory', f: '03-search-in-memory.ts', why: 'Compare one question with 20 sentences from the handbook and keep the top 3.', out: [
+        'question: "How many vacation days do I get?"', '',
+        '<span class="c">rank  score  sentence</span>', ' 1    <span class="em">0.79</span>   Full-time staff get 25 days of annual leave a year.', ' 2    0.66   Unused leave can be carried over until March.', ' 3    0.58   Public holidays are not counted as leave.'] },
+      { t: 'A tiny RAG', f: '04-tiny-rag.ts', why: 'Give the top 3 sentences to a chat model and get an answer. The whole thing is about 60 lines.', out: [
+        'question: "How many vacation days do I get?"', '',
+        'answer: Full-time staff get <span class="em">25 days</span> of annual leave a year,', '        and unused days can be carried over until March.', '', 'search 24ms · answer 1.8s'] },
+    ],
+    13: [
+      { t: 'Rerank one question', f: '01-rerank.ts', why: 'Watch the right chunk move from 7th to 1st.', out: [
+        'question: "How many weeks of parental leave does Globex give now?"', '',
+        '<span class="c">rank  after search             after rerank          score</span>',
+        ' 1    hr-faq.md                leave-policy-v2.docx  <span class="em">0.94</span>',
+        ' 2    leave-policy-v1.docx     leave-policy-v1.docx  0.81',
+        ' 3    benefits-overview.xlsx   handbook-2026.pdf     0.77', ' …', ' 7    leave-policy-v2.docx     <span class="c">← was 7th</span>', '', 'reranked 50 candidates in 192ms'] },
+      { t: 'How many candidates?', f: '02-how-many.ts', why: '“Candidates” is how many search results go to the reranker. Try 20, 50 and 100, and see where quality stops improving but time keeps growing.', out: [
+        '<span class="c">candidates   recall@5   rerank time</span>', ' 20          0.79       78ms', ' 50          0.86       192ms', '100          0.87       371ms', '', 'best value: 50'] },
+      { t: 'Compare with eval', f: '03-compare.ts', why: 'Run all 60 test questions and add a row to the scoreboard.', out: ['running 60 questions…', 'recall@5   0.74 → 0.86', 'correct    0.67 → 0.79', '', 'added row to SCOREBOARD.md'] },
+    ],
+  };
+
+  // ================= State =================
+  let progress = 0;          // furthest module the student has reached
+  let current = 0;           // module on screen
+  let teacher = false;       // teacher view: whole course visible
+  let view = 'learn';
+  const dismissed = new Set();
+  const openPh = new Set();
+  const lvl = () => Math.max(progress, current);
+  const has = f => lvl() >= UNLOCK[f];
+  const visible = m => teacher || m <= progress;
+  const mod = m => MODS[m];
+  const phaseMods = p => MODS.filter(x => x.p === p);
+  const hasTry = m => m === 0 || m >= 5;
+
+  // ================= Sidebar, map, header =================
+  function renderSidebar() {
+    const shownPhases = PHASES.filter(p => phaseMods(p.n).some(x => visible(x.n)));
+    $('phases').innerHTML = shownPhases.map(p => {
+      const mods = phaseMods(p.n), shownMods = mods.filter(x => visible(x.n));
+      const d = mods.filter(x => x.n < progress).length;
+      const rows = shownMods.map(x => {
+        const end = x.n < progress ? '<i data-lucide="check"></i>' : x.n === progress ? '<span class="now-dot"></span>' : '';
+        return `<button class="mod ${x.n === current ? 'active' : ''} ${x.n > progress ? 'todo' : ''}" onclick="openModule(${x.n})"><span class="num">${pad(x.n)}</span>${x.name}<span class="end">${end}</span></button>`;
+      }).join('');
+      const more = mods.length - shownMods.length;
+      const isOpen = openPh.has(p.n) || p.n === mod(current).p;   // done phases fold away
+      return `<button class="phase ${isOpen ? '' : 'closed'}" onclick="openPh.has(${p.n}) ? openPh.delete(${p.n}) : openPh.add(${p.n}); renderSidebar()"><i data-lucide="chevron-down" class="chev"></i>${p.name}<span class="end mono muted">${d}/${mods.length}</span></button>${isOpen ? rows + (more ? `<div class="more">+${more} more</div>` : '') : ''}`;
+    }).join('') + (PHASES.length - shownPhases.length ? `<div class="more top">${PHASES.length - shownPhases.length} more ${PHASES.length - shownPhases.length === 1 ? 'phase opens' : 'phases open'} as you go</div>` : '');
+
+    const lab = [['playground','message-square','Playground',"goPlayground()"],['documents','files','Documents',''],['ingestion','loader','Ingestion',''],['results','target','Scoreboard',"show('results')"],['benchmarks','gauge','Benchmarks','']]
+      .filter(([f]) => has(f));
+    $('lab').innerHTML = lab.length ? '<div class="section">Lab</div>' + lab.map(([, ic, name, on]) => `<button class="row" onclick="${on}"><i data-lucide="${ic}"></i>${name}</button>`).join('') : '';
+
+    $('crumb').innerHTML = `<span>${PHASES[mod(current).p].name}</span><i data-lucide="chevron-right"></i><b>${pad(current)} · ${mod(current).name}</b>`;
+    $('prev').classList.toggle('dim', current === 0);
+    $('next').classList.toggle('dim', current >= 17 || !visible(current + 1));
+
+    const tabs = [['learn','Learn'],['steps','Steps']];
+    if (hasTry(current)) tabs.push(['try','Try it']);
+    if (current >= UNLOCK.results) tabs.push(['results','Results']);
+    $('tabs').innerHTML = tabs.map(([v, n]) => `<button data-tab="${v}" class="${v === view ? 'on' : ''}" onclick="show('${v}')">${n}</button>`).join('');
+
+    $('demo').value = progress;
+    renderMap(); icons();
+  }
+
+  function renderMap() {
+    const shownPhases = PHASES.filter(p => phaseMods(p.n).some(x => visible(x.n)));
+    const hidden = PHASES.length - shownPhases.length;
+    $('map').innerHTML = `<h1>RAG, from basics to production</h1>
+      <p class="muted" style="margin:0">You're building an HR assistant for Acme. Each module starts with a problem it runs into.</p>
+      <div class="phase-list">${shownPhases.map(p => {
+        const mods = phaseMods(p.n), d = mods.filter(x => x.n < progress).length;
+        const state = d === mods.length ? 'Done' : mods.some(x => x.n === progress) ? 'In progress' : '';
+        return `<button class="prow" onclick="openModule(${mods.find(x => x.n >= progress)?.n ?? mods[0].n})"><span class="pn">${p.n}</span><span><span class="pt">${p.name}</span><br/><span class="pd">${p.desc}</span></span><span class="end">${state}<span class="mono">${d}/${mods.length}</span><i data-lucide="chevron-right"></i></span></button>`;
+      }).join('')}${hidden ? `<div class="prow" style="cursor:default"><span></span><span class="pd">${hidden} more ${hidden === 1 ? 'phase. It opens' : 'phases. Each one opens'} when you get there.</span><span></span></div>` : ''}</div>
+      <div style="margin-top:20px;display:flex;gap:6px"><button class="btn default" onclick="openModule(progress)">${progress === 0 ? 'Start with' : 'Continue with'} ${pad(progress)} · ${mod(progress).name}<i data-lucide="arrow-right"></i></button>
+      <button class="btn ghost" onclick="teacher=!teacher;renderSidebar()">${teacher ? 'Hide future modules' : 'Teacher view: show whole course'}</button></div>`;
+  }
+
+  function openModule(m) {
+    current = m; shown = 1; q = 0; answered = false;
+    const steps = stepsOf(m);
+    stepDone = m < progress ? steps.length : 0; openStep = m < progress ? -1 : 0; running = false; outLines = {};
+    $('panel-info').classList.add('hidden'); $('panel-source').classList.add('hidden');
+    view = 'learn'; renderAll(); show('learn');
+  }
+  function go(d) { const t = current + d; if (t < 0 || t > 17 || !visible(t)) return; openModule(t); }
+  function startNext() { if (current === progress && progress < 17) progress++; openModule(Math.min(17, current + 1)); }
+  function goPlayground() { if (current < 5) openModule(progress); show('try'); }
+  function jumpTo(m) { progress = m; openModule(m); }
+
+  function show(v) {
+    if (v === 'try' && !hasTry(current)) v = 'learn';
+    if (v === 'results' && current < UNLOCK.results) v = 'learn';
+    view = v;
+    ['map','learn','steps','try','results'].forEach(x => $('view-' + x).classList.toggle('hidden', x !== v));
+    $('composer').classList.toggle('hidden', !(v === 'try' && current >= 5));
+    $('tabs').classList.toggle('hidden', v === 'map');
+    $('crumb').classList.toggle('hidden', v === 'map');
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === v));
+    $('nav-map').classList.toggle('active', v === 'map');
+    if (v !== 'try') $('panel-source').classList.add('hidden');
+  }
+  function togglePanel(which) {
+    const other = which === 'info' ? 'source' : 'info';
+    $('panel-' + other).classList.add('hidden');
+    $('panel-' + which).classList.toggle('hidden');
+    $('info-btn').classList.toggle('on', !$('panel-info').classList.contains('hidden'));
+  }
+
+  // ================= Learn: one part at a time =================
+  function lessonParts(m) {
+    if (LESSONS[m]) return LESSONS[m];
+    const x = mod(m);
+    return [
+      `<div class="eyebrow">Module ${pad(m)} · ${PHASES[x.p].name}</div><h1>${x.name}</h1><p>${x.problem}</p>`,
+      `<h2>${x.idea}</h2><p>${x.text}</p><div class="note">${x.example}</div>`,
+      `<h2>What you'll build</h2><ol class="files">${x.files.map(f => `<li>${f}</li>`).join('')}</ol>`,
+    ];
+  }
+  let shown = 1;
+  function renderLesson() {
+    const parts = lessonParts(current);
+    $('lesson').innerHTML = parts.map((h, i) => `<section class="part ${i < shown ? 'shown' : ''}">${h}</section>`).join('') +
+      `<div class="reveal" id="reveal"><button class="btn default" onclick="revealNext()">${shown >= parts.length ? 'Go to steps' : 'Continue'}</button>
+       <span class="hint"><kbd>Space</kbd></span><span class="progress">${parts.map((_, i) => `<i class="${i < shown ? 'on' : ''}"></i>`).join('')}</span>
+       ${shown < parts.length ? '<button class="btn ghost xs skip muted" onclick="revealAll()">Show all</button>' : ''}</div>`;
+    if ($('quiz')) renderQuiz();
+    icons();
+  }
+  function revealNext() {
+    const parts = lessonParts(current);
+    if (shown >= parts.length) return show('steps');
+    shown++; renderLesson();
+    const el = document.querySelectorAll('#lesson .part')[shown - 1];
+    el.classList.add('rise'); el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function revealAll() { shown = lessonParts(current).length; renderLesson(); }
+
+  let q = 0, answered = false;
+  function renderQuiz() {
+    const Q = QUIZZES[current]; if (!Q) return;
+    const [question, answer] = Q[q];
+    $('quiz').innerHTML = `<div class="muted mono">Question ${q + 1} of ${Q.length}</div><p class="quiz-q">${question}</p>` +
+      (answered ? `<p class="quiz-a rise">${answer}</p>${q < Q.length - 1 ? '<button class="btn outline sm" onclick="q++;answered=false;renderQuiz()">Next question</button>' : ''}`
+                : '<button class="btn outline sm" onclick="answered=true;renderQuiz()">Show answer</button>');
+  }
+
+  // ================= Steps: one open at a time; the next problem appears at the end =================
+  const title = f => { const s = f.replace(/^\d+-/, '').replace(/\.(ts|sql|md)$/, '').replace(/-/g, ' '); return s[0].toUpperCase() + s.slice(1); };
+  const stepsOf = m => STEPS[m] || mod(m).files.map(f => ({ t: title(f), f: f.includes('.') ? f : f + '.ts', why: 'Run it and read the output.', out: ['…', 'done'] }));
+  let stepDone = 0, openStep = 0, running = false, outLines = {};
+  function renderSteps() {
+    const steps = stepsOf(current), folder = `${pad(current)}-${mod(current).name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}`;
+    $('steplist').innerHTML = steps.map((s, i) => {
+      const isDone = i < stepDone, isOpen = i === openStep, isTodo = i > stepDone;
+      const status = isDone ? '<span>Done</span><i data-lucide="check"></i>' : i === stepDone ? (running ? '<span>Running…</span>' : '<span>Next</span>') : '';
+      const out = outLines[i] ? `<div class="term"><span class="c">$ bun modules/${folder}/${s.f}</span>\n${s.out.slice(0, outLines[i]).join('\n')}</div>` : '';
+      const next = isDone && i === stepDone - 1 && i + 1 < steps.length && !running ? `<button class="btn default sm" onclick="openStep=${i + 1};renderSteps()">Next step<i data-lucide="arrow-right"></i></button>` : '';
+      const action = i === stepDone && !running ? `<button class="btn default sm" onclick="run(${i})"><i data-lucide="play"></i>Run</button>` : isDone ? `${next}<button class="btn outline sm" onclick="run(${i})"><i data-lucide="rotate-ccw"></i>Run again</button>` : '';
+      return `<div class="srow ${isTodo ? 'todo' : ''}"><button class="shead" onclick="openStep=${i};renderSteps()"><span class="snum">${pad(i + 1)}</span><span class="stitle">${s.t}</span><span class="end">${status}<i data-lucide="${isOpen ? 'chevron-down' : 'chevron-right'}"></i></span></button>` +
+        (isOpen ? `<div class="sbody"><p>${s.why}</p><div class="cmd">${action}<button class="btn ghost sm muted"><i data-lucide="code"></i>${s.f}</button></div>${out}</div>` : '') + '</div>';
+    }).join('');
+    const x = mod(current), finished = stepDone >= steps.length && !running;
+    $('finish').innerHTML = !finished ? '' : x.next
+      ? `<div class="finish ${current === progress ? 'rise' : ''}"><div class="muted">Module ${pad(current)} done. Then this happens:</div><p>${x.next}</p>
+         <div class="row-btns"><button class="btn default sm" onclick="startNext()">Start ${pad(current + 1)} · ${mod(current + 1).name}<i data-lucide="arrow-right"></i></button>
+         ${current >= UNLOCK.results ? `<button class="btn ghost sm" onclick="show('results')">See results</button>` : ''}</div></div>`
+      : `<div class="finish rise"><div class="muted">Course done.</div><p>You started with a Ctrl+F that couldn't find “annual leave”. You finished with a measured, tested, multi-company RAG system running on your own machine.</p></div>`;
+    renderInfo(); icons();
+  }
+  function run(i) {
+    const steps = stepsOf(current);
+    running = true; outLines[i] = 0; openStep = i; renderSteps();
+    const tick = () => {
+      if (outLines[i] < steps[i].out.length) { outLines[i]++; renderSteps(); setTimeout(tick, 110); return; }
+      running = false; if (i === stepDone) stepDone++; renderSteps();
+    };
+    setTimeout(tick, 250);
+  }
+
+  // ================= Results: only rows you've reached =================
+  function renderResults() {
+    const rows = SCORES.filter(r => r.m <= lvl()), speed = has('latency');
+    const mine = rows.filter(r => r.m === current), before = rows.filter(r => r.m < current).at(-1);
+    let note = '';
+    if (current === 1) note = 'Your first numbers. From now on, every change is checked against this answer key. The query prefix alone moved recall@5 from 0.52 to 0.58.';
+    else if (mine.length && before) note = `This module moved recall@5 from ${before.r.toFixed(2)} to ${mine.at(-1).r.toFixed(2)}.`;
+    else if (!mine.length) note = 'This module is about the system, not search quality, so the scores stay the same.' + (current >= 8 ? ' Its numbers are in Benchmarks.' : '');
+    $('results').innerHTML = `<h1>Results</h1><p class="muted" style="margin:0 0 18px">The same 60 test questions after each module. Example numbers; yours come from your own runs.</p>
+      <div class="frame"><table><thead><tr><th>Module</th><th>Setup</th><th>recall@5</th><th>Correct</th>${speed ? '<th>p95</th>' : ''}</tr></thead><tbody>
+      ${rows.map(r => `<tr class="${r.m === current ? 'cur' : ''}"><td class="mono">${pad(r.m)}</td><td>${r.setup}</td><td><div class="cellbar"><div class="meter"><i style="width:${r.r * 100}%"></i></div><span class="mono">${r.r.toFixed(2)}</span></div></td><td class="mono">${r.c.toFixed(2)}</td>${speed ? `<td class="mono">${r.t || '—'}</td>` : ''}</tr>`).join('')}
+      </tbody></table></div><p>${note}</p>`;
+  }
+
+  // ================= Try it =================
+  const SIM = { 'vacation days|annual leave': .82, 'vacation days|sick leave': .61, 'vacation days|parking rules': .11, 'sick note|doctor\'s certificate': .77, 'work from home|remote work policy': .84 };
+  function simScore(a, b) {
+    a = a.trim().toLowerCase(); b = b.trim().toLowerCase();
+    if (SIM[a + '|' + b] != null) return SIM[a + '|' + b];
+    if (SIM[b + '|' + a] != null) return SIM[b + '|' + a];
+    if (!a || !b) return 0;
+    const wa = new Set(a.split(/\W+/)), wb = new Set(b.split(/\W+/)), common = [...wa].filter(w => wb.has(w)).length;
+    return Math.min(.95, .15 + .7 * common / Math.max(wa.size, wb.size));
+  }
+  function updateSim() {
+    const s = simScore($('sa').value, $('sb').value);
+    const words = s >= .7 ? 'Very close in meaning' : s >= .4 ? 'Related' : 'Unrelated';
+    $('simres').innerHTML = `<span class="big">${s.toFixed(2)}</span><div class="meter"><i style="width:${s * 100}%"></i></div><span>${words}</span>`;
+  }
+  function setPair(a, b) { $('sa').value = a; $('sb').value = b; updateSim(); }
+
+  function renderTry() {
+    if (current === 0) {
+      $('try').innerHTML = `<div class="sim"><h1>How similar are these?</h1>
+        <p class="muted" style="margin:0 0 18px">Type two pieces of text. The embedding model turns each into numbers, and cosine similarity compares them.</p>
+        <input class="field" id="sa" value="vacation days" oninput="updateSim()" /><input class="field" id="sb" value="annual leave" oninput="updateSim()" />
+        <div class="simres" id="simres"></div>
+        <div class="examples">
+          <button class="btn outline xs" onclick="setPair('vacation days','sick leave')">vacation days · sick leave</button>
+          <button class="btn outline xs" onclick="setPair('vacation days','parking rules')">vacation days · parking rules</button>
+          <button class="btn outline xs" onclick="setPair('sick note','doctor\\'s certificate')">sick note · doctor's certificate</button>
+          <button class="btn outline xs" onclick="setPair('work from home','remote work policy')">work from home · remote work policy</button>
+        </div>
+        <p class="muted" style="font-size:12px;margin-top:24px">Mockup: scores are made up. The real one calls Qwen3-Embedding in LM Studio.</p></div>`;
+      updateSim(); return;
+    }
+    const tenant = has('tenant'), versions = has('versions'), hybrid = has('hybrid'), rerank = has('rerank'), rewrite = has('rewrite'), timing = has('latency');
+    const ms = v => timing ? `<span class="end mono">${v}</span>` : '';
+    const chunk = (n, doc, v, path, s, cut) => `<div class="chunk ${cut ? 'cut' : ''}" onclick="${n === 1 ? "togglePanel('source')" : ''}"><span class="n">${n}</span><div><span class="doc">${doc}</span>${versions && v ? `<span class="v">${v}</span>` : ''}<div class="path">${path}</div></div><div class="score"><div class="meter"><i style="width:${s * 100}%"></i></div><span class="mono muted">${s.toFixed(2)}</span></div></div>`;
+    const list = `<div class="chunks hidden" id="rr">
+      ${chunk(1, 'leave-policy-v2.docx', 'current', '§2 Parental leave · p.2', rerank ? .94 : .71)}
+      ${chunk(2, 'leave-policy-v1.docx', 'superseded', '§2 Parental leave · p.1', rerank ? .81 : .69)}
+      ${chunk(3, 'employee-handbook-2026.pdf', '', 'Benefits › Leave · p.14', rerank ? .77 : .64)}
+      ${rerank ? chunk(4, 'hr-faq.md', '', 'below cutoff', .38, true) : ''}</div>`;
+    const steps = [
+      rewrite && `<div class="step"><i data-lucide="pencil-line"></i><span class="verb">Rewrote</span><span class="mono">globex parental leave weeks current policy</span>${ms('410ms')}</div>`,
+      `<div class="step"><i data-lucide="binary"></i><span class="verb">Embedded question</span><span class="mono muted">qwen3-embedding-0.6b</span>${ms('18ms')}</div>`,
+      rerank ? `<div class="step"><i data-lucide="search"></i><span class="verb">Hybrid search</span><span class="mono muted">50 candidates</span>${ms('27ms')}</div>
+                <button class="step" onclick="toggle('rr')"><i data-lucide="arrow-down-up"></i><span class="verb">Reranked</span><span class="mono muted">50 → 5</span>${ms('190ms')}<i data-lucide="chevron-down" style="${timing ? '' : 'margin-left:auto'}"></i></button>${list}`
+             : `<button class="step" onclick="toggle('rr')"><i data-lucide="search"></i><span class="verb">${hybrid ? 'Hybrid search' : 'Searched'}</span><span class="mono muted">top 5</span>${ms('31ms')}<i data-lucide="chevron-down" style="${timing ? '' : 'margin-left:auto'}"></i></button>${list}`,
+      `<div class="step"><i data-lucide="file-stack"></i><span class="verb">Built prompt</span><span class="mono muted">3 sources</span>${ms('4ms')}</div>`,
+    ].filter(Boolean);
+    const company = tenant ? 'Globex' : 'Acme';
+    $('try').innerHTML = `
+      <div class="user-bubble"><div>How many weeks of parental leave does ${company} give${versions ? ' now, and did it change' : ''}?</div></div>
+      <button class="tl-head" onclick="toggle('tl')"><i data-lucide="list-tree"></i>Searched 3 documents<span class="muted">· ${steps.length} steps</span><span class="end mono">${timing ? '0.64s ' : ''}<i data-lucide="chevron-right"></i></span></button>
+      <div class="tl-body hidden" id="tl">${steps.join('')}</div>
+      <div class="answer">
+        <p>${company} gives <strong>20 weeks</strong> of paid parental leave to eligible employees<button class="cite" onclick="togglePanel('source')">1</button>.${versions ? ' It changed on <strong>1 March 2026</strong>; before that it was 12 weeks<button class="cite">2</button>.' : ''}</p>
+        <ul><li>You qualify after 6 months of employment<button class="cite">1</button>.</li><li>Leave can be split into two blocks within 12 months<button class="cite">3</button>.</li></ul>
+      </div>
+      <div class="sources">
+        <button class="source" onclick="togglePanel('source')"><i data-lucide="file-text"></i>leave-policy-v2.docx</button>
+        ${versions ? '<button class="source"><i data-lucide="file-text"></i>leave-policy-v1.docx</button>' : ''}
+        <button class="source"><i data-lucide="file"></i>employee-handbook-2026.pdf</button>
+      </div>
+      <div class="stats mono"><span>6.1 sec</span><span><i data-lucide="zap"></i>38.4 tok/s</span>${timing ? '<span>TTFT 0.42s</span><span>retrieval 0.64s</span>' : ''}
+        <span class="actions"><button class="icon-btn"><i data-lucide="copy"></i></button><button class="icon-btn"><i data-lucide="thumbs-up"></i></button><button class="icon-btn"><i data-lucide="thumbs-down"></i></button></span></div>`;
+    renderComposer(company); renderSource(rerank, versions);
+  }
+
+  function renderComposer(company) {
+    const fresh = Object.keys(NEW_IN_TRY).find(f => UNLOCK[f] === current && !dismissed.has(f));
+    const modes = [['binary','Dense'], has('hybrid') && ['merge','Hybrid'], has('rerank') && ['arrow-down-up','Hybrid + rerank'], has('agentic') && ['bot','Agentic']].filter(Boolean);
+    const curMode = modes.at(has('agentic') ? -2 : -1);
+    $('composer').innerHTML = `
+      ${fresh ? `<div class="newline rise"><span><b>New:</b> ${NEW_IN_TRY[fresh]}</span><button class="icon-btn" onclick="dismissed.add('${fresh}');renderTry();icons()" title="Got it"><i data-lucide="x"></i></button></div>` : ''}
+      <div class="pop" id="modes" style="left:120px"><div class="group">Retrieval mode</div>
+        ${modes.map(([ic, n]) => `<div class="opt"><span class="tile"><i data-lucide="${ic}"></i></span><span class="name">${n}</span>${n === curMode[1] ? '<span class="end"><i data-lucide="check"></i></span>' : ''}</div>`).join('')}</div>
+      <div class="composer">
+        ${has('tenant') ? `<div class="strip"><span class="chip"><i data-lucide="building-2"></i>${company}</span><span class="chip muted"><i data-lucide="user-round"></i>as Priya</span></div>` : ''}
+        <textarea placeholder="Ask ${has('tenant') ? 'your' : "Acme's"} documents…"></textarea>
+        <div class="toolbar">
+          <button class="icon-btn"><i data-lucide="paperclip"></i></button>
+          <button class="chip"><span class="brandtile">Q</span>Qwen3 30B<i data-lucide="chevron-down"></i></button>
+          ${modes.length > 1 ? `<button class="chip" onclick="pop('modes')"><i data-lucide="${curMode[0]}"></i>${curMode[1]}</button>` : ''}
+          <div class="right"><button class="send"><i data-lucide="arrow-up"></i></button></div>
+        </div>
+      </div>
+      <div class="status mono"><span><span class="dot"></span>LM Studio</span>${has('postgres') ? '<span><span class="dot"></span>Postgres</span>' : ''}${has('redis') ? '<span><span class="dot"></span>Redis</span>' : ''}</div>`;
+  }
+
+  function renderSource(rerank, versions) {
+    $('panel-source').innerHTML = `<div class="panel-head"><i data-lucide="file-text"></i>leave-policy-v2.docx<div class="end"><button class="icon-btn"><i data-lucide="external-link"></i></button><button class="icon-btn" onclick="togglePanel('source')"><i data-lucide="x"></i></button></div></div>
+      <div class="panel-body"><div class="plist mono" style="margin-bottom:14px">
+        ${versions ? '<div><span class="muted">version</span><span>v2 · current</span></div>' : ''}<div><span class="muted">chunk</span><span>12 of 48</span></div>
+        ${rerank ? '<div><span class="muted">rerank</span><span>0.94</span></div><div><span class="muted">search rank</span><span>7 → 1</span></div>' : '<div><span class="muted">similarity</span><span>0.71</span></div>'}</div>
+        <div class="doc-text"><h5>§2 Parental leave</h5><p><mark>From 1 March 2026, eligible employees receive 20 weeks of fully paid parental leave following the birth or adoption of a child. Employees become eligible after six months of continuous employment.</mark></p><p>Leave may be taken in a single block or split into two blocks, provided both are completed within twelve months…</p></div></div>`;
+  }
+
+  function renderInfo() {
+    const x = mod(current), folder = `${pad(current)}-${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}`;
+    const steps = stepsOf(current);
+    const needs = [['LM Studio on :1234', true], has('postgres') && ['Postgres', true], has('redis') && ['Redis', true], current > 0 && [`Module ${pad(current - 1)} finished`, true]].filter(Boolean);
+    $('panel-info').innerHTML = `<div class="panel-head"><i data-lucide="folder"></i>${folder}<div class="end"><button class="icon-btn" onclick="togglePanel('info')"><i data-lucide="x"></i></button></div></div>
+      <div class="panel-body"><div class="plabel">Files</div>
+        <div class="plist mono"><div><span>README.md</span><span class="muted">lesson</span></div>${steps.map((s, i) => `<div><span>${s.f}</span><span class="muted">${i < stepDone ? 'done' : i === stepDone ? 'next' : ''}</span></div>`).join('')}</div>
+        <div class="plabel">Needs</div><div class="plist">${needs.map(([n]) => `<div><span>${n}</span><span class="dot"></span></div>`).join('')}</div></div>`;
+  }
+
+  // ================= Present: slides built from the lesson parts =================
+  let s = 0, slides = [];
+  function present(on) {
+    $('present').classList.toggle('hidden', !on);
+    if (!on) return;
+    const tmp = document.createElement('div');
+    slides = lessonParts(current).filter(h => !h.includes('id="quiz"')).map(h => {
+      tmp.innerHTML = h;
+      const head = tmp.querySelector('h1, h2'), p = tmp.querySelector('.lede, p'), extra = tmp.querySelector('.diagram, .note');
+      return `<div class="slide">${head.tagName === 'H1' ? `<div class="eyebrow">Module ${pad(current)}</div><h1>${head.innerHTML}</h1>` : `<h2>${head.innerHTML}</h2>`}${p ? `<p>${p.innerHTML}</p>` : ''}${extra && extra.classList.contains('diagram') ? extra.outerHTML : extra ? `<p>${extra.innerHTML}</p>` : ''}</div>`;
+    });
+    $('slides').innerHTML = slides.join('');
+    $('slide-title').textContent = mod(current).name;
+    s = 0; slide(0); icons();
+  }
+  function slide(d) {
+    const els = [...document.querySelectorAll('#slides .slide')];
+    s = Math.min(els.length - 1, Math.max(0, s + d));
+    els.forEach((el, i) => el.classList.toggle('on', i === s));
+    $('slide-n').textContent = `${s + 1} / ${els.length}`;
+    $('slide-progress').innerHTML = els.map((_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('');
+  }
+
+  // ================= Wiring =================
+  function renderAll() { renderSidebar(); renderLesson(); renderSteps(); renderResults(); if (hasTry(current)) renderTry(); renderInfo(); icons(); }
+
+  document.addEventListener('keydown', e => {
+    if (['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName)) return;
+    if (!$('present').classList.contains('hidden')) {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); slide(1); }
+      if (e.key === 'ArrowLeft') slide(-1);
+      if (e.key === 'Escape') present(false);
+      return;
+    }
+    if (e.key === ' ' && view === 'learn') { e.preventDefault(); revealNext(); }
+    if (e.key === 'p') present(true);
+  });
+  const toggle = id => $(id).classList.toggle('hidden');
+  const toggleTheme = () => { const h = document.documentElement; h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark'; };
+  function pop(id) { $(id).classList.toggle('open'); }
+  document.addEventListener('click', e => { if (!e.target.closest('.pop') && !e.target.closest('.chip')) document.querySelectorAll('.pop').forEach(p => p.classList.remove('open')); });
+
+  $('demo').innerHTML = MODS.map(x => `<option value="${x.n}">${pad(x.n)} · ${x.name}</option>`).join('');
+  openModule(0);
+</script>
+</body>
+</html>

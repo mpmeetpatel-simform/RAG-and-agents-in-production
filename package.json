@@ -1,0 +1,29 @@
+{
+  "name": "rag-basics-to-production",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app": "bun --hot app/server.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^4.0.130",
+    "@ai-sdk/openai-compatible": "^3.0.100",
+    "ai": "^7.1.1",
+    "aisubs": "^0.5.0",
+    "bullmq": "^6.7.12",
+    "lucide-react": "^1.88.0",
+    "mammoth": "^1.13.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "unpdf": "^2.2.3",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "docx": "^9.16.2",
+    "pdf-lib": "^1.17.1",
+    "typescript": "^7.0.2"
+  }
+}

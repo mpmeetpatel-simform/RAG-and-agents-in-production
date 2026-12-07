@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "rag-lab",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["--hot", "app/server.ts"],
+      "port": 4000
+    },
+    {
+      "name": "tmp-reference",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["/private/tmp/claude-501/s/317480451285/scratchpad/srv/serve.ts", "/private/tmp/claude-501/s/317480451285/scratchpad/ref/index.html"],
+      "port": 4017
+    }
+  ]
+}
