@@ -1,24 +1,29 @@
 # Search by meaning
 
-> Leo writes “days off”. The handbook says “annual leave”. Search has to match meaning, not letters.
+> Leo asks “How many days off do I get?”. The handbook calls it “annual leave”. Different words, same meaning. Search has to see that.
 
-Chapter 1 gave a word a vector. Chapter 2 showed an LLM giving every token a vector that fits its sentence. Now a **whole text** (a question, a paragraph) gets one vector, so a question can find the page that answers it. Press **Next** on each picture.
+Leo’s answer is in the handbook, but written in other words. Search that matches letters can’t find it (chapter 1). This chapter teaches the computer to compare **meaning**, in three steps:
 
-## A whole text → one vector
+1. Turn each text into a vector: a list of numbers.
+2. Measure how close two vectors are.
+3. Compare Leo’s question with every sentence, and keep the closest.
 
-An **embedding model** is a program that reads any text and gives back one vector. Turning text into a vector is called **embedding** it.
+Press **Next** on each picture.
 
-> **Everyday example:** a library card that sums up a whole book in a few lines. You can compare two cards without reading both books.
+## Step 1: turn a text into numbers
+
+An **embedding model** is a program: text goes in, a vector comes out. Doing that is called **embedding** the text.
+
+> **Everyday example:** the nutrition label on food. Every dish gets the same few numbers (calories, sugar, salt), so you can compare a pizza and a salad without tasting them.
 
 ```viz
 text-vector
 ```
 
-- One text in, **one vector** out, however long or short the text.
-- Our embedding model is called Qwen3-Embedding-4B. Each vector it gives has **2,560 numbers**.
-- Texts that **mean** the same thing get vectors that **point the same way**, even with no words in common.
+- Texts that **mean** the same thing get **similar numbers**, even with different words.
+- Every text gets the **same count** of numbers, short or long. Ours gives **2,560**.
 
-## How close?
+## Step 2: how close?
 
 Chapter 1 used the angle to compare two vectors. There are two other common ways. Here are all three.
 
@@ -33,7 +38,7 @@ measures
 - **Euclidean distance**: how far apart the tips of the arrows are. Smaller = closer.
 - Our model makes every vector the same length (1), so all three give the same ranking. We use **cosine**.
 
-## Search: compare with everything
+## Step 3: compare with everything
 
 Now put it together: find the sentences in Simform's handbook that are closest to Leo's question.
 

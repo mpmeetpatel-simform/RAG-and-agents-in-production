@@ -8,8 +8,8 @@ services:
     volumes: [qdrant_data:/qdrant/storage]
 
   postgres:
-    # Used from chapter 6 on.
-    # ParadeDB = plain Postgres + pgvector (vectors) + pg_search (BM25, module 12)
+    # Kept for later chapters (not used by chapters 1–5).
+    # ParadeDB = plain Postgres + pgvector (vectors) + pg_search (BM25 keyword search)
     image: docker.io/paradedb/paradedb:latest
     ports: ["5433:5432"]
     environment:
@@ -19,12 +19,12 @@ services:
     volumes: [pgdata:/var/lib/postgresql]
 
   redis:
-    # The job queue for background workers (module 06)
+    # The job queue for background workers (kept for later chapters)
     image: docker.io/library/redis:8-alpine
     ports: ["6379:6379"]
 
   docling:
-    # Optional: better PDF parsing and OCR (module 02). Start with: podman compose --profile docling up -d
+    # Better PDF parsing and OCR for scanned files (chapter 5). Start with: podman compose --profile docling up -d
     image: quay.io/docling-project/docling-serve-cpu:latest
     ports: ["5001:5001"]
     profiles: ["docling"]

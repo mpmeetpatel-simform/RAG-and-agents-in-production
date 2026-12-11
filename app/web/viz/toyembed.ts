@@ -1,4 +1,4 @@
-// A stand-in embedding model for the chapter 5 visuals, small enough to read. The real one (Qwen3-Embedding-4B)
+// A stand-in embedding model for the chapter 4 and 5 visuals, small enough to read. The real one (Qwen3-Embedding-4B)
 // learned meaning from billions of sentences and gives 2,560 numbers. This one has fixed rules:
 //  - 20 "meaning" numbers: each counts words about one idea (vacation, leave and holiday all count for "time off").
 //  - 12 "exact word" numbers: each word also adds a little to one slot picked by its spelling.
@@ -27,7 +27,7 @@ export const MEANINGS: [string, string[]][] = [
 ];
 export const SLOTS = 12;
 export const DIMS = MEANINGS.length + SLOTS;
-const STOP = new Set('a an the of to in on for and or is are be you your i do get can my me it at by with as from this that we our if not no'.split(' '));
+export const STOP = new Set('a an the of to in on for and or is are be you your i do get can my me it at by with as from this that we our if not no'.split(' '));
 const hash = (w: string) => { let h = 7; for (const ch of w) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SLOTS; };
 
 /** Text in, 32 numbers out (length 1). */

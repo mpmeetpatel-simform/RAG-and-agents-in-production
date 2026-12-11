@@ -1,10 +1,11 @@
 // Chapter 4: search by meaning. A whole text becomes one vector; "close" is measured; search compares with everything.
-// Each visual is a short walk (Next ›), one idea per step. They run offline: the vectors are small made-up ones
-// (labelled Illustration); the maths on them is real. Step files 01–04 show the real 2,560-number vectors.
+// Each visual is a short walk (Next ›), one idea per step. They run offline: the first uses the stand-in model from toyembed.ts
+// (labelled Simulated), the others small made-up vectors (labelled Illustration). The maths on them is real.
 import { useEffect, useRef, useState } from 'react';
 import { SENTENCES } from '../../../modules/04-vectors-and-similarity/sentences.ts';
 import { cosine, dot, length as norm, seeded } from '../../../lib/tiny.ts';
 import { Bar, Kind, Seg, Walk } from './kit.tsx';
+import { cos, MEANINGS, STOP, toyEmbed } from './toyembed.ts';
 
 const f2 = (n: number) => n.toFixed(2);
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -30,51 +31,99 @@ function Arrow({ x0, y0, x, y, w = 1.5, faint, label, dashed }: { x0: number; y0
   </g>;
 }
 
-// ================================================================ 1 · A whole text → one vector
-/** ILLUSTRATION: where some phrases point (degrees). Same meaning → same direction, whatever the words. */
-const PHRASES: [string, number][] = [['days off', 22], ['annual leave', 28], ['vacation days', 16], ['parking rules', 146], ['car park', 164], ['salary', 77], ['pay day', 104]];
+// ================================================================ 1 · Turn a text into numbers
+// SIMULATED: the stand-in embedding model (toyembed.ts, also used in chapter 5). Its first numbers have names: each
+// counts the words about one idea, so a beginner can read them. The real model's 2,560 numbers have no names.
+const LEO = 'How many days off do I get?';
+const TEXTS: [string, string][] = [['Leo\'s question', LEO], ['Annual leave', SENTENCES[0]!], ['Parking', SENTENCES[15]!], ['Doctor\'s note', SENTENCES[4]!]];
+const SHOWN = ['time off', 'how much', 'sick', 'parking', 'pay', 'people'].map(name => ({ name, i: MEANINGS.findIndex(([n]) => n === name) }));
+const wordsOf = (t: string) => new Set((t.toLowerCase().match(/[a-z]+/g) ?? []).filter(w => w.length > 2 && !STOP.has(w)));
+const LONG = SENTENCES.slice(0, 3).join(' ');
+const SIZES: [string, string][] = [['short', 'Days off?'], ['question', LEO], ['long', LONG]];
+
+const TextCard = ({ children, dark }: { children: React.ReactNode; dark?: boolean }) =>
+  <div className="doc" style={{ fontSize: 14, padding: '10px 14px', lineHeight: 1.45, ...(dark ? { background: 'var(--foreground)', color: 'var(--background)' } : {}) }}>{children}</div>;
+
+/** The named numbers of a vector, one row each: name, bar, value. A second vector draws a second bar under the first. */
+function Numbers({ v, other }: { v: number[]; other?: number[] }) {
+  return <div style={{ display: 'grid', gap: 7, fontSize: 13 }}>
+    {SHOWN.map(({ name, i }) => (
+      <div key={name} style={{ display: 'grid', gridTemplateColumns: '78px 1fr 40px', gap: 8, alignItems: 'center' }}>
+        <span className="muted">{name}</span>
+        <div style={{ display: 'grid', gap: 3 }}><Bar value={v[i]!} />{other && <Bar value={other[i]!} dim />}</div>
+        <span className="mono" style={{ textAlign: 'right' }}>{f2(v[i]!)}{other && <><br /><span className="muted">{f2(other[i]!)}</span></>}</span>
+      </div>))}
+  </div>;
+}
+
+/** 2,560 small squares, one per number of the real model. */
+function Squares({ seed }: { seed: number }) {
+  const r = seeded(seed);
+  return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(80, 1fr)', gap: 1, maxWidth: 480 }}>
+    {Array.from({ length: 2560 }, (_, i) => <i key={i} style={{ aspectRatio: '1', background: 'var(--foreground)', opacity: 0.08 + r() * 0.8 }} />)}
+  </div>;
+}
 
 export function TextVector() {
   const [at, setAt] = useState(0);
-  const [pick, setPick] = useState(0);
-  useEffect(() => setPick(0), [at]);
-  const near = PHRASES.map(([t, a], i) => ({ t, i, c: Math.cos(rad(a - PHRASES[pick]![1])) })).filter(x => x.i !== pick).sort((a, b) => b.c - a.c);
+  const [pick, setPick] = useState('0');
+  const [other, setOther] = useState('1');
+  const [size, setSize] = useState('short');
+  const q = toyEmbed(LEO), b = toyEmbed(TEXTS[Number(other)]![1]);
+  const shared = [...wordsOf(LEO)].filter(w => wordsOf(TEXTS[Number(other)]![1]).has(w));
+  const sized = SIZES.find(([k]) => k === size)![1];
   const say = [
-    <>An <b>embedding model</b> reads a whole text and gives back <b>one vector</b>: 2,560 numbers, however long the text.</>,
-    <>It's built like an LLM, but it stops early: instead of guessing the next token, its <b>last vector is the answer</b>.</>,
-    <>Texts that <b>mean</b> the same point the <b>same way</b>, with no words in common. Click a phrase.</>,
+    <>An <b>embedding model</b> reads a text and gives back a list of numbers: a <b>vector</b>. Pick a text.</>,
+    <>Leo says “days off”, the handbook says “annual leave”: <b>different words</b>, <b>almost the same numbers</b>. Now try Parking.</>,
+    <>Short or long, every text gets the <b>same count</b> of numbers. The real model gives <b>2,560</b>.</>,
   ];
-  const OX = 250, OY = 190, R = 150;
   return (
     <Walk say={say} at={at} onAt={setAt}
-      kinds={<><Kind k="fact" />Qwen3-Embedding-4B, the model this course runs: 2,560 numbers per text. <Kind k="illustration" />{at === 2 ? 'the directions, drawn in 2-D.' : 'the shading.'}</>}>
-      {at === 0 && <div style={{ display: 'grid', gap: 14 }}>
-        {['How many days off do I get?', 'Full-time staff get 25 days of annual leave a year, plus public holidays.'].map((t, i) => (
-          <div key={t} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 12, alignItems: 'center' }}>
-            <Bubble>{t}</Bubble><span className="tag">embedding model →</span><Strip seed={i + 3} />
-          </div>))}
-        <span className="muted" style={{ fontSize: 13 }}>A 7-word question and a 13-word sentence: the same 2,560 numbers each.</span>
+      controls={at === 0 ? <Seg value={pick} onChange={setPick} options={TEXTS.map(([name], i) => [String(i), name] as [string, string])} />
+        : at === 1 ? <Seg value={other} onChange={setOther} options={TEXTS.slice(1).map(([name], i) => [String(i + 1), name] as [string, string])} />
+        : <Seg value={size} onChange={setSize} options={[['short', 'Short'], ['question', 'Leo\'s question'], ['long', 'A paragraph']]} />}
+      kinds={at < 2
+        ? <><Kind k="simulated" />a small stand-in model whose numbers have names, so you can read them (6 of its 32 shown). <Kind k="computed" />{at === 1 ? 'words in common and the closeness score.' : 'the numbers, from the text you picked.'}</>
+        : <><Kind k="fact" />Qwen3-Embedding-4B, the model this course runs: 2,560 numbers per text. <Kind k="illustration" />the shading of the squares.</>}>
+      {at === 0 && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) auto minmax(240px, 1.1fr)', gap: 16, alignItems: 'center' }}>
+        <TextCard dark={pick === '0'}>{TEXTS[Number(pick)]![1]}</TextCard>
+        <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}><span className="tag">embedding model</span><span className="muted" style={{ fontSize: 20 }}>→</span></div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <Numbers v={toyEmbed(TEXTS[Number(pick)]![1])} />
+          <span className="muted" style={{ fontSize: 12 }}>Each number says how much the text is about one thing.</span>
+        </div>
       </div>}
-      {at === 1 && <div style={{ display: 'grid', gap: 12 }}>
-        {[['LLM', 'next token: “You”'], ['Embedding model', 'one vector']].map(([who, out], i) => (
-          <div key={who} className="pipe" style={{ alignItems: 'center' }}>
-            <div className="box" style={{ flex: '0 0 130px' }}><b>{who}</b></div>
-            {['text → tokens', 'vectors', 'layers'].map(s => <div key={s} className="box later" style={{ opacity: 0.7 }}>{s}</div>)}
-            <div className={`box ${i === 1 ? 'now' : ''}`} style={{ flex: '1.4 1 140px' }}><b>{out}</b>{i === 1 && <div style={{ marginTop: 4 }}><Strip seed={3} n={18} more="" /></div>}</div>
-          </div>))}
+      {at === 1 && <div style={{ display: 'grid', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <TextCard dark>{LEO}</TextCard><TextCard>{TEXTS[Number(other)]![1]}</TextCard>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 1.2fr) 1fr', gap: 20, alignItems: 'center' }}>
+          <div style={{ display: 'grid', gap: 6 }}>
+            <Numbers v={q} other={b} />
+            <span className="muted" style={{ fontSize: 12 }}>Top bar: Leo's question. Lower bar: the handbook text.</span>
+          </div>
+          <div style={{ display: 'grid', gap: 12, fontSize: 14 }}>
+            <div className="card" style={{ padding: '8px 12px' }}>
+              <div className="muted" style={{ fontSize: 12 }}>Matching letters: words in common</div>
+              <b>{shared.length ? shared.map(w => `“${w}”`).join(', ') : 'none'}</b>
+            </div>
+            <div className="card on" style={{ padding: '8px 12px' }}>
+              <div className="muted" style={{ fontSize: 12 }}>Matching numbers: how close (1 = same)</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 44px', gap: 8, alignItems: 'center' }}><Bar value={cos(q, b)} /><b className="mono">{f2(cos(q, b))}</b></div>
+            </div>
+            <span className="muted" style={{ fontSize: 12 }}>Letters can't tell “Annual leave” from “Parking”: both share “days”. The numbers can.</span>
+          </div>
+        </div>
       </div>}
-      {at === 2 && <div style={{ display: 'grid', gridTemplateColumns: '1fr 200px', gap: 12, alignItems: 'center' }}>
-        <svg viewBox="40 30 440 180" style={{ userSelect: 'none', maxHeight: 260 }}>
-          <line x1={60} y1={OY} x2={470} y2={OY} stroke="var(--border-strong)" />
-          {PHRASES.map(([t, a], i) => (
-            <g key={t} onClick={() => setPick(i)} style={{ cursor: 'pointer' }}>
-              <Arrow x0={OX} y0={OY} x={OX + R * Math.cos(rad(a))} y={OY - R * Math.sin(rad(a))} w={i === pick ? 2.6 : 1.4} faint={i !== pick && near[0]?.i !== i && near[1]?.i !== i} label={t} />
-            </g>))}
-        </svg>
-        <div style={{ display: 'grid', gap: 6, fontSize: 13 }}>
-          <span className="tag">closest to “{PHRASES[pick]![0]}”</span>
-          {near.slice(0, 3).map(x => <div key={x.t} style={{ display: 'grid', gridTemplateColumns: '90px 1fr 34px', gap: 6, alignItems: 'center' }}><b>{x.t}</b><Bar value={Math.max(0, x.c)} /><span className="mono muted">{f2(x.c)}</span></div>)}
-          <span className="muted" style={{ fontSize: 12 }}>“days off” and “annual leave”: no word in common, almost the same direction.</span>
+      {at === 2 && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(180px, 1fr) auto minmax(240px, 1.4fr)', gap: 16, alignItems: 'center' }}>
+        <div style={{ display: 'grid', gap: 6 }}>
+          <TextCard>{sized}</TextCard>
+          <span className="muted" style={{ fontSize: 12 }}><b className="mono">{sized.split(/\s+/).length}</b> words</span>
+        </div>
+        <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}><span className="tag">embedding model</span><span className="muted" style={{ fontSize: 20 }}>→</span></div>
+        <div style={{ display: 'grid', gap: 6 }}>
+          <Squares seed={SIZES.findIndex(([k]) => k === size) + 7} />
+          <span className="muted" style={{ fontSize: 12 }}><b className="mono">2,560</b> numbers, one square each, whatever the length. They have no names: the model learned them by reading billions of sentences.</span>
         </div>
       </div>}
     </Walk>
