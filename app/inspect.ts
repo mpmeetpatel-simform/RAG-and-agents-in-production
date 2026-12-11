@@ -65,18 +65,18 @@ function describeIndex(def: string) {
 /** One stored value, ready to draw: a vector as its numbers, a list as its items, long text shortened. */
 export type Cell = string | null | { vector: number[] } | { list: string[] };
 
-/** A few rows of one table, newest first, as they are stored. */
-export async function sampleRows(table: string, upto = 99) {
+/** Rows of one table, newest first, as they are stored. `offset` pages through them; `full` keeps long text whole. */
+export async function sampleRows(table: string, upto = 99, o: { offset?: number; limit?: number; full?: boolean } = {}) {
   const known = (await sql`select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and relkind in ('r','p')`).map((r: { relname: string }) => r.relname);
   if (!known.includes(table)) throw new Error(`No table called ${table}`);
-  const rows = await sql.unsafe(`select * from "${table}" order by 1 desc limit 5`);
+  const rows = await sql.unsafe(`select * from "${table}" order by 1 desc limit ${Math.min(50, o.limit ?? 5)} offset ${Math.max(0, Math.floor(o.offset ?? 0))}`);
   const show = (v: unknown): Cell => {
     if (v === null || v === undefined) return null;
     if (v instanceof Date) return v.toISOString().slice(0, 16).replace('T', ' ');
     if (typeof v === 'string' && /^\[-?\d/.test(v)) return { vector: v.slice(1, -1).split(',').map(x => Math.round(Number(x) * 1000) / 1000) }; // pgvector sends "[0.1,0.2,…]"
     if (Array.isArray(v)) return { list: v.map(String) };
     const s = typeof v === 'object' ? JSON.stringify(v) : String(v);
-    return s.length > 160 ? `${s.slice(0, 157)}…` : s;
+    return o.full || s.length <= 160 ? s : `${s.slice(0, 157)}…`;
   };
   const columns = rows.length ? Object.keys(rows[0]).filter(c => at(upto, `${table}.${c}`)) : [];
   return { columns, rows: rows.map((r: Record<string, unknown>) => columns.map(c => show(r[c]))) };

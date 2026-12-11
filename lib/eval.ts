@@ -16,7 +16,7 @@ export type Result = { question: Question; rank: number | null; ms: number; corr
 
 const ROOT = join(import.meta.dirname, '..');
 
-export async function loadQuestions(tenant: string | null = 'acme'): Promise<Question[]> {
+export async function loadQuestions(tenant: string | null = 'simform'): Promise<Question[]> {
   const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
   return lines.map(l => JSON.parse(l) as Question).filter(q => !tenant || q.tenant === tenant);
 }

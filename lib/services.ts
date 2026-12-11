@@ -1,6 +1,6 @@
 // Everything the course runs on, and how to start and stop it. The app's Setup page uses this.
 //   Models     → llama-server (llama.cpp) runs the GGUF files LM Studio downloaded
-//   Containers → Podman runs Postgres, Redis and Docling (see compose.yaml)
+//   Containers → Podman runs Qdrant, Docling, and later Postgres and Redis (see compose.yaml)
 //   ChatGPT    → signed in through aisubs (lib/ai.ts)
 import './env.ts';
 import { execFile, spawn } from 'node:child_process';
@@ -21,6 +21,7 @@ const EMBED_URL = env.EMBED_URL ?? 'http://localhost:8082/v1';
 const EMBED_URL_SMALL = env.EMBED_URL_SMALL ?? 'http://localhost:8083/v1';
 const RERANK_URL = env.RERANK_URL ?? 'http://localhost:8081';
 export const NEXT_URL = env.NEXT_URL ?? 'http://localhost:8084';
+const QDRANT_URL = env.QDRANT_URL ?? 'http://localhost:6333';
 
 // The local models. `file` is where LM Studio saves them (change MODELS_DIR in .env if yours are elsewhere).
 const MODELS = {
@@ -42,6 +43,7 @@ const MODELS = {
   },
 };
 type ModelId = keyof typeof MODELS;
+export const MODEL_URLS = Object.fromEntries(Object.entries(MODELS).map(([id, m]) => [id, m.url])) as Record<ModelId, string>;
 const portOf = (url: string) => new URL(url).port;
 
 /** Start llama-server with one model, in the background. What it prints goes to data/.logs/<id>.log. */
@@ -109,30 +111,33 @@ const stopContainer = async (name: string) => { await run(['podman', 'compose', 
 
 const ping = (url: string) => fetch(url, { signal: AbortSignal.timeout(1500) }).then(r => r.ok, () => false);
 
-type Service = { name: string; what: string; from: number; check: () => Promise<boolean>; up?: () => Promise<void>; down?: () => Promise<void> };
+type Service = { name: string; what: string; group: string; check: () => Promise<boolean>; up?: () => Promise<void>; down?: () => Promise<void> };
 
-/** `from` = the chapter that first needs it (0 = chapter 1). Setup shows a service only once you've reached that chapter. */
 export const SERVICES = {
   embedder: {
-    name: 'Embedder', what: 'Qwen3-Embedding-4B: turns text into numbers', from: 2,
+    name: 'Embedder', what: 'Qwen3-Embedding-4B · text → numbers', group: 'Embedding models',
     check: () => ping(`${EMBED_URL}/models`), up: () => startModel('embedder'), down: () => stopModel('embedder'),
   },
+  qdrant: {
+    name: 'Qdrant', what: 'vector database · the chunks and their numbers', group: 'Databases',
+    check: () => ping(`${QDRANT_URL}/readyz`), up: () => startContainer('qdrant', QDRANT_URL), down: () => stopContainer('qdrant'),
+  },
   nextWord: {
-    name: 'Small LLM', what: 'Qwen3-0.6B: shows how a model writes, word by word', from: 0,
+    name: 'Small LLM', what: 'Qwen3-0.6B · writes word by word', group: 'Language models',
     check: () => ping(`${NEXT_URL}/health`), up: () => startModel('nextWord'), down: () => stopModel('nextWord'),
   },
-  chat: { name: 'ChatGPT', what: 'writes the answers', from: 0, check: () => chatAccounts().then(a => a.length > 0, () => false) },
+  chat: { name: 'ChatGPT', what: 'writes the answers', group: 'Language models', check: () => chatAccounts().then(a => a.length > 0, () => false) },
   docling: {
-    name: 'Docling (OCR)', what: 'reads PDFs and scans', from: 3,
+    name: 'Docling', what: 'reads scanned PDFs (OCR)', group: 'Parsing',
     check: () => ping(`${env.DOCLING_URL ?? 'http://localhost:5001'}/health`), up: () => startContainer('docling', env.DOCLING_URL ?? 'http://localhost:5001'), down: () => stopContainer('docling'),
   },
   postgres: {
-    name: 'Postgres', what: 'stores chunks and vectors', from: 3,
+    name: 'Postgres', what: 'database with pgvector', group: 'Databases',
     check: () => Promise.race([sql`select 1`.then(() => true, () => false), sleep(1500).then(() => false)]),
     up: () => startContainer('postgres', env.DATABASE_URL ?? 'postgres://rag:rag@localhost:5433/rag'), down: () => stopContainer('postgres'),
   },
   redis: {
-    name: 'Redis', what: 'the job queue and cache', from: 4,
+    name: 'Redis', what: 'job queue and cache', group: 'Databases',
     check: async () => {
       const redis = connectRedis({ lazyConnect: true, connectTimeout: 1500, retryStrategy: () => null, maxRetriesPerRequest: 0 });
       try { await redis.connect(); return (await redis.ping()) === 'PONG'; } catch { return false; } finally { redis.disconnect(); }
@@ -140,11 +145,11 @@ export const SERVICES = {
     up: () => startContainer('redis', env.REDIS_URL ?? 'redis://localhost:6379'), down: () => stopContainer('redis'),
   },
   embedderSmall: {
-    name: 'Small embedder', what: 'Qwen3-Embedding-0.6B, to compare', from: 7,
+    name: 'Small embedder', what: 'Qwen3-Embedding-0.6B', group: 'Embedding models',
     check: () => ping(`${EMBED_URL_SMALL}/models`), up: () => startModel('embedderSmall'), down: () => stopModel('embedderSmall'),
   },
   reranker: {
-    name: 'Reranker', what: 'Qwen3-Reranker-0.6B: reorders search results', from: 8,
+    name: 'Reranker', what: 'Qwen3-Reranker-0.6B · reorders results', group: 'Language models',
     check: () => ping(`${RERANK_URL}/health`), up: () => startModel('reranker'), down: () => stopModel('reranker'),
   },
 } satisfies Record<string, Service>;

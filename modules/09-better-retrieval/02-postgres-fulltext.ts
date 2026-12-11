@@ -13,7 +13,7 @@ async function fulltext(question: string, mode: 'and' | 'or') {
   return sql`
     select d.path, c.heading, round(ts_rank(to_tsvector('english', c.content), ${query})::numeric, 3) as rank
     from chunks c join documents d on d.id = c.document_id
-    where to_tsvector('english', c.content) @@ ${query} and c.tenant = 'acme'
+    where to_tsvector('english', c.content) @@ ${query} and c.tenant = 'simform'
     order by rank desc limit 3`;
 }
 for (const q of ['error E-4471', 'How is overtime paid?', 'How many vacation days do I get?']) {

@@ -21,7 +21,7 @@ for (const mode of ['off', 'strict_order']) {
     await tx.unsafe(`set local hnsw.iterative_scan = ${mode}`);
     return query(tx);
   });
-  console.log(`  iterative_scan = ${mode.padEnd(12)} → ${rows.length} results${rows.length < Math.min(10, n) ? '   ← the nearest chunks were all Acme’s, so the filter removed every one' : ''}`);
+  console.log(`  iterative_scan = ${mode.padEnd(12)} → ${rows.length} results${rows.length < Math.min(10, n) ? '   ← the nearest chunks were all Simform’s, so the filter removed every one' : ''}`);
 }
 console.log('\nlib/search.ts turns iterative scan on whenever it filters by tenant.');
 process.exit(0);

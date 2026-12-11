@@ -4,7 +4,7 @@
 import { chat } from '../../lib/ai.ts';
 import { sql } from '../../lib/db.ts';
 
-const path = process.argv[2] ?? 'acme/leave-policy.docx';
+const path = process.argv[2] ?? 'simform/leave-policy.docx';
 const chunks = await sql`select c.heading, c.content from chunks c join documents d on d.id = c.document_id
   where d.path = ${path} and d.status = 'current' order by c.n`;
 if (!chunks.length) { console.log(`No chunks for ${path}.`); process.exit(1); }

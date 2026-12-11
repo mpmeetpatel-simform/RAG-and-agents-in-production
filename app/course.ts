@@ -8,6 +8,8 @@ import { highlight, type Lang } from './web/highlight.ts';
 
 export const ROOT = join(import.meta.dirname, '..');
 const MODULES = join(ROOT, 'modules');
+// Chapters after this one are hidden for now. Their folders stay in modules/; raise the number to bring them back.
+const LAST_CHAPTER = 4;
 
 export const PHASES = [
   { n: 0, name: 'Foundations', desc: 'What an LLM is, why it needs RAG, and the maths of meaning' },
@@ -90,7 +92,7 @@ async function usesOf(path: string, seen = new Set<string>()): Promise<Set<'db' 
 }
 
 export async function listFolders(): Promise<string[]> {
-  return (await readdir(MODULES)).filter(f => /^\d\d-/.test(f)).sort();
+  return (await readdir(MODULES)).filter(f => /^\d\d-/.test(f) && Number(f.slice(0, 2)) <= LAST_CHAPTER).sort();
 }
 
 export async function readModule(folder: string): Promise<Module> {

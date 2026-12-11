@@ -118,4 +118,4 @@ arch ingest
 
 ## Next problem
 
-Acme sells the assistant to Globex and Initech, in the same database. Day two: a Globex employee asks about salary bands and gets Acme's HR-only spreadsheet.
+Simform sells the assistant to Globex and Initech, in the same database. Day two: a Globex employee asks about salary bands and gets Simform's HR-only spreadsheet.

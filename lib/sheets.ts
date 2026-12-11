@@ -1,6 +1,6 @@
 // Spreadsheets as SQL tables (chapter 11), so an agent can count and compare exactly instead of guessing.
 //
-//   data/docs/acme/sick-days-2026-q1.xlsx  →  table sheets_acme.sick_days_2026_q1
+//   data/docs/simform/sick-days-2026-q1.xlsx  →  table sheets_simform.sick_days_2026_q1
 //
 // Each company gets its own schema and its own read-only database user. The agent's SQL runs logged in as that user,
 // so it can only read that company's tables, and can't change anything.

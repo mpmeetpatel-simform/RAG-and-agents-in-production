@@ -6,9 +6,9 @@ import { embed } from '../../lib/ai.ts';
 import { search } from '../../lib/search.ts';
 
 const question = process.argv.slice(2).join(' ') || 'What can I expense when I travel for work?';
-const BUDGET = 100, MIN_SCORE = 0.2, SAME = 0.95; // tokens (Acme's chunks are tiny; with ~300-token chunks a real budget is ~1,500), reranker score (0–1), cosine above which two chunks say the same
+const BUDGET = 100, MIN_SCORE = 0.2, SAME = 0.95; // tokens (Simform's chunks are tiny; with ~300-token chunks a real budget is ~1,500), reranker score (0–1), cosine above which two chunks say the same
 
-const hits = await search(question, 'rerank', { k: 10, tenant: 'acme' });
+const hits = await search(question, 'rerank', { k: 10, tenant: 'simform' });
 const count = (hs: typeof hits) => hs.reduce((n, h) => n + tokens(h.content), 0);
 console.log(`Question: ${question}\n\nReranked top 10: ${count(hits)} tokens`);
 for (const h of hits) console.log(`  ${Number(h.score).toFixed(2)}  ${String(tokens(h.content)).padStart(4)} tok  ${h.path.split('/').pop()} › ${h.heading.split(' › ').pop()}`);

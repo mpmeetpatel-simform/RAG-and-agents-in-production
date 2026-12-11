@@ -9,7 +9,7 @@ import { enqueueFiles, stageCounts } from '../../lib/pipeline.ts';
 import { startScript } from '../../lib/run.ts';
 
 const root = join(import.meta.dirname, '..', '..', 'data', 'large');
-const files = (await listFiles(join(root, 'acme', 'archive', 'projects'))).slice(0, 40);
+const files = (await listFiles(join(root, 'simform', 'archive', 'projects'))).slice(0, 40);
 if (files.length < 40) { console.log('Run chapter 5 step 10 first (the archive).'); process.exit(1); }
 const rels = files.map(f => f.slice(root.length + 1));
 const prefix = rels; // count only these 40 files

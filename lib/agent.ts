@@ -17,7 +17,7 @@ export type AgentEvent = { kind: 'search' | 'sql'; input: string; ms: number; su
 
 /** The tools, for one person. Passages are numbered across the whole run, so [n] always means sources[n - 1]. */
 export async function agentTools(who: Who, sources: Hit[], onEvent?: (e: AgentEvent) => void) {
-  const tenant = who.tenant ?? 'acme';
+  const tenant = who.tenant ?? 'simform';
   const tables = await describeTables(tenant);
   return {
     search_documents: tool({
@@ -60,7 +60,7 @@ export async function agentTools(who: Who, sources: Hit[], onEvent?: (e: AgentEv
 export const MAX_STEPS = 8;
 
 /** Run the agent to the end (for scripts). The app streams the same thing in app/server.ts. */
-export async function runAgent(question: string, who: Who = { tenant: 'acme' }, opts: { history?: ModelMessage[]; onEvent?: (e: AgentEvent) => void } = {}) {
+export async function runAgent(question: string, who: Who = { tenant: 'simform' }, opts: { history?: ModelMessage[]; onEvent?: (e: AgentEvent) => void } = {}) {
   const sources: Hit[] = [];
   const { model } = await chatModel();
   let error: unknown;

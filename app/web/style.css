@@ -541,3 +541,68 @@ pre.sql-box { margin: 4px 0; padding: 8px 10px; background: var(--code); border:
 .figure .stage .vers .vec svg { width: 160px; height: 22px; flex: none; }
 .vers .vec { display: flex; align-items: center; gap: 8px; }
 .vers .clip2 { -webkit-line-clamp: 1; }
+.figure .kind { display: inline-block; font: 500 10.5px/16px "JetBrains Mono", monospace; padding: 0 6px; margin-right: 8px; border: 1px solid var(--border-strong); border-radius: 4px; color: var(--muted-foreground); vertical-align: 1px; cursor: help; }
+.figure .pipe { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+.figure .pipe .box { flex: 1 1 90px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); padding: 8px 10px; font-size: 12px; transition: border-color .2s, opacity .2s; }
+.figure .pipe .box b { display: block; font-size: 12.5px; }
+.figure .pipe .box.now { border-color: var(--foreground); box-shadow: 0 0 0 1px var(--foreground); }
+.figure .pipe .box.later { opacity: .45; }
+.figure .tokrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; }
+.figure .tokrow .t { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.figure .tokrow .t small { font: 10px "JetBrains Mono", monospace; color: var(--muted-foreground); }
+.figure .tok.on { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+.figure .cells { display: inline-flex; gap: 2px; }
+.figure .cells i { width: 14px; height: 14px; border-radius: 3px; background: var(--foreground); }
+/* Walk: a visual that narrates itself, one step at a time */
+.figure.walk .narr { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--background); }
+.figure.walk .say { font-size: 14.5px; line-height: 1.5; animation: rise .22s ease-out both; min-height: 22px; }
+.figure.walk .say b { font-weight: 600; }
+.figure.walk .dots { display: flex; flex-direction: column; gap: 4px; }
+.figure.walk .dots button { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); padding: 0; }
+.figure.walk .dots button.past { background: var(--muted-foreground); }
+.figure.walk .dots button.on { background: var(--foreground); transform: scale(1.3); }
+.figure.walk .nav { display: flex; align-items: center; gap: 4px; }
+.figure.walk .stage { min-height: 200px; }
+.slide .figure.walk .say { font-size: 17px; }
+.figure .hl { background: var(--foreground); color: var(--background); border-radius: 3px; padding: 0 2px; }
+.figure .mk { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 600; }
+.figure .fade { transition: opacity .35s; }
+.figure .gone { opacity: .12; }
+.figure .tag { font: 500 10.5px "JetBrains Mono", monospace; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .04em; }
+.figure .cell { width: 26px; height: 26px; border-radius: 5px; display: grid; place-items: center; border: 1px solid var(--border); font-size: 13px; cursor: pointer; }
+.figure .cell.yes { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+.figure .cell.sel { box-shadow: 0 0 0 2px var(--background), 0 0 0 3.5px var(--foreground); }
+.figure svg text { font-family: inherit; }
+.figure .tokrow.big { gap: 6px; }
+.figure .tokrow.big .tok { font-size: 15px; padding: 3px 7px; border-radius: 6px; }
+.figure .tokrow.big .t small { font-size: 11px; }
+
+/* Setup: one row per service, and what's inside it, live */
+.svc { border-top: 1px solid var(--border); }
+.svc:first-child { border-top: 0; }
+.svc-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+.svc-name { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 4px 0; }
+.svc-name:disabled { cursor: default; }
+.svc-name svg { width: 14px; height: 14px; flex: none; color: var(--muted-foreground); }
+.svc-name .muted { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inside { display: grid; gap: 12px; padding: 4px 14px 14px 40px; font-size: 12.5px; }
+.inside .lbl { font-size: 12px; color: var(--muted-foreground); margin-bottom: 4px; }
+.live-facts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; font-size: 12px; }
+.live-facts > div { display: contents; }
+.live-facts span:last-child { overflow-wrap: anywhere; }
+.live-bar { display: flex; align-items: center; gap: 12px; }
+.live-bar select { margin-left: 6px; height: 26px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; }
+.live-table { border: 1px solid var(--border); border-radius: 8px; overflow: auto; max-height: 560px; }
+.live-table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.live-table th { position: sticky; top: 0; background: var(--background); text-align: left; font-weight: 500; color: var(--muted-foreground); }
+.live-table th, .live-table td { padding: 5px 9px; border-top: 1px solid var(--border); vertical-align: top; max-width: 360px; overflow-wrap: anywhere; }
+.live-table tr:first-child th { border-top: 0; }
+.live-table .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.live-table tr.click { cursor: pointer; }
+.live-table tr.click:hover td { background: var(--tint); }
+.live-table tr.open td { background: var(--tint); max-width: none; }
+.live-table .full { display: grid; gap: 4px; padding: 4px 0 8px; }
+.live-table .numbers { font-size: 10.5px; max-height: 160px; overflow: auto; overflow-wrap: anywhere; color: var(--muted-foreground); }
+.vec-cell { min-width: 170px; }
+.vec-cell .vec { display: grid; gap: 2px; }
+.vec-cell .vec > span { font-size: 10.5px; white-space: nowrap; }

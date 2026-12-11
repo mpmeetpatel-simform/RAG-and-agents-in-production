@@ -1,58 +1,50 @@
-# Giving it Acme's knowledge
+# Where it falls short, and the fix
 
-> The model has never read Acme's files. There are four ways to give it what's in them. Which one meets everything Acme needs?
+> An LLM behind Simform's HR chat fails in three ways. One idea fixes all three.
 
-Your manager wants a plan by Friday. List what Acme needs, then test every option against it.
+Leo from Support tests the new HR chat. Press **Next** on each picture.
 
-## Four options
-
-**Problem:** “just give it our files” can mean very different things.
-
-Acme needs answers that come from Acme's facts, update the same day, show a source, respect who may see what, work for thousands of files, and stay cheap.
-
-- **Ask as is:** hope it knows.
-- **Fine-tune:** train it more on Acme's files.
-- **Paste everything:** all files in every prompt.
-- **Look it up:** find the few pages that answer, paste only those.
+## It forgets
 
 ```viz
-options
+stateless
 ```
 
-> Fine-tuning is making a new hire memorise the handbook: they mix up numbers, and must re-learn every rule change. Looking it up is handing them the right page.
+- The model is **stateless**: it keeps nothing. Whatever it should use must be in the request.
 
-Fine-tuning is good for tone and format, not for facts that change.
-
-## An open-book exam
-
-**Problem:** the model can't know Acme's rules, but it reads very well.
-
-> An open-book exam: don't memorise. Find the page, answer from it, point at it.
-
-So for each question: find the right page, put it in the prompt, and ask the model to answer only from it and say which page.
+## It can only read so much
 
 ```viz
-hand-the-page
+window
 ```
 
-**Real:** “How many vacation days do Acme employees get?” Alone, ChatGPT guesses. With one paragraph pasted in: “25 days a year, plus public holidays [1]”, from about 100 tokens.
+- The **context window** is how many tokens fit in one request. Past it, things get cut.
 
-**Build it:** step 01
+## It never read Simform's files
 
-## This is RAG
+```viz
+cutoff
+```
 
-**Problem:** give the idea a name, and know what it costs.
+- It learned from public text up to a date. Your private documents were never part of it.
 
-**RAG** (retrieval-augmented generation) = **find** the pages → **add** them to the prompt → **answer** from them, with sources.
+## Three ways to fix it
 
-What it costs:
+```viz
+needs
+```
 
-- If search misses the page, the model can't use it. Most of this course is about finding the right page.
-- A short wait for the search.
-- Badly read files give bad pages.
+- Looking up the right page wins: right facts, always current, small prompts.
 
-What you get: same-day updates, sources, permissions, and small prompts.
+## RAG: look it up, then answer
+
+```viz
+open-book
+```
+
+- **RAG** = retrieval-augmented generation: **retrieve** the page, **augment** the prompt, **generate** the answer.
+- It's only as good as the page it finds.
 
 ## Next problem
 
-Someone types “vacation days”. The policy says “annual leave”. Ctrl+F finds nothing. How can a computer find text that means the same thing in other words?
+Leo writes “days off”, but the handbook says “annual leave”. How do you find a page that **means** the same thing in other words?

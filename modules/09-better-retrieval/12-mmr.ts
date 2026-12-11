@@ -7,7 +7,7 @@ import { hybridSearch, type Hit } from '../../lib/search.ts';
 
 const question = process.argv.slice(2).join(' ') || 'When are team meetings?';
 const q = await embedQuery(question);
-const candidates = await hybridSearch(question, { k: 20, tenant: 'acme' });
+const candidates = await hybridSearch(question, { k: 20, tenant: 'simform' });
 const rows = await sql`select id, embedding::text as v from chunks where id = any(${candidates.map(c => c.id)}::int8[])`;
 const vec = new Map<number, number[]>(rows.map((r: { id: string | number; v: string }) => [Number(r.id), JSON.parse(r.v)]));
 const V = (h: Hit) => vec.get(Number(h.id))!;

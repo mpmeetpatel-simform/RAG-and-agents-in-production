@@ -4,7 +4,7 @@ import { embedQuery } from '../../lib/ai.ts';
 import { hasColumn, sql, toVector } from '../../lib/db.ts';
 
 const question = process.argv.slice(2).join(' ') || 'What is the hotel limit when travelling?';
-const tenant = 'acme', groups = ['employees'];
+const tenant = 'simform', groups = ['employees'];
 const [tenants, versions] = [await hasColumn('chunks', 'tenant'), await hasColumn('documents', 'status')];
 if (!tenants || !versions) { console.log('This query needs the columns from chapters 5 (versions) and 6 (tenants). Run those steps first.'); process.exit(1); }
 

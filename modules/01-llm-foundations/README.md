@@ -1,104 +1,60 @@
 # How an LLM works
 
-> Can ChatGPT just answer Acme's questions? First, see what it really is.
+> Computers couldn't understand a question in plain English. Then LLMs could. Here's what they actually do.
 
-You're the engineer at **Acme**. HR answers “how many vacation days do I get?” fifty times a week. Your manager says: “Just use ChatGPT.” Does that work?
+You work at **Simform**. **Priya** runs HR and wants the intranet to answer staff questions. Press **Next** on each picture.
 
-## It guesses the next word
-
-**Problem:** people talk to ChatGPT like a colleague who knows things.
-
-> Your phone keyboard suggests the next word. ChatGPT does the same, trained on far more text.
-
-An **LLM** (large language model) does one thing: look at the text so far, guess the next piece, add it, repeat.
+## Before LLMs
 
 ```viz
-next-word
+before-llm
 ```
 
-**Real:** “The capital of France is” → “ Paris” (65% sure). It writes what is likely. Likely isn't always true.
+- Search matched words letter for letter. It didn't understand meaning.
 
-**Build it:** step 01
-
-## Tokens
-
-**Problem:** limits and prices are counted in tokens, not words.
-
-A **token** is a piece of a word. Common words are one token; rare words and codes split into several.
+## An LLM guesses the next word
 
 ```viz
-tokens
+llm-loop
 ```
 
-**Real:** “self-certify” is 3 tokens. Acme's travel policy: 465 letters, 104 tokens. Rough rule: **4 letters ≈ 1 token**.
+- **LLM** = large language model. It writes by guessing the next word, over and over.
 
-**Build it:** step 02
-
-## Learned once, then frozen
-
-**Problem:** “It knows so much. Why not our leave policy?”
-
-> A doctor who studied for years, then stopped reading. Great on the textbooks; has never seen your file.
-
-- **Training:** once, for months, on public text. Then it's frozen.
-- **Using it:** every question. Nothing you type changes it.
-
-Acme's files were never in that text.
+## The full lifecycle
 
 ```viz
-training
+inside
 ```
 
-## No memory
+- **Encode:** text → tokens → ID numbers. **Decode:** ID → the same vocabulary → text.
+- In between, it's numbers only: **vectors** (similar meaning, similar numbers), **layers**, and **scores**.
+- GPT and Qwen are **decoder-only** models: this one loop, repeated, is the whole thing.
 
-**Problem:** a chat feels like it remembers you.
-
-> A waiter with no memory: you hand over your whole order on a note, every time they come back.
-
-Each turn, the app sends the **whole chat** again. The rule for the rest of the course: **whatever the model should use must be in the prompt.**
+## A vector: direction and length
 
 ```viz
-chat-stack
+vector-space
 ```
 
-## The context window
+- A vector is an arrow: its **direction** carries the meaning; its **length** is its magnitude.
+- **Cosine similarity** compares directions: 1 = same way, 0 = unrelated, −1 = opposite. Chapter 3 uses it to search.
 
-**Problem:** then paste all of Acme's files into the prompt?
-
-The **context window** is how much text the model can read at once. Everything in it is paid for, on every question.
+## Is it searching? No.
 
 ```viz
-context-window
+not-a-search
 ```
 
-**Real:** Acme's 60 policies are ~4,500 tokens: they fit. Add Legal's archive: 205,749, too big for a 128,000-token window. And 400 people asking 3 questions a day would send **247 million** tokens a day, against **1.8 million** if each question got only the 5 pieces it needs.
+- It answers from what it learned, like someone talking from memory. It can't show you a source.
 
-**Build it:** step 03
-
-## It makes things up
-
-**Problem:** ask about Acme, and it answers anyway, sure of itself.
-
-There's always a “likely next word”, so it never stops to say “I don't know”. When it doesn't know, it writes something that sounds right: a **hallucination**.
+## It learns from text, and it guesses
 
 ```viz
-knows
+tiny-model
 ```
 
-**Real:** “At Acme, the primary caregiver gets this many weeks of parental leave:” → the small model says **12**. The real policy says **20**.
-
-**Build it:** step 04
-
-## What's running
-
-**Problem:** “the model”, “the server”, “the app”: what are they, and where do they run?
-
-```viz
-stack 1
-```
-
-Two models so far: a small one on your Mac, to look inside, and ChatGPT, to answer. **Node.js** runs our TypeScript and connects them.
+- When it doesn't know, it still answers. A confident wrong answer is called a **hallucination**.
 
 ## Next problem
 
-It writes well, but knows nothing about Acme, forgets everything between turns, and can't fit the whole company in one prompt. How do we give it Acme's knowledge?
+You put an LLM behind Simform's HR chat. Leo from Support tries it, and it goes wrong.

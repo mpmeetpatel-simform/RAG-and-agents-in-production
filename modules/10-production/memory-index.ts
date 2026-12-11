@@ -1,4 +1,4 @@
-// A small in-memory search over Acme's Markdown and text files (no database yet).
+// A small in-memory search over Simform's Markdown and text files (no database yet).
 // Each non-empty line is one "passage". Vectors are cached in data/.cache so reruns are instant.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -9,7 +9,7 @@ import { listFiles, DOCS } from '../../lib/ingest.ts';
 export type Passage = { file: string; content: string };
 
 export async function loadPassages(): Promise<Passage[]> {
-  const files = (await listFiles(join(DOCS, 'acme'))).filter(f => f.endsWith('.md') || f.endsWith('.txt'));
+  const files = (await listFiles(join(DOCS, 'simform'))).filter(f => f.endsWith('.md') || f.endsWith('.txt'));
   const out: Passage[] = [];
   for (const file of files)
     for (const line of (await readFile(file, 'utf8')).split('\n'))

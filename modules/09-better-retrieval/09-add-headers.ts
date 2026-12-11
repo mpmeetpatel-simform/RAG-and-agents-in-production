@@ -32,6 +32,6 @@ if (example) console.log(`\nWhat we embed now:\n  ${toEmbed({ text: example.cont
 
 const question = 'When is the legal team\'s weekly meeting?';
 console.log(`“${question}”`);
-for (const [i, h] of (await denseSearch(question, { k: 3, tenant: 'acme' })).entries())
+for (const [i, h] of (await denseSearch(question, { k: 3, tenant: 'simform' })).entries())
   console.log(`  ${i + 1}. ${h.content.includes('Friday 10:00') ? '✓' : ' '} ${h.score.toFixed(3)}  ${h.heading}`);
 process.exit(0);

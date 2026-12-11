@@ -5,7 +5,7 @@ import { denseSearch } from '../../lib/search.ts';
 const question = process.argv.slice(2).join(' ') || 'How do I fix error E-4471?';
 const code = question.match(/E-\d{4}/)?.[0];
 console.log(`“${question}”\n`);
-const hits = await denseSearch(question, { k: 5, tenant: 'acme' });
+const hits = await denseSearch(question, { k: 5, tenant: 'simform' });
 let right = 0;
 for (const [i, h] of hits.entries()) {
   const codes = [...new Set(`${h.heading} ${h.content}`.match(/E-\d{4}/g) ?? [])];

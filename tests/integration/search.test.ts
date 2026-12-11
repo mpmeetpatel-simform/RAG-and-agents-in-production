@@ -1,4 +1,4 @@
-// Needs Postgres with Acme ingested (chapter 4) and the embedder running.
+// Needs Postgres with Simform ingested (chapter 4) and the embedder running.
 import { expect, test } from 'vitest';
 import { join } from 'node:path';
 import { sql } from '../../lib/db.ts';
@@ -12,11 +12,11 @@ test('a question about vacation finds the annual leave section first', async () 
 });
 
 test('ingesting the same file twice keeps one copy', async () => {
-  const file = join(DOCS, 'acme', 'travel-policy.md');
+  const file = join(DOCS, 'simform', 'travel-policy.md');
   await ingestFile(file, { force: true });
   await ingestFile(file, { force: true });
-  const [{ copies }] = await sql`select count(*)::int as copies from documents where path = 'acme/travel-policy.md'`;
-  const [{ dupes }] = await sql`select count(*)::int as dupes from (select n from chunks c join documents d on d.id = c.document_id where d.path = 'acme/travel-policy.md' group by n having count(*) > 1) x`;
+  const [{ copies }] = await sql`select count(*)::int as copies from documents where path = 'simform/travel-policy.md'`;
+  const [{ dupes }] = await sql`select count(*)::int as dupes from (select n from chunks c join documents d on d.id = c.document_id where d.path = 'simform/travel-policy.md' group by n having count(*) > 1) x`;
   expect(copies).toBe(1);
   expect(dupes).toBe(0);
 });

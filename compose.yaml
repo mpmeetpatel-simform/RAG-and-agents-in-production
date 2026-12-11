@@ -1,7 +1,14 @@
 # The containers the course needs (the models run on your Mac with llama-server).
 # Start and stop them on the app's Setup page.
 services:
+  qdrant:
+    # The vector database for basic RAG (chapter 4): stores each chunk's vector and finds the nearest.
+    image: docker.io/qdrant/qdrant:latest
+    ports: ["6333:6333"]
+    volumes: [qdrant_data:/qdrant/storage]
+
   postgres:
+    # Used from chapter 5 on.
     # ParadeDB = plain Postgres + pgvector (vectors) + pg_search (BM25, module 12)
     image: docker.io/paradedb/paradedb:latest
     ports: ["5433:5432"]
@@ -23,4 +30,5 @@ services:
     profiles: ["docling"]
 
 volumes:
+  qdrant_data: {}
   pgdata: {}

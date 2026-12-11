@@ -5,9 +5,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { DOCS, ingestFile } from '../../lib/ingest.ts';
 
-const original = join(DOCS, 'acme', 'travel-policy.md');
+const original = join(DOCS, 'simform', 'travel-policy.md');
 const demoRoot = join(DOCS, '..', '.cache', 'demo');
-const changed = join(demoRoot, 'acme', 'travel-policy.md');
+const changed = join(demoRoot, 'simform', 'travel-policy.md');
 const text = await readFile(original, 'utf8');
 const edited = text.replace(/(## [^\n]+\n)([^\n]+)/, '$1$2 (Updated: book through the new travel portal, TravelHub.)');
 await mkdir(dirname(changed), { recursive: true });

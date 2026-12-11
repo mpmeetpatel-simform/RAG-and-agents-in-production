@@ -24,7 +24,7 @@ const RETRY = { attempts: 3, backoff: { type: 'exponential', delay: 1000 }, remo
 export async function createStatusTable() {
   await createTables();
   await sql`create table if not exists ingest_files (
-    path text primary key,           -- e.g. acme/archive/kb/e-4174.md
+    path text primary key,           -- e.g. simform/archive/kb/e-4174.md
     hash text not null,              -- the file's fingerprint when it was queued
     stage text not null,             -- queued, parsing, embedding, done, empty, failed
     error text                       -- why it failed

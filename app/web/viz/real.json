@@ -172,7 +172,7 @@
    {
     "id": "6692",
     "label": "E-4471: VPN certificate expired › E-4471: VPN certificate expired › How to fix it",
-    "text": "If you see E-4471: Your AcmeVPN certificate has expired. Open Self Service, run “Renew VPN",
+    "text": "If you see E-4471: Your SimformVPN certificate has expired. Open Self Service, run “Renew VPN",
     "right": true
    },
    {
@@ -190,19 +190,19 @@
    {
     "id": "6659",
     "label": "HR FAQ › HR FAQ › Who do I contact in HR?",
-    "text": "Write to hr@acme.example. The HR team answers within two working days.",
+    "text": "Write to hr@simform.example. The HR team answers within two working days.",
     "right": false
    },
    {
     "id": "6691",
     "label": "E-4471: VPN certificate expired › E-4471: VPN certificate expired › What it means",
-    "text": "VPN certificate expired. This error is shown by the Acme IT tools on your laptop.",
+    "text": "VPN certificate expired. This error is shown by the Simform IT tools on your laptop.",
     "right": false
    },
    {
     "id": "6661",
     "label": "HR FAQ › HR FAQ › Do we have a pension?",
-    "text": "Yes. Acme matches pension contributions up to 5% of your salary. See the Pension Guide.",
+    "text": "Yes. Simform matches pension contributions up to 5% of your salary. See the Pension Guide.",
     "right": false
    }
   ]
@@ -227,7 +227,7 @@
    {
     "id": "6692",
     "label": "E-4471: VPN certificate expired › E-4471: VPN certificate expired › How to fix it",
-    "text": "If you see E-4471: Your AcmeVPN certificate has expired. Open Self Service, run “Renew VPN",
+    "text": "If you see E-4471: Your SimformVPN certificate has expired. Open Self Service, run “Renew VPN",
     "right": true,
     "yes": 0.997
    },
@@ -352,7 +352,7 @@
  },
  "tenants": [
   {
-   "tenant": "acme",
+   "tenant": "simform",
    "chunks": 2887
   },
   {

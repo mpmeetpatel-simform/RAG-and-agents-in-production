@@ -4,7 +4,7 @@ import { sql } from '../../lib/db.ts';
 import { search } from '../../lib/search.ts';
 
 const question = process.argv.slice(2).join(' ') || 'Can I split my parental leave?';
-const [hit] = await search(question, 'rerank', { k: 1, tenant: 'acme' });
+const [hit] = await search(question, 'rerank', { k: 1, tenant: 'simform' });
 if (!hit) { console.log('Nothing found.'); process.exit(1); }
 
 // The chunk's neighbours: same document, position n - 1 to n + 1.

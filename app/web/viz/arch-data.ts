@@ -37,7 +37,7 @@ const basic: Arch = {
     { label: 'For every question', x: 8, y: 150, w: 964, h: 242 },
   ],
   nodes: [
-    { id: 'files', x: 85, y: 70, label: 'Files', sub: 'PDF, Word, web, Excel', what: 'Acme\'s 60 policy files on the shared drive.', why: 'The knowledge the LLM never saw. Everything starts here.', built: '04-basic-rag/02–05' },
+    { id: 'files', x: 85, y: 70, label: 'Files', sub: 'PDF, Word, web, Excel', what: 'Simform\'s 60 policy files on the shared drive.', why: 'The knowledge the LLM never saw. Everything starts here.', built: '04-basic-rag/02–05' },
     { id: 'parse', x: 285, y: 70, label: 'Read', sub: 'text + heading', what: 'One reader per file type. All return text with its heading and page.', why: 'Search only finds what the reader gives it. Junk in, junk out.', tradeoff: 'Reading scanned PDFs works, but takes seconds per page.', built: '04-basic-rag/02–05, lib/parse.ts' },
     { id: 'chunk', x: 485, y: 70, label: 'Cut', sub: 'one piece per heading', what: 'Cut each file into pieces, one topic each.', why: 'One vector for a whole handbook averages everything; the leave part drowns.', tradeoff: 'Small pieces are easy to find but say little. Big ones say more but blur.', built: '04-basic-rag/06–07, lib/chunk.ts' },
     { id: 'embedD', x: 685, y: 70, label: 'Embed', sub: 'text → 2,560 numbers', what: 'The model turns each piece into numbers.', why: 'Numbers let us compare meaning: “vacation days” lands near “annual leave”.', built: 'chapter 3, lib/ai.ts' },
@@ -57,7 +57,7 @@ const basic: Arch = {
   ],
   scenarios: [
     { name: 'Add a file', intro: 'Follow the leave policy from a Word file to rows in Postgres.', steps: [
-      ['files', 'leave-policy.docx lands in data/docs/acme.'],
+      ['files', 'leave-policy.docx lands in data/docs/simform.'],
       ['parse', 'Clean text, each part with its heading: “Leave Policy › How much leave”.'],
       ['chunk', 'Cut at headings: one piece per section.'],
       ['embedD', 'Each piece becomes 2,560 numbers.'],
@@ -156,20 +156,20 @@ const security: Arch = {
   caption: 'Who is asking decides what search may see. The database enforces it, even when code forgets.',
   nodes: [
     { id: 'globex', x: 85, y: 70, kind: 'person', label: 'Globex employee', sub: 'employee', what: 'A user from another customer company.', why: 'Three companies share one database. They must never see each other\'s rows.' },
-    { id: 'hr', x: 85, y: 200, kind: 'person', label: 'Acme HR', sub: 'employee + HR', what: 'An HR person at Acme.', why: 'Inside one company, some files (salary bands) are for HR only.' },
+    { id: 'hr', x: 85, y: 200, kind: 'person', label: 'Simform HR', sub: 'employee + HR', what: 'An HR person at Simform.', why: 'Inside one company, some files (salary bands) are for HR only.' },
     { id: 'bug', x: 85, y: 330, kind: 'alt', label: 'A new code path', sub: 'forgot the filter', what: 'A feature added next month, without the filter.', why: 'Someone always forgets one. This is what the lock is for.' },
     { id: 'api', x: 285, y: 200, label: 'Server', sub: 'who is asking?', what: 'The server decides who is asking, from the login. Never from the browser.', why: 'Anything the browser sends can be changed by the user.' },
     { id: 'filters', x: 485, y: 200, label: 'Search + filters', sub: 'company + groups', what: 'Every search keeps only this company\'s rows this person may read.', why: 'Without it, search returns the closest piece, whoever owns it.', built: '06-security-and-filtering/01–02' },
     { id: 'rls', x: 685, y: 200, label: 'Database lock', sub: 'row-level security', what: 'The database shows only rows of the asking company and groups.', why: 'It adds the check to every query, even buggy ones.', tradeoff: 'The table\'s owner skips it, so the app logs in as a limited user.', built: '06-security-and-filtering/03' },
-    { id: 'acme', x: 885, y: 60, kind: 'store', label: 'Acme rows', sub: 'everyone at Acme', what: 'Acme pieces anyone at Acme may read.', why: '' },
-    { id: 'acmeHr', x: 885, y: 160, kind: 'store', label: 'Acme · HR only', sub: 'salary-bands.xlsx', what: 'Acme pieces only HR may read.', why: '' },
+    { id: 'simform', x: 885, y: 60, kind: 'store', label: 'Simform rows', sub: 'everyone at Simform', what: 'Simform pieces anyone at Simform may read.', why: '' },
+    { id: 'simformHr', x: 885, y: 160, kind: 'store', label: 'Simform · HR only', sub: 'salary-bands.xlsx', what: 'Simform pieces only HR may read.', why: '' },
     { id: 'globexRows', x: 885, y: 260, kind: 'store', label: 'Globex rows', sub: 'Globex only', what: 'Globex\'s pieces.', why: '' },
     { id: 'initech', x: 885, y: 360, kind: 'store', label: 'Initech rows', sub: 'Initech only', what: 'Initech\'s pieces.', why: '' },
     { id: 'leak', x: 485, y: 340, label: 'Leak test', sub: 'every build', what: 'Asks tricky questions as every company and role; fails on any wrong row.', why: 'Leaks are silent until a customer finds one.', built: '06-security-and-filtering/04, tests/integration/tenants.test.ts' },
   ],
   edges: [
     ['globex', 'api'], ['hr', 'api'], ['bug', 'filters', 'no filter', 'dashed'], ['api', 'filters', 'who'], ['filters', 'rls'],
-    ['rls', 'acme'], ['rls', 'acmeHr'], ['rls', 'globexRows'], ['rls', 'initech'], ['leak', 'api', 'probe', 'dashed'],
+    ['rls', 'simform'], ['rls', 'simformHr'], ['rls', 'globexRows'], ['rls', 'initech'], ['leak', 'api', 'probe', 'dashed'],
   ],
   scenarios: [
     { name: 'Globex asks for salaries', intro: 'Day two after launch: a Globex employee asks about salary bands.', steps: [
@@ -179,12 +179,12 @@ const security: Arch = {
       ['rls', 'The lock hides every other row anyway.'],
       ['globexRows', 'Only Globex rows. Their salary sheet is HR-only: “I don\'t know.”'],
     ] },
-    { name: 'Acme HR asks', intro: 'The same question from someone who may see the answer.', steps: [
+    { name: 'Simform HR asks', intro: 'The same question from someone who may see the answer.', steps: [
       ['hr', '“What is the salary range for level G2?”'],
-      ['api', 'Acme, employee + HR.'],
+      ['api', 'Simform, employee + HR.'],
       ['filters', 'HR-only rows are allowed.'],
       ['rls', 'Allowed.'],
-      ['acmeHr', 'salary-bands.xlsx is found and cited.'],
+      ['simformHr', 'salary-bands.xlsx is found and cited.'],
     ] },
     { name: 'Code forgets the filter', intro: 'A new feature searches without any filter.', steps: [
       ['bug', 'Search for the 5 closest. No company filter.'],
@@ -193,7 +193,7 @@ const security: Arch = {
       ['globexRows', 'Still only Globex rows. The lock held.'],
     ] },
     { name: 'Leak test', intro: 'Runs with every build.', steps: [
-      ['leak', 'Ask tricky questions as Acme, Acme HR, Globex, Initech.'],
+      ['leak', 'Ask tricky questions as Simform, Simform HR, Globex, Initech.'],
       ['api', 'Each as a real login.'],
       ['filters', '…'],
       ['rls', '…'],
@@ -280,7 +280,7 @@ const scale: Arch = {
       ['q', 'The question.'],
       ['small', 'The index stores half-precision numbers, to fit.'],
       ['hnsw', 'Hop to whichever neighbour is closer, until nothing is.'],
-      ['filter', 'Acme only.'],
+      ['filter', 'Simform only.'],
       ['top', '1.6 ms instead of 15 ms.'],
       ['recall', 'recall@5 0.95, same as exact. (First try: 0.80, until 891 copies of one footer were removed.)'],
     ] },

@@ -1,63 +1,63 @@
-{"q": "How many vacation days do I get per year?", "answer": "25 days of annual leave", "quote": "Full-time staff get 25 days of annual leave a year", "tenant": "acme", "tags": ["synonym"]}
-{"q": "Can I take unused holiday into next year?", "answer": "Up to 5 days, used by 31 March", "quote": "carry over up to 5 unused days", "tenant": "acme", "tags": ["synonym"]}
-{"q": "What are the core hours?", "answer": "10:00 to 16:00, Monday to Friday", "quote": "Core hours are 10:00 to 16:00", "tenant": "acme", "tags": []}
-{"q": "When do I need a doctor's note if I'm sick?", "answer": "From the 4th day of an absence", "quote": "From day 4 of a single absence you must send a doctor's note", "tenant": "acme", "tags": []}
-{"q": "By what time do I have to tell my manager I'm ill?", "answer": "Before 10:00 on the first day", "quote": "before 10:00 on your first day of sickness", "tenant": "acme", "tags": []}
-{"q": "How much sick pay do I get?", "answer": "100% for the first 6 months, then 70%", "quote": "Acme pays 100% of your salary for the first 6 months of sickness", "tenant": "acme", "tags": []}
-{"q": "How many weeks of parental leave does the primary caregiver get?", "answer": "12 weeks (20 weeks from 1 March 2026 after the update)", "quote": "primary caregiver receives 12 weeks of fully paid parental leave", "tenant": "acme", "tags": ["freshness"], "also": ["primary caregiver receives 20 weeks of fully paid parental leave"]}
-{"q": "How much paternity leave does the second parent get?", "answer": "6 weeks fully paid (4 weeks before 1 March 2026)", "quote": "The second parent receives 4 weeks of fully paid leave", "tenant": "acme", "tags": ["synonym"], "also": ["The second parent receives 6 weeks of fully paid leave"]}
-{"q": "When am I eligible for parental leave?", "answer": "After six months of continuous employment", "quote": "eligible after six months of continuous employment", "tenant": "acme", "tags": []}
-{"q": "Can I split my parental leave?", "answer": "Yes, into two blocks within twelve months", "quote": "split into two blocks", "tenant": "acme", "tags": []}
-{"q": "How much can I spend on food per day when travelling?", "answer": "Up to €40 per day", "quote": "up to €40 per day for meals", "tenant": "acme", "tags": ["synonym"]}
-{"q": "What is the hotel limit in London?", "answer": "€250 per night", "quote": "In London, Paris and New York the cap is €250 per night", "tenant": "acme", "tags": []}
-{"q": "What's the mileage rate for using my own car?", "answer": "€0.30 per kilometre", "quote": "€0.30 per kilometre", "tenant": "acme", "tags": []}
-{"q": "How long do I have to submit an expense receipt?", "answer": "30 days", "quote": "with a photo of the receipt within 30 days", "tenant": "acme", "tags": []}
-{"q": "Do expenses over 500 euros need approval?", "answer": "Yes, manager approval before spending", "quote": "Any single expense over €500 needs approval from your manager", "tenant": "acme", "tags": []}
-{"q": "Can I fly business class to New York?", "answer": "Yes for flights over 6 hours, with VP approval", "quote": "Flights over 6 hours may be booked in business class with approval from a VP", "tenant": "acme", "tags": []}
-{"q": "Should I take the train or fly for a 3 hour trip?", "answer": "Take the train for trips under 4 hours", "quote": "Take the train for trips under 4 hours", "tenant": "acme", "tags": []}
-{"q": "How many days a week can I work from home?", "answer": "Up to 3 days", "quote": "work from home up to 3 days a week", "tenant": "acme", "tags": []}
-{"q": "Is there money for a desk and chair at home?", "answer": "A one-time €300 home office allowance", "quote": "one-time home office allowance of €300", "tenant": "acme", "tags": ["synonym"]}
-{"q": "Does Acme pay for my internet at home?", "answer": "€30 per month", "quote": "€30 per month towards your internet", "tenant": "acme", "tags": []}
-{"q": "How long can I work from another country?", "answer": "Up to 20 days per year with HR approval", "quote": "up to 20 days per year", "tenant": "acme", "tags": []}
-{"q": "How long must my password be?", "answer": "At least 14 characters", "quote": "at least 14 characters long", "tenant": "acme", "tags": []}
-{"q": "What should I do with a phishing email?", "answer": "Forward it to security@acme.example and delete it", "quote": "Forward suspicious emails to security@acme.example", "tenant": "acme", "tags": []}
-{"q": "Can I use a USB stick on my work laptop?", "answer": "No, USB storage is blocked", "quote": "USB storage devices are blocked on company laptops", "tenant": "acme", "tags": ["synonym"]}
-{"q": "What laptop do engineers get?", "answer": "MacBook Pro 14-inch, 48 GB memory on request", "quote": "Engineers can ask for 48 GB of memory", "tenant": "acme", "tags": []}
-{"q": "My laptop was stolen, what do I do?", "answer": "Report it to the IT helpdesk within 24 hours", "quote": "Report a lost or stolen laptop to the IT helpdesk within 24 hours", "tenant": "acme", "tags": []}
-{"q": "How often are laptops replaced?", "answer": "Every 3 years", "quote": "Laptops are replaced every 3 years", "tenant": "acme", "tags": []}
-{"q": "What is the training budget?", "answer": "€1,500 per year", "quote": "Every employee has €1,500 per year to spend on learning", "tenant": "acme", "tags": ["synonym"]}
-{"q": "Does unused learning budget roll over?", "answer": "No", "quote": "Unused learning budget does not carry over", "tenant": "acme", "tags": []}
-{"q": "Who approves a learning expense over 800 euros?", "answer": "Manager and HR", "quote": "Anything over €800 also needs HR approval", "tenant": "acme", "tags": []}
-{"q": "When are performance reviews?", "answer": "Twice a year, in April and October", "quote": "Reviews happen twice a year, in April and October", "tenant": "acme", "tags": []}
-{"q": "What does a rating of 3 mean?", "answer": "Fully meets expectations", "quote": "A 3 means you fully meet expectations", "tenant": "acme", "tags": []}
-{"q": "When is the self-review due?", "answer": "Two weeks before the review meeting", "quote": "due two weeks before your review meeting", "tenant": "acme", "tags": []}
-{"q": "Where do I pick up my laptop on my first day?", "answer": "At the IT desk on the 2nd floor", "quote": "Pick up your laptop at the IT desk on the 2nd floor", "tenant": "acme", "tags": []}
-{"q": "When must I finish the compliance course?", "answer": "Within 30 days of starting", "quote": "Complete the compliance course in PeopleHub within 30 days", "tenant": "acme", "tags": []}
-{"q": "What is the address of the Amsterdam office?", "answer": "Keizersgracht 100", "quote": "Keizersgracht 100, Amsterdam", "tenant": "acme", "tags": []}
-{"q": "How do I book a parking spot?", "answer": "In FacilityBot, up to 7 days ahead", "quote": "Book a spot in FacilityBot no earlier than 7 days ahead", "tenant": "acme", "tags": []}
-{"q": "Which parking spots have EV chargers?", "answer": "Spots 1 to 4", "quote": "Spots 1 to 4 have chargers", "tenant": "acme", "tags": ["synonym"]}
-{"q": "On what day is salary paid?", "answer": "The 25th of each month", "quote": "Salaries are paid on the 25th of each month", "tenant": "acme", "tags": []}
-{"q": "Can I buy extra days off?", "answer": "Up to 5 extra days per year", "quote": "buy up to 5 extra days of leave per year", "tenant": "acme", "tags": ["synonym"]}
-{"q": "How much does Acme add to my pension?", "answer": "Matches up to 5% of salary", "quote": "Acme adds the same amount up to 5% of your salary", "tenant": "acme", "tags": []}
-{"q": "Can I accept a gift from a supplier?", "answer": "Yes if worth less than €50", "quote": "You may accept gifts worth less than €50", "tenant": "acme", "tags": []}
-{"q": "How much is the relocation allowance?", "answer": "€5,000", "quote": "relocation allowance of €5,000", "tenant": "acme", "tags": []}
-{"q": "How long are payroll records kept?", "answer": "7 years", "quote": "Payroll and tax records are kept for 7 years", "tenant": "acme", "tags": []}
-{"q": "How much does Acme pay towards the gym?", "answer": "€40 per month", "quote": "€40 per month", "tenant": "acme", "tags": ["table"]}
-{"q": "What share of health insurance does Acme pay?", "answer": "80% of the premium", "quote": "80% of the premium", "tenant": "acme", "tags": ["table"]}
-{"q": "Is King's Day a public holiday in 2026, and when?", "answer": "Yes, 27 April 2026", "quote": "2026-04-27", "tenant": "acme", "tags": ["table"]}
-{"q": "Who is the head of HR?", "answer": "Priya Shah", "quote": "Priya Shah", "tenant": "acme", "tags": ["table"]}
-{"q": "How is overtime paid?", "answer": "1.5 times the hourly rate, 2 times on Sundays and holidays", "quote": "Overtime is paid at 1.5 times your normal hourly rate", "tenant": "acme", "tags": ["ocr"]}
-{"q": "Does overtime need approval?", "answer": "Yes, written approval before you work it", "quote": "Overtime needs written approval from your manager", "tenant": "acme", "tags": ["ocr"]}
-{"q": "How do I fix error E-4471?", "answer": "Renew the VPN profile in Self Service, then restart AcmeVPN", "quote": "run “Renew VPN profile”", "tenant": "acme", "tags": ["keyword"]}
-{"q": "What does E-4417 mean?", "answer": "VPN server unreachable; switch to vpn2", "quote": "switch to the backup server “vpn2”", "tenant": "acme", "tags": ["keyword"]}
-{"q": "I get E-2210 when logging in", "answer": "No MFA device registered; register your phone at mfa.acme.example", "quote": "Register your phone at mfa.acme.example", "tenant": "acme", "tags": ["keyword"]}
-{"q": "Fix for E-3302?", "answer": "Turn on FileVault", "quote": "turn on FileVault", "tenant": "acme", "tags": ["keyword"]}
-{"q": "E-1187 what to do", "answer": "Cancel all jobs in the printer queue and print again", "quote": "cancel all jobs, and print again", "tenant": "acme", "tags": ["keyword"]}
-{"q": "How much is the on-call allowance for engineers?", "answer": "€400 per on-call week", "quote": "On-call weeks pay a €400 allowance", "tenant": "acme", "tags": []}
-{"q": "What are the support team's shifts?", "answer": "07:00–15:00 and 13:00–21:00", "quote": "07:00–15:00 and 13:00–21:00", "tenant": "acme", "tags": []}
-{"q": "When is the summer party?", "answer": "26 June", "quote": "move the summer party to 26 June", "tenant": "acme", "tags": []}
-{"q": "When is the legal team's weekly meeting?", "answer": "Friday 10:00", "quote": "The weekly team meeting is on Friday 10:00", "tenant": "acme", "tags": ["context"]}
-{"q": "What day does the finance team meet?", "answer": "Thursday at 11:00", "quote": "The weekly team meeting is on Thursday 11:00", "tenant": "acme", "tags": ["context"]}
-{"q": "When does the HR team have its weekly meeting?", "answer": "Wednesday 10:00", "quote": "The weekly team meeting is on Wednesday 10:00", "tenant": "acme", "tags": ["context"]}
+{"q": "How many vacation days do I get per year?", "answer": "25 days of annual leave", "quote": "Full-time staff get 25 days of annual leave a year", "tenant": "simform", "tags": ["synonym"]}
+{"q": "Can I take unused holiday into next year?", "answer": "Up to 5 days, used by 31 March", "quote": "carry over up to 5 unused days", "tenant": "simform", "tags": ["synonym"]}
+{"q": "What are the core hours?", "answer": "10:00 to 16:00, Monday to Friday", "quote": "Core hours are 10:00 to 16:00", "tenant": "simform", "tags": []}
+{"q": "When do I need a doctor's note if I'm sick?", "answer": "From the 4th day of an absence", "quote": "From day 4 of a single absence you must send a doctor's note", "tenant": "simform", "tags": []}
+{"q": "By what time do I have to tell my manager I'm ill?", "answer": "Before 10:00 on the first day", "quote": "before 10:00 on your first day of sickness", "tenant": "simform", "tags": []}
+{"q": "How much sick pay do I get?", "answer": "100% for the first 6 months, then 70%", "quote": "Simform pays 100% of your salary for the first 6 months of sickness", "tenant": "simform", "tags": []}
+{"q": "How many weeks of parental leave does the primary caregiver get?", "answer": "12 weeks (20 weeks from 1 March 2026 after the update)", "quote": "primary caregiver receives 12 weeks of fully paid parental leave", "tenant": "simform", "tags": ["freshness"], "also": ["primary caregiver receives 20 weeks of fully paid parental leave"]}
+{"q": "How much paternity leave does the second parent get?", "answer": "6 weeks fully paid (4 weeks before 1 March 2026)", "quote": "The second parent receives 4 weeks of fully paid leave", "tenant": "simform", "tags": ["synonym"], "also": ["The second parent receives 6 weeks of fully paid leave"]}
+{"q": "When am I eligible for parental leave?", "answer": "After six months of continuous employment", "quote": "eligible after six months of continuous employment", "tenant": "simform", "tags": []}
+{"q": "Can I split my parental leave?", "answer": "Yes, into two blocks within twelve months", "quote": "split into two blocks", "tenant": "simform", "tags": []}
+{"q": "How much can I spend on food per day when travelling?", "answer": "Up to €40 per day", "quote": "up to €40 per day for meals", "tenant": "simform", "tags": ["synonym"]}
+{"q": "What is the hotel limit in London?", "answer": "€250 per night", "quote": "In London, Paris and New York the cap is €250 per night", "tenant": "simform", "tags": []}
+{"q": "What's the mileage rate for using my own car?", "answer": "€0.30 per kilometre", "quote": "€0.30 per kilometre", "tenant": "simform", "tags": []}
+{"q": "How long do I have to submit an expense receipt?", "answer": "30 days", "quote": "with a photo of the receipt within 30 days", "tenant": "simform", "tags": []}
+{"q": "Do expenses over 500 euros need approval?", "answer": "Yes, manager approval before spending", "quote": "Any single expense over €500 needs approval from your manager", "tenant": "simform", "tags": []}
+{"q": "Can I fly business class to New York?", "answer": "Yes for flights over 6 hours, with VP approval", "quote": "Flights over 6 hours may be booked in business class with approval from a VP", "tenant": "simform", "tags": []}
+{"q": "Should I take the train or fly for a 3 hour trip?", "answer": "Take the train for trips under 4 hours", "quote": "Take the train for trips under 4 hours", "tenant": "simform", "tags": []}
+{"q": "How many days a week can I work from home?", "answer": "Up to 3 days", "quote": "work from home up to 3 days a week", "tenant": "simform", "tags": []}
+{"q": "Is there money for a desk and chair at home?", "answer": "A one-time €300 home office allowance", "quote": "one-time home office allowance of €300", "tenant": "simform", "tags": ["synonym"]}
+{"q": "Does Simform pay for my internet at home?", "answer": "€30 per month", "quote": "€30 per month towards your internet", "tenant": "simform", "tags": []}
+{"q": "How long can I work from another country?", "answer": "Up to 20 days per year with HR approval", "quote": "up to 20 days per year", "tenant": "simform", "tags": []}
+{"q": "How long must my password be?", "answer": "At least 14 characters", "quote": "at least 14 characters long", "tenant": "simform", "tags": []}
+{"q": "What should I do with a phishing email?", "answer": "Forward it to security@simform.example and delete it", "quote": "Forward suspicious emails to security@simform.example", "tenant": "simform", "tags": []}
+{"q": "Can I use a USB stick on my work laptop?", "answer": "No, USB storage is blocked", "quote": "USB storage devices are blocked on company laptops", "tenant": "simform", "tags": ["synonym"]}
+{"q": "What laptop do engineers get?", "answer": "MacBook Pro 14-inch, 48 GB memory on request", "quote": "Engineers can ask for 48 GB of memory", "tenant": "simform", "tags": []}
+{"q": "My laptop was stolen, what do I do?", "answer": "Report it to the IT helpdesk within 24 hours", "quote": "Report a lost or stolen laptop to the IT helpdesk within 24 hours", "tenant": "simform", "tags": []}
+{"q": "How often are laptops replaced?", "answer": "Every 3 years", "quote": "Laptops are replaced every 3 years", "tenant": "simform", "tags": []}
+{"q": "What is the training budget?", "answer": "€1,500 per year", "quote": "Every employee has €1,500 per year to spend on learning", "tenant": "simform", "tags": ["synonym"]}
+{"q": "Does unused learning budget roll over?", "answer": "No", "quote": "Unused learning budget does not carry over", "tenant": "simform", "tags": []}
+{"q": "Who approves a learning expense over 800 euros?", "answer": "Manager and HR", "quote": "Anything over €800 also needs HR approval", "tenant": "simform", "tags": []}
+{"q": "When are performance reviews?", "answer": "Twice a year, in April and October", "quote": "Reviews happen twice a year, in April and October", "tenant": "simform", "tags": []}
+{"q": "What does a rating of 3 mean?", "answer": "Fully meets expectations", "quote": "A 3 means you fully meet expectations", "tenant": "simform", "tags": []}
+{"q": "When is the self-review due?", "answer": "Two weeks before the review meeting", "quote": "due two weeks before your review meeting", "tenant": "simform", "tags": []}
+{"q": "Where do I pick up my laptop on my first day?", "answer": "At the IT desk on the 2nd floor", "quote": "Pick up your laptop at the IT desk on the 2nd floor", "tenant": "simform", "tags": []}
+{"q": "When must I finish the compliance course?", "answer": "Within 30 days of starting", "quote": "Complete the compliance course in PeopleHub within 30 days", "tenant": "simform", "tags": []}
+{"q": "What is the address of the Amsterdam office?", "answer": "Keizersgracht 100", "quote": "Keizersgracht 100, Amsterdam", "tenant": "simform", "tags": []}
+{"q": "How do I book a parking spot?", "answer": "In FacilityBot, up to 7 days ahead", "quote": "Book a spot in FacilityBot no earlier than 7 days ahead", "tenant": "simform", "tags": []}
+{"q": "Which parking spots have EV chargers?", "answer": "Spots 1 to 4", "quote": "Spots 1 to 4 have chargers", "tenant": "simform", "tags": ["synonym"]}
+{"q": "On what day is salary paid?", "answer": "The 25th of each month", "quote": "Salaries are paid on the 25th of each month", "tenant": "simform", "tags": []}
+{"q": "Can I buy extra days off?", "answer": "Up to 5 extra days per year", "quote": "buy up to 5 extra days of leave per year", "tenant": "simform", "tags": ["synonym"]}
+{"q": "How much does Simform add to my pension?", "answer": "Matches up to 5% of salary", "quote": "Simform adds the same amount up to 5% of your salary", "tenant": "simform", "tags": []}
+{"q": "Can I accept a gift from a supplier?", "answer": "Yes if worth less than €50", "quote": "You may accept gifts worth less than €50", "tenant": "simform", "tags": []}
+{"q": "How much is the relocation allowance?", "answer": "€5,000", "quote": "relocation allowance of €5,000", "tenant": "simform", "tags": []}
+{"q": "How long are payroll records kept?", "answer": "7 years", "quote": "Payroll and tax records are kept for 7 years", "tenant": "simform", "tags": []}
+{"q": "How much does Simform pay towards the gym?", "answer": "€40 per month", "quote": "€40 per month", "tenant": "simform", "tags": ["table"]}
+{"q": "What share of health insurance does Simform pay?", "answer": "80% of the premium", "quote": "80% of the premium", "tenant": "simform", "tags": ["table"]}
+{"q": "Is King's Day a public holiday in 2026, and when?", "answer": "Yes, 27 April 2026", "quote": "2026-04-27", "tenant": "simform", "tags": ["table"]}
+{"q": "Who is the head of HR?", "answer": "Priya Shah", "quote": "Priya Shah", "tenant": "simform", "tags": ["table"]}
+{"q": "How is overtime paid?", "answer": "1.5 times the hourly rate, 2 times on Sundays and holidays", "quote": "Overtime is paid at 1.5 times your normal hourly rate", "tenant": "simform", "tags": ["ocr"]}
+{"q": "Does overtime need approval?", "answer": "Yes, written approval before you work it", "quote": "Overtime needs written approval from your manager", "tenant": "simform", "tags": ["ocr"]}
+{"q": "How do I fix error E-4471?", "answer": "Renew the VPN profile in Self Service, then restart SimformVPN", "quote": "run “Renew VPN profile”", "tenant": "simform", "tags": ["keyword"]}
+{"q": "What does E-4417 mean?", "answer": "VPN server unreachable; switch to vpn2", "quote": "switch to the backup server “vpn2”", "tenant": "simform", "tags": ["keyword"]}
+{"q": "I get E-2210 when logging in", "answer": "No MFA device registered; register your phone at mfa.simform.example", "quote": "Register your phone at mfa.simform.example", "tenant": "simform", "tags": ["keyword"]}
+{"q": "Fix for E-3302?", "answer": "Turn on FileVault", "quote": "turn on FileVault", "tenant": "simform", "tags": ["keyword"]}
+{"q": "E-1187 what to do", "answer": "Cancel all jobs in the printer queue and print again", "quote": "cancel all jobs, and print again", "tenant": "simform", "tags": ["keyword"]}
+{"q": "How much is the on-call allowance for engineers?", "answer": "€400 per on-call week", "quote": "On-call weeks pay a €400 allowance", "tenant": "simform", "tags": []}
+{"q": "What are the support team's shifts?", "answer": "07:00–15:00 and 13:00–21:00", "quote": "07:00–15:00 and 13:00–21:00", "tenant": "simform", "tags": []}
+{"q": "When is the summer party?", "answer": "26 June", "quote": "move the summer party to 26 June", "tenant": "simform", "tags": []}
+{"q": "When is the legal team's weekly meeting?", "answer": "Friday 10:00", "quote": "The weekly team meeting is on Friday 10:00", "tenant": "simform", "tags": ["context"]}
+{"q": "What day does the finance team meet?", "answer": "Thursday at 11:00", "quote": "The weekly team meeting is on Thursday 11:00", "tenant": "simform", "tags": ["context"]}
+{"q": "When does the HR team have its weekly meeting?", "answer": "Wednesday 10:00", "quote": "The weekly team meeting is on Wednesday 10:00", "tenant": "simform", "tags": ["context"]}
 {"q": "How many days of annual leave do Globex employees get?", "answer": "28 days", "quote": "Globex employees get 28 days of annual leave", "tenant": "globex", "tags": ["tenant"]}
 {"q": "Can Initech employees work from home?", "answer": "Yes, Initech is fully remote", "quote": "Initech is fully remote", "tenant": "initech", "tags": ["tenant"]}

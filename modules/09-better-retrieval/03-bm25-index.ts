@@ -21,9 +21,9 @@ for (const w of words) {
 
 for (const question of ['How do I fix error E-4471?', 'How many vacation days do I get per year?']) {
   console.log(`\n“${question}”  (keyword search)`);
-  const hits = await keywordSearch(question, { k: 3, tenant: 'acme' });
+  const hits = await keywordSearch(question, { k: 3, tenant: 'simform' });
   if (!hits.length) console.log('  nothing');
   for (const h of hits) console.log(`  ${h.score.toFixed(1).padStart(5)}  ${h.heading}\n         ${h.content.slice(0, 90)}…`);
 }
-console.log('\nExact code: found first. “Vacation”: no Acme document uses that word (they say “annual leave”), so keywords find the wrong things.');
+console.log('\nExact code: found first. “Vacation”: no Simform document uses that word (they say “annual leave”), so keywords find the wrong things.');
 process.exit(0);

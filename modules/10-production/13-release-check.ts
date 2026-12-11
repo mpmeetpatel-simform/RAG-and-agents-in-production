@@ -7,7 +7,7 @@ import { addToScoreboard, evaluate } from '../../lib/eval.ts';
 import { runTests } from '../../lib/run.ts';
 import { search } from '../../lib/search.ts';
 
-const LIMITS = { recall5: 0.95, hit1: 0.85, p95ms: 1500 }; // agreed with Acme: below these, the change doesn't ship
+const LIMITS = { recall5: 0.95, hit1: 0.85, p95ms: 1500 }; // agreed with Simform: below these, the change doesn't ship
 const ROOT = join(import.meta.dirname, '..', '..');
 
 console.log('1. Answer key (hybrid + reranker, as the app runs it)…');

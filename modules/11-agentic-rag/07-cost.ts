@@ -13,7 +13,7 @@ const questions = ['How many vacation days do I get per year?', 'What is the hot
 console.log('question                                     plain          agent');
 for (const q of questions) {
   let t = performance.now();
-  await answer(q, await search(q, 'rerank', { k: 5, tenant: 'acme' }));
+  await answer(q, await search(q, 'rerank', { k: 5, tenant: 'simform' }));
   const plain = performance.now() - t;
   t = performance.now();
   const { steps } = await runAgent(q);

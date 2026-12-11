@@ -8,7 +8,7 @@ import { DOCS, listFiles } from '../../lib/ingest.ts';
 import { parseFile } from '../../lib/parse.ts';
 
 const texts: string[] = [];
-for (const file of await listFiles(join(DOCS, 'acme'))) {
+for (const file of await listFiles(join(DOCS, 'simform'))) {
   texts.push(...chunk(await parseFile(file)).map(c => c.text));
   if (texts.length >= 64) break;
 }

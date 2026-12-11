@@ -1,15 +1,15 @@
 # RAG: basics to production
 
-A hands-on course. You build an HR assistant for **Acme**, a small company, from a single embedding to a tested, multi-tenant, traced service. Everything runs on your own computer, for free.
+A hands-on course. You build an HR assistant for **Simform**, a small company, from a single embedding to a tested, multi-tenant, traced service. Everything runs on your own computer, for free.
 
-It is one continuous engineering story that starts from zero: what a language model is and where it fails, why retrieval fixes that, and the maths of meaning. Then the system is built and grown, chapter by chapter, from 60 files to a multi-tenant, tested, traced service with an agent. Every idea arrives only after a real problem in Acme's story needs it, with the options and their trade-offs, a visual, real numbers, and code you run. One answer key, introduced in chapter 4, measures every change after it ([SCOREBOARD.md](SCOREBOARD.md)).
+It is one continuous engineering story ([STORY.md](STORY.md)) that starts from zero: what a language model is and where it fails, why retrieval fixes that, and the maths of meaning. Then the system is built and grown, chapter by chapter, from 60 files to a multi-tenant, tested, traced service with an agent. Every idea arrives only after a real problem in Simform's story needs it, with the options and their trade-offs, a visual, real numbers, and code you run. One answer key, introduced in chapter 4, measures every change after it ([SCOREBOARD.md](SCOREBOARD.md)).
 
 ## What you need
 
 | What | Why | Install |
 |---|---|---|
 | [Node.js](https://nodejs.org) 24 or later | runs everything (TypeScript, tests, the app) | `brew install node`, or [nvm](https://github.com/nvm-sh/nvm): `nvm install 24`; then `npm install -g pnpm` |
-| [Podman](https://podman.io) | Postgres, Redis and Docling in containers | `brew install podman podman-compose` |
+| [Podman](https://podman.io) | Qdrant (chapter 4), Docling, and later Postgres and Redis, in containers | `brew install podman podman-compose` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | runs the local models (`llama-server`) | `brew install llama.cpp` |
 | [LM Studio](https://lmstudio.ai) | downloads the models | in LM Studio, download Qwen3-0.6B, Qwen3-Embedding-4B, Qwen3-Embedding-0.6B and Qwen3-Reranker-0.6B |
 | A ChatGPT account (free is fine) | writes the answers | used through [aisubs](https://www.npmjs.com/package/aisubs), right inside the app |
@@ -67,7 +67,7 @@ The services you start on the Setup page keep running when you close the app. St
 modules/      one folder per chapter: README.md (the lesson) + numbered steps
 lib/          code the chapters share; it grows as the course goes on
 app/          the course app (Node's HTTP server + Vite + React)
-data/docs/    Acme's documents (and two other companies, from chapter 6)
+data/docs/    Simform's documents (and two other companies, from chapter 6)
 data/questions.jsonl   the test questions with their expected answers (chapter 4)
 tests/        unit and integration tests (chapter 10): pnpm test
 SCOREBOARD.md quality after every change     BENCHMARKS.md speed

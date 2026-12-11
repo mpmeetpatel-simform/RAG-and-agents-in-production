@@ -1,11 +1,11 @@
-// Generate the large dataset for phase 2 onward: about 2,000 extra Acme files (the old intranet archive).
+// Generate the large dataset for phase 2 onward: about 2,000 extra Simform files (the old intranet archive).
 // They are realistic noise: look-alike error codes, meeting notes and project pages that *mention*
 // leave, expenses or laptops without giving the answers. Search has to find the real policy among them.
 // Same seed = same files every time.  `node data/make-large.ts [count]`
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-const OUT = join(import.meta.dirname, 'large', 'acme', 'archive'); // in the database: acme/archive/…
+const OUT = join(import.meta.dirname, 'large', 'simform', 'archive'); // in the database: simform/archive/…
 const total = Number(process.argv[2] ?? 2000);
 
 // A tiny seeded random generator, so every student gets the same files.
@@ -16,11 +16,11 @@ const some = <T,>(xs: readonly T[], n: number): T[] => [...xs].sort(() => rand()
 
 const CORE_CODES = new Set(['E-4471', 'E-4417', 'E-4741', 'E-1203', 'E-1230', 'E-2310', 'E-2301', 'E-3302', 'E-3320', 'E-5150', 'E-5105', 'E-6012', 'E-6021', 'E-7007', 'E-7070']);
 const SYSTEMS = {
-  AcmeVPN: ['the VPN certificate is out of date', 'the VPN client cannot reach the gateway', 'the VPN session drops after a few minutes', 'the VPN profile is missing', 'split tunnelling is blocked'],
+  SimformVPN: ['the VPN certificate is out of date', 'the VPN client cannot reach the gateway', 'the VPN session drops after a few minutes', 'the VPN profile is missing', 'split tunnelling is blocked'],
   PeopleHub: ['the leave request form will not submit', 'the payslip page is blank', 'the self-review form times out', 'the profile photo upload fails', 'the approval inbox is empty'],
   'Expense app': ['receipts fail to upload', 'the mileage calculator shows zero', 'the cost centre list is empty', 'the claim is stuck in “submitted”', 'currency conversion is missing'],
   Printer: ['the print queue is stalled', 'the badge release does not respond', 'scans are not emailed', 'the driver install fails', 'double-sided printing is greyed out'],
-  'Wi-Fi': ['AcmeGuest asks for a password', 'the laptop connects but has no internet', 'the certificate prompt keeps returning', 'the 5 GHz network is not visible', 'the captive portal does not load'],
+  'Wi-Fi': ['SimformGuest asks for a password', 'the laptop connects but has no internet', 'the certificate prompt keeps returning', 'the 5 GHz network is not visible', 'the captive portal does not load'],
   SSO: ['the MFA code is rejected', 'the login page loops', 'the session expires immediately', 'the push notification never arrives', 'the account is locked'],
   Laptop: ['the disk encryption prompt appears at every boot', 'the docking station is not detected', 'the battery report is empty', 'the update agent is stuck', 'the camera is disabled'],
   Mail: ['shared mailbox is not visible', 'large attachments bounce', 'the calendar does not sync', 'the out-of-office reply is not sent', 'the signature disappears'],
@@ -62,7 +62,7 @@ const NEWS = [
 ];
 const fill = (s: string) => s.replace(/\{n2\}/g, pick(NAMES)).replace(/\{n\}/g, pick(NAMES)).replace(/\{t\}/g, pick(TEAMS)).replace(/\{p\}/g, pick(PROJECTS));
 const html = (title: string, body: string) =>
-  `<!doctype html><html><head><title>${title} · Acme Intranet</title></head><body><nav>Home | IT | HR | News</nav><main><h1>${title}</h1>${body}</main><footer>© 2026 Acme Corp</footer></body></html>`;
+  `<!doctype html><html><head><title>${title} · Simform Intranet</title></head><body><nav>Home | IT | HR | News</nav><main><h1>${title}</h1>${body}</main><footer>© 2026 Simform</footer></body></html>`;
 
 const files: [string, string][] = [];
 // 1. Help-desk articles: thousands of look-alike error codes. Search by meaning can't tell E-4471 from E-4417 or E-4174.
@@ -96,7 +96,7 @@ for (let i = 0; i < projects; i++) {
 const letters = total - files.length;
 for (let i = 0; i < letters; i++) {
   const date = new Date(Date.UTC(2022, 0, 7) + i * 7 * 86400000).toISOString().slice(0, 10);
-  files.push([`news/${date}.html`, html(`Acme weekly, ${date}`, some(NEWS, 4).map(fill).map(s => `<h2>${s.split(' ').slice(0, 4).join(' ')}</h2><p>${s}</p>`).join(''))]);
+  files.push([`news/${date}.html`, html(`Simform weekly, ${date}`, some(NEWS, 4).map(fill).map(s => `<h2>${s.split(' ').slice(0, 4).join(' ')}</h2><p>${s}</p>`).join(''))]);
 }
 
 await rm(OUT, { recursive: true, force: true });
@@ -105,4 +105,4 @@ await Promise.all(files.map(async ([path, text]) => {
   await writeFile(join(OUT, path), text);
 }));
 const count = (dir: string) => files.filter(([p]) => p.startsWith(dir)).length;
-console.log(`Wrote ${files.length} files to data/large/acme/archive: ${count('kb/')} help-desk articles, ${count('meeting-notes/')} meeting notes, ${count('projects/')} project pages, ${count('news/')} newsletters.`);
+console.log(`Wrote ${files.length} files to data/large/simform/archive: ${count('kb/')} help-desk articles, ${count('meeting-notes/')} meeting notes, ${count('projects/')} project pages, ${count('news/')} newsletters.`);

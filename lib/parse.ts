@@ -74,7 +74,7 @@ export async function parsePdf(bytes: Uint8Array): Promise<Omit<Parsed, 'path'> 
   pages.forEach((pageText, i) => {
     for (const raw of pageText.split('\n')) {
       const line = raw.trim();
-      if (!line || /^Page \d+ of \d+$/.test(line) || line.startsWith('Acme Corp ·')) continue; // running header/footer
+      if (!line || /^Page \d+ of \d+$/.test(line) || line.startsWith('Simform ·')) continue; // running header/footer
       // PDFs don't say what is a heading. A short line without a full stop is probably one.
       const looksLikeHeading = line.length < 60 && !/[.:,]$/.test(line) && !/\d{2}:\d{2}/.test(line);
       if (looksLikeHeading && !title) title = line;

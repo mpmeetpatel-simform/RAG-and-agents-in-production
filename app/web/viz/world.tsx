@@ -152,7 +152,7 @@ export function FilterFirst() {
   const [iterative, setIterative] = useState(false);
   const own = real.tenants.find(t => t.tenant === who)!.chunks;
   // an example shortlist: a company with a handful of chunks gets at most a place or so among the 40
-  const shortlist = Array.from({ length: 40 }, (_, i) => (who !== 'acme' && i === 17 ? who : 'acme'));
+  const shortlist = Array.from({ length: 40 }, (_, i) => (who !== 'simform' && i === 17 ? who : 'simform'));
   const kept = shortlist.filter(t => t === who).length;
   const results = iterative ? Math.min(10, own) : Math.min(10, kept);
   const run = useRun(3, [900, 900, 500]);
@@ -164,7 +164,7 @@ export function FilterFirst() {
       </>}
       caption={!run.done ? <>{who} asks a question and wants 10 results. Press <b>Search</b>.</> : iterative
         ? <>Iterative scan: when the filter leaves too few, the index <b>keeps fetching</b> until it has 10, runs out, or hits its scan limit. {who} gets <b>{results}</b> results.</>
-        : <>The index fetches the 40 nearest chunks from <b>everyone</b>, then the filter removes other companies. Acme has {real.tenants[0]!.chunks.toLocaleString('en')} of {TOTAL.toLocaleString('en')} chunks, so for {who} almost nothing survives: <b>{results}</b> result{results === 1 ? '' : 's'} instead of 10.</>}>
+        : <>The index fetches the 40 nearest chunks from <b>everyone</b>, then the filter removes other companies. Simform has {real.tenants[0]!.chunks.toLocaleString('en')} of {TOTAL.toLocaleString('en')} chunks, so for {who} almost nothing survives: <b>{results}</b> result{results === 1 ? '' : 's'} instead of 10.</>}>
       <RunBar stages={['Index fetches the 40 nearest', `Keep only ${who}'s`, iterative ? 'Fetch more until 10' : 'Return what is left']} run={run} label="Search" />
       <div className="lbl" style={{ marginBottom: 6 }}>The 40 nearest chunks: an example. {who} owns {own.toLocaleString('en')} of {TOTAL.toLocaleString('en')}</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(20, 1fr)', gap: 3, opacity: run.at < 0 ? 0.25 : 1 }}>
@@ -182,7 +182,7 @@ export function FilterFirst() {
 
 // ---------- 06 · Who may see what: company (tenant) and group (HR), live ----------
 type Seen = { title: string; heading: string; score: number; tenant: string; groups: string[] };
-const PEOPLE: [string, string, string, string[]][] = [['acme', 'Acme employee', 'acme', []], ['acme-hr', 'Acme HR', 'acme', ['hr']], ['globex', 'Globex employee', 'globex', []], ['globex-hr', 'Globex HR', 'globex', ['hr']]];
+const PEOPLE: [string, string, string, string[]][] = [['simform', 'Simform employee', 'simform', []], ['simform-hr', 'Simform HR', 'simform', ['hr']], ['globex', 'Globex employee', 'globex', []], ['globex-hr', 'Globex HR', 'globex', ['hr']]];
 const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1);
 
 export function WhoSees() {
@@ -229,8 +229,8 @@ export function WhoSees() {
 
 // ---------- 10 · Row-Level Security: a lock, not a sign ----------
 const ROWS = [
-  { tenant: 'acme', text: 'Full-time staff get 25 days of annual leave.' },
-  { tenant: 'acme', text: 'Salary bands: Senior €62,000–€80,000.', groups: 'hr' },
+  { tenant: 'simform', text: 'Full-time staff get 25 days of annual leave.' },
+  { tenant: 'simform', text: 'Salary bands: Senior €62,000–€80,000.', groups: 'hr' },
   { tenant: 'globex', text: 'Globex staff get 28 days of leave.' },
   { tenant: 'initech', text: 'Initech: 22 days of paid time off.' },
 ];
@@ -248,7 +248,7 @@ export function Rls() {
         <RunBar stages={['Send the query', 'Rows come back']} run={run} label="Run query" />
       </>}
       caption={!run.done ? <>A Globex employee searches. Every company's rows sit in the same table. Which rows come back? Press <b>Run query</b>.</> : rls ? <>With the lock on, Postgres adds <b>only Globex</b> to every query itself. Forgetting it in code changes nothing.</>
-        : forgot ? <>A Globex employee searches, and the code forgot the <b>where</b>. Everyone's rows come back, including Acme's salary bands.</> : <>The code remembered this time. Will it every time?</>}>
+        : forgot ? <>A Globex employee searches, and the code forgot the <b>where</b>. Everyone's rows come back, including Simform's salary bands.</> : <>The code remembered this time. Will it every time?</>}>
       <div className="mono muted" style={{ fontSize: 12, marginBottom: 8 }}>connection: tenant = globex · select * from chunks {forgot ? '' : "where tenant = 'globex'"}</div>
       <div style={{ display: 'grid', gap: 4 }}>
         {ROWS.map((r, i) => {

@@ -1,5 +1,5 @@
 // The leak
-// A Globex employee asks about salary bands. Without filters, Acme's HR-only spreadsheet comes back. Then with filters.
+// A Globex employee asks about salary bands. Without filters, Simform's HR-only spreadsheet comes back. Then with filters.
 import { denseSearch } from '../../lib/search.ts';
 import { hasColumn } from '../../lib/db.ts';
 

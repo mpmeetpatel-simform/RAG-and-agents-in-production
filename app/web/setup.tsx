@@ -1,16 +1,22 @@
-// Setup: start and stop what the course runs on, and sign in to ChatGPT. Only what you've reached is shown.
-import { LoaderCircle, LogOut, Play, Square } from 'lucide-react';
+// Setup: start and stop what the course runs on, sign in to ChatGPT, and look inside each one, live.
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, LoaderCircle, LogOut, Play, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { pad } from './features.ts';
+import { VectorStrip } from './viz/kit.tsx';
 
-type Service = { id: string; name: string; what: string; from: number; ok: boolean; button: boolean };
+type Service = { id: string; name: string; what: string; group: string; ok: boolean; button: boolean; builtIn?: boolean };
 type Account = { name: string; signedIn: boolean; email?: string };
+type Cell = string | null | { vector: number[] } | { list: string[] };
+type Table = { title: string; columns: string[]; rows: Cell[][]; page?: { offset: number; size: number; total: number } };
+type Live = { facts: [string, string][]; tables: Table[]; pick?: { label: string; options: string[]; value: string }; link?: { label: string; url: string }; tryText?: string };
 
-export function Setup({ level, teacher }: { level: number; teacher: boolean }) {
+const SECTIONS = ['Databases', 'Embedding models', 'Language models', 'Parsing', 'API'];
+
+export function Setup() {
   const [services, setServices] = useState<Service[] | null>(null);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [busy, setBusy] = useState<Record<string, { action: 'start' | 'stop'; since: number }>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState<string | null>(null);
 
   const load = () => {
     fetch('/api/services').then(r => r.json()).then(setServices);
@@ -29,7 +35,7 @@ export function Setup({ level, teacher }: { level: number; teacher: boolean }) {
         if ((b.action === 'start') === s.ok) delete next[id];
         else if (Date.now() - b.since > 90_000) {
           delete next[id];
-          setErrors(e => ({ ...e, [id]: b.action === 'start' ? `Still not up after 90 s.${['embedder', 'embedderSmall', 'reranker'].includes(id) ? ` See data/.logs/${id}.log` : ''}` : 'Still running.' }));
+          setErrors(e => ({ ...e, [id]: b.action === 'start' ? `Still not up after 90 s.${['embedder', 'embedderSmall', 'nextWord', 'reranker'].includes(id) ? ` See data/.logs/${id}.log` : ''}` : 'Still running.' }));
         }
       }
       setBusy(next);
@@ -49,49 +55,119 @@ export function Setup({ level, teacher }: { level: number; teacher: boolean }) {
   }
 
   if (!services) return null;
-  const shown = services.filter(s => teacher || s.from <= level);
-  const later = services.length - shown.length;
-  const startable = shown.filter(s => s.button && !s.ok && !busy[s.id]);
-  const stoppable = shown.filter(s => s.button && s.ok && !busy[s.id]);
+  const startable = services.filter(s => s.button && !s.ok && !busy[s.id]);
+  const stoppable = services.filter(s => s.button && s.ok && !busy[s.id]);
 
   return (
     <div className="scroll"><div className="col results">
-      <h1>Setup</h1>
-      <p className="muted" style={{ margin: 0 }}>What the course runs on. Everything stays on your computer except the ChatGPT answers.</p>
-
-      <div className="plabel" style={{ marginTop: 24 }}>Services</div>
-      <div className="frame" style={{ margin: 0 }}><table>
-        <tbody>{shown.filter(s => s.button).map(s => {
-          const b = busy[s.id];
-          return (
-            <tr key={s.id}>
-              <td style={{ width: 16 }}><span className={`dot ${s.ok ? '' : 'warn'}`} title={s.ok ? 'running' : 'not running'} /></td>
-              <td><b>{s.name}</b><div className="muted" style={{ fontSize: 12 }}>{s.what}</div>
-                {errors[s.id] && <div className="err" style={{ whiteSpace: 'pre-wrap', fontSize: 12, marginTop: 4 }}>{errors[s.id]}</div>}</td>
-              <td className="mono muted" style={{ fontSize: 12 }}>from {pad(s.from)}</td>
-              <td style={{ textAlign: 'right', width: 110 }}>
-                {b ? <button className="btn ghost sm" disabled><LoaderCircle className="spin" />{b.action === 'start' ? 'Starting' : 'Stopping'}</button>
-                  : s.ok ? <button className="btn ghost sm muted" onClick={() => control(s, 'stop')}><Square />Stop</button>
-                  : <button className="btn default sm" onClick={() => control(s, 'start')}><Play />Start</button>}
-              </td>
-            </tr>
-          );
-        })}</tbody>
-      </table></div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <h1 style={{ marginRight: 'auto' }}>Setup</h1>
         {startable.length > 1 && <button className="btn outline sm" onClick={() => startable.forEach(s => control(s, 'start'))}><Play />Start all</button>}
-        {!startable.length && stoppable.length > 1 && <button className="btn ghost sm muted" onClick={() => stoppable.forEach(s => control(s, 'stop'))}><Square />Stop all</button>}
-        {later > 0 && <span className="muted" style={{ fontSize: 12 }}>{later} more {later === 1 ? 'service appears' : 'services appear'} when a module needs {later === 1 ? 'it' : 'them'}.</span>}
+        {stoppable.length > 1 && <button className="btn ghost sm muted" onClick={() => stoppable.forEach(s => control(s, 'stop'))}><Square />Stop all</button>}
       </div>
-
-      <div className="plabel" style={{ marginTop: 28 }}>ChatGPT accounts</div>
-      <p className="muted" style={{ margin: '0 0 10px', fontSize: 13 }}>
-        A free account works. With more than one, questions take turns, and when one account hits its limit the next one answers.
-      </p>
-      <Accounts accounts={accounts} onChange={load} />
+      {SECTIONS.map(group => {
+        const list = services.filter(s => s.group === group);
+        if (!list.length) return null;
+        return <div key={group}>
+          <div className="plabel" style={{ marginTop: 20 }}>{group}</div>
+          <div className="frame" style={{ margin: 0 }}>
+            {list.map(s => {
+              const b = busy[s.id], isOpen = open === s.id, canOpen = s.ok || s.id === 'chat';
+              return <div key={s.id} className="svc">
+                <div className="svc-row">
+                  <span className={`dot ${s.ok ? '' : 'warn'}`} title={s.ok ? 'running' : 'not running'} />
+                  <button className="svc-name" disabled={!canOpen} onClick={() => setOpen(isOpen ? null : s.id)} title={canOpen ? 'Look inside' : 'Start it to look inside'}>
+                    {canOpen ? (isOpen ? <ChevronDown /> : <ChevronRight />) : <span style={{ width: 14 }} />}<b>{s.name}</b><span className="muted">{s.what}</span>
+                  </button>
+                  {s.builtIn ? <span className="mono muted" style={{ fontSize: 12 }}>built in</span>
+                    : s.id === 'chat' ? <span className="mono muted" style={{ fontSize: 12 }}>{s.ok ? 'signed in' : 'sign in inside'}</span>
+                    : b ? <button className="btn ghost sm" disabled><LoaderCircle className="spin" />{b.action === 'start' ? 'Starting' : 'Stopping'}</button>
+                    : s.ok ? <button className="btn ghost sm muted" onClick={() => control(s, 'stop')}><Square />Stop</button>
+                    : <button className="btn default sm" onClick={() => control(s, 'start')}><Play />Start</button>}
+                </div>
+                {errors[s.id] && <div className="err" style={{ whiteSpace: 'pre-wrap', fontSize: 12, padding: '0 14px 10px 40px' }}>{errors[s.id]}</div>}
+                {isOpen && s.id === 'chat' && <div className="inside"><Accounts accounts={accounts} onChange={load} /></div>}
+                {isOpen && s.ok && <LiveView id={s.id} />}
+              </div>;
+            })}
+          </div>
+        </div>;
+      })}
     </div></div>
   );
 }
+
+/** What one service holds right now. Asks again every 2 seconds while it's open. */
+function LiveView({ id }: { id: string }) {
+  const [data, setData] = useState<Live | { error: string } | null>(null);
+  const [pick, setPick] = useState('');
+  const [offset, setOffset] = useState(0);
+  const [text, setText] = useState('');
+  const [tried, setTried] = useState('');
+  useEffect(() => {
+    let stop = false;
+    const tick = async () => {
+      const q = new URLSearchParams({ ...(pick && { pick }), ...(tried && { text: tried }), ...(offset && { offset: String(offset) }) });
+      const d = await fetch(`/api/live/${id}?${q}`).then(r => r.json(), e => ({ error: String(e) }));
+      if (!stop) setData(d);
+    };
+    tick();
+    const t = setInterval(tick, 2000);
+    return () => { stop = true; clearInterval(t); };
+  }, [id, pick, tried, offset]);
+  if (!data) return <div className="inside muted"><LoaderCircle className="spin" /></div>;
+  if ('error' in data) return <div className="inside err">{data.error}</div>;
+  return <div className="inside">
+    <div className="live-facts mono">{data.facts.map(([k, v]) => <div key={k}><span className="muted">{k}</span><span>{v}</span></div>)}</div>
+    {(data.pick || data.link) && <div className="live-bar">
+      {data.pick && <label className="mono muted">{data.pick.label} <select value={data.pick.value} onChange={e => { setPick(e.target.value); setOffset(0); }}>{data.pick.options.map(o => <option key={o}>{o}</option>)}</select></label>}
+      {data.link && <a className="btn ghost xs" href={data.link.url} target="_blank" rel="noreferrer"><ExternalLink />{data.link.label}</a>}
+    </div>}
+    {data.tryText !== undefined && <div className="args" style={{ margin: 0 }}>
+      <span className="mono muted">try</span>
+      <input value={text} placeholder={data.tryText} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === 'Enter' && setTried(text.trim() || data.tryText!)} />
+      <button className="btn outline sm" onClick={() => setTried(text.trim() || data.tryText!)}>Embed</button>
+    </div>}
+    {data.tables.map(t => <LiveTable key={t.title} t={t} onPage={setOffset} />)}
+  </div>;
+}
+
+/** One table. Long text and vectors are shortened; click a row to see all of it, every number of the vector included. */
+function LiveTable({ t, onPage }: { t: Table; onPage: (offset: number) => void }) {
+  const [opened, setOpened] = useState<string | null>(null);
+  const key = (r: Cell[]) => JSON.stringify(r[0]);
+  const deep = t.rows.some(r => r.some(c => c !== null && (typeof c === 'object' || c.length > 80)));
+  const p = t.page;
+  return <div>
+    <div className="lbl" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+      <span>{t.title}{p ? ` · ${p.total ? `${(p.offset + 1).toLocaleString('en')}–${Math.min(p.total, p.offset + t.rows.length).toLocaleString('en')} of ${p.total.toLocaleString('en')}` : 'empty'}` : ''}</span>
+      {p && p.total > p.size && <span style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
+        <button className="btn ghost xs" disabled={p.offset === 0} onClick={() => onPage(Math.max(0, p.offset - p.size))}><ChevronLeft />Prev</button>
+        <button className="btn ghost xs" disabled={p.offset + p.size >= p.total} onClick={() => onPage(p.offset + p.size)}>Next<ChevronRight /></button>
+      </span>}
+    </div>
+    {t.rows.length === 0 ? <div className="muted">empty</div> : <div className="live-table"><table>
+      <thead><tr>{t.columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
+      <tbody>{t.rows.map(r => {
+        const k = key(r), on = opened === k;
+        return [
+          <tr key={k} className={deep ? 'click' : ''} onClick={() => deep && setOpened(on ? null : k)}>{r.map((c, j) => <td key={j}>{cell(c)}</td>)}</tr>,
+          on && <tr key={k + ':open'} className="open"><td colSpan={t.columns.length}>{r.map((c, j) => <div key={j} className="full">
+            <span className="mono muted">{t.columns[j]}{c !== null && typeof c === 'object' && 'vector' in c ? ` · ${c.vector.length.toLocaleString('en')} numbers` : ''}</span>
+            {c !== null && typeof c === 'object' && 'vector' in c
+              ? <><VectorStrip values={c.vector} /><div className="numbers mono">[{c.vector.map(x => Math.round(x * 10000) / 10000).join(', ')}]</div></>
+              : <div style={{ whiteSpace: 'pre-wrap' }}>{c === null ? 'null' : typeof c === 'string' ? c : c.list.join(', ')}</div>}
+          </div>)}</td></tr>,
+        ];
+      })}</tbody>
+    </table></div>}
+  </div>;
+}
+
+const cell = (c: Cell) => c === null ? <span className="muted">null</span>
+  : typeof c === 'string' ? <span className="clamp">{c}</span>
+  : 'vector' in c ? <div className="vec-cell"><VectorStrip values={c.vector} /></div>
+  : c.list.join(', ');
 
 function Accounts({ accounts, onChange }: { accounts: Account[] | null; onChange: () => void }) {
   const [name, setName] = useState('');

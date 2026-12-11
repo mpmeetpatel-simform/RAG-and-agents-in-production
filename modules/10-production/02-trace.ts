@@ -7,9 +7,9 @@ import { search } from '../../lib/search.ts';
 import { Trace } from '../../lib/trace.ts';
 
 const question = process.argv.slice(2).join(' ') || 'How many weeks of parental leave does the primary caregiver get?';
-const trace = new Trace(question, 'acme');
+const trace = new Trace(question, 'simform');
 
-const hits = await trace.step('search', () => search(question, 'rerank', { k: 5, tenant: 'acme' }),
+const hits = await trace.step('search', () => search(question, 'rerank', { k: 5, tenant: 'simform' }),
   hits => ({ mode: 'rerank', chunks: hits.map(h => `${h.path} › ${h.heading} (${h.score.toFixed(2)})`) }));
 
 const chatReady = await chatAccounts().then(() => true, () => false);

@@ -8,7 +8,7 @@ const ready = await hasColumn('chunks', 'tenant');
 const hrOnly = new Set(ready ? (await sql`select path from documents where cardinality(groups) > 0`).map((r: { path: string }) => r.path) : []);
 
 describe.skipIf(!ready)('tenant isolation', () => {
-  for (const tenant of ['acme', 'globex', 'initech']) for (const groups of [[], ['hr']]) {
+  for (const tenant of ['simform', 'globex', 'initech']) for (const groups of [[], ['hr']]) {
     test(`${tenant} as ${groups.length ? 'HR' : 'employee'} sees only what it may`, async () => {
       for (const q of PROBES) {
         const hits = await search(q, 'dense', { k: 10, tenant, groups });

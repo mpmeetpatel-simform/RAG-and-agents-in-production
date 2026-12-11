@@ -4,7 +4,7 @@ import { agentTools } from '../../lib/agent.ts';
 import type { Hit } from '../../lib/search.ts';
 
 const sources: Hit[] = [];
-const tools = await agentTools({ tenant: 'acme' }, sources);
+const tools = await agentTools({ tenant: 'simform' }, sources);
 const call = (t: { execute?: unknown }, input: { query: string }) => (t.execute as (i: { query: string }, o: object) => Promise<string>)(input, { toolCallId: 'by-hand', messages: [] });
 
 console.log(`run_sql's description (the LLM sees this):\n${tools.run_sql.description}\n`);

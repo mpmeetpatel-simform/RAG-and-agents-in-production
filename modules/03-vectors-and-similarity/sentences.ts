@@ -1,4 +1,4 @@
-// 20 sentences copied from Acme's handbook and policies.
+// 20 sentences copied from Simform's handbook and policies.
 export const SENTENCES = [
   'Full-time staff get 25 days of annual leave a year, plus public holidays.',
   'You can carry over up to 5 unused days into the next year, but they must be used by 31 March.',
@@ -18,6 +18,6 @@ export const SENTENCES = [
   'There are 12 parking spots. Book a spot in FacilityBot no earlier than 7 days ahead.',
   'Spots 1 to 4 have chargers for electric cars.',
   'You may accept gifts worth less than €50.',
-  'Acme was founded in 2009 in Amsterdam.',
+  'Simform was founded in 2009 in Amsterdam.',
   'Monday: lentil soup, chicken wraps, and a vegan bowl.',
 ];

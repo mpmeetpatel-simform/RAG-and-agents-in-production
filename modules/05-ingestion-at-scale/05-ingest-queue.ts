@@ -1,5 +1,5 @@
 // Ingest through the queue
-// Queue every Acme file (the file's hash is the job id, so duplicates are ignored), and watch progress as workers ingest.
+// Queue every Simform file (the file's hash is the job id, so duplicates are ignored), and watch progress as workers ingest.
 // @manual Takes a few minutes: ingests every file through the queue.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { join } from 'node:path';
@@ -8,7 +8,7 @@ import { makeEvents, makeQueue, makeWorker, waitUntilDone } from '../../lib/queu
 
 const queue = makeQueue<{ path: string }>('ingest-simple');
 await queue.obliterate({ force: true });
-const files = await listFiles(join(DOCS, 'acme'));
+const files = await listFiles(join(DOCS, 'simform'));
 const jobs = await Promise.all(files.map(async path => ({ name: 'ingest', data: { path }, opts: { jobId: await fileHash(path), attempts: 3 } })));
 await queue.addBulk(jobs);
 await queue.addBulk(jobs.slice(0, 10)); // the same files again: ignored, same ids

@@ -3,7 +3,7 @@
 import { hybridSearch, relevance } from '../../lib/search.ts';
 
 const question = process.argv.slice(2).join(' ') || 'How do I fix error E-4471?';
-const hits = await hybridSearch(question, { k: 6, tenant: 'acme' });
+const hits = await hybridSearch(question, { k: 6, tenant: 'simform' });
 console.log(`“${question}”\n\nThe reranker reads the question and each chunk together. Its score: how sure it is the answer is “yes”.\n`);
 for (const h of hits) {
   const t = performance.now();

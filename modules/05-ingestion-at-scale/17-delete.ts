@@ -7,7 +7,7 @@ import { sql } from '../../lib/db.ts';
 import { DOCS, ingestFile, listFiles } from '../../lib/ingest.ts';
 
 const LARGE = join(DOCS, '..', 'large');
-const temp = join(DOCS, 'acme', 'temporary-notice.md');
+const temp = join(DOCS, 'simform', 'temporary-notice.md');
 await writeFile(temp, '# Temporary notice\n\n## Office closed\nThe Amsterdam office is closed on Friday for maintenance.\n');
 await ingestFile(temp);
 console.log('Ingested temporary-notice.md. Now the file is deleted from the folder.\n');

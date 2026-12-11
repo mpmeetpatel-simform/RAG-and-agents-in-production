@@ -345,7 +345,7 @@
   const $ = id => document.getElementById(id);
   const pad = n => String(n).padStart(2, '0');
 
-  // ================= Course data: one running story (Acme's HR assistant) =================
+  // ================= Course data: one running story (Simform's HR assistant) =================
   const PHASES = [
     { n: 0, name: 'Basics', desc: 'Search by meaning, and how to know if it works' },
     { n: 1, name: 'Basic RAG', desc: 'Real files, chunks, a database, answers with sources' },
@@ -362,9 +362,9 @@
       problem: `Your manager asks: “How good is it?” You tried three questions and they looked fine. That isn't an answer, and next week you won't know if a change helped or hurt.`,
       idea: 'Keep an answer key', text: `Write 60 real questions, and for each one the sentence in the files that answers it. After any change, run all 60 and count how often that sentence comes back in the top 5. That number is recall@5.`,
       example: `A teacher doesn't judge a class by asking three students. Everyone gets the same exam, checked against the same answer key.`,
-      next: `Your 20 test sentences were typed by hand. Acme's real HR folder has scanned PDFs, Word documents, web pages and a spreadsheet, and your loader turns them into garbage.` },
+      next: `Your 20 test sentences were typed by hand. Simform's real HR folder has scanned PDFs, Word documents, web pages and a spreadsheet, and your loader turns them into garbage.` },
     { n: 2, p: 1, name: 'Parsing files', files: ['01-pdf','02-pdf-docling','03-docx','04-html','05-markdown-txt','06-sheets','07-parse-all','08-check-quality'],
-      problem: `You point the loader at Acme's HR folder. The scanned PDF comes back empty, the intranet page comes back as menu links and a cookie banner, and every handbook page starts with “Page 3 of 80”.`,
+      problem: `You point the loader at Simform's HR folder. The scanned PDF comes back empty, the intranet page comes back as menu links and a cookie banner, and every handbook page starts with “Page 3 of 80”.`,
       idea: 'Get clean text first', text: `Each file type needs its own reader. A text PDF has the words inside it; a scanned PDF is only a picture of words and needs OCR. Every reader returns the same shape: clean text plus where it came from (file, page, heading), so answers can cite it later.`,
       example: `A typed letter you can copy-paste. A photo of a letter you have to read first. Scanned PDFs are photos.`,
       next: `The handbook is 80 pages. As one vector, the leave policy on page 14 is drowned out by everything else, and search can't find it.` },
@@ -402,9 +402,9 @@
       problem: `Exact search reads all 50,000 vectors for every question. p95 is 800 ms and climbing.`,
       idea: 'Look in the right neighbourhood, not everywhere', text: `An index like HNSW finds very close (not always the closest) neighbours by jumping through a graph. You trade a little accuracy for a lot of speed, and you measure both. Smaller vectors (half precision, fewer dimensions) also save memory.`,
       example: `Asking for directions: take the highway to the right area, then local streets to the house. You don't drive down every street in the country.`,
-      next: `Acme starts selling the assistant to Globex and Initech. On day two, a Globex employee gets an answer built from Acme's salary bands.` },
+      next: `Simform starts selling the assistant to Globex and Initech. On day two, a Globex employee gets an answer built from Simform's salary bands.` },
     { n: 10, p: 3, name: 'Multi-tenant & permissions', files: ['01-schema.sql','02-filter-problem','03-iterative-scan','04-rls.sql','05-leak-test'],
-      problem: `A Globex employee just got an answer built from Acme's salary document.`,
+      problem: `A Globex employee just got an answer built from Simform's salary document.`,
       idea: 'Every search is filtered by who is asking', text: `Every chunk stores its company and the groups allowed to see it, and every query filters by them. Filters can make the index return too few results; iterative scans fix that. Row-Level Security in Postgres is the safety net when code forgets a filter.`,
       example: `An apartment building: everyone shares the building, but your key only opens your own flat. RLS is the lock on the door, not a sign asking people to stay out.`,
       next: `HR changes parental leave from 12 to 20 weeks. The assistant still says 12, because both versions are in the database.` },
@@ -426,7 +426,7 @@
       example: `A page torn out of a book is hard to follow. The same page with the chapter title on top makes sense again.`,
       next: `After a question about leave, a user asks “What about part-timers?” Search gets the words “part-timers” and nothing else.` },
     { n: 15, p: 4, name: 'Better questions', files: ['01-rewrite','02-multi-query','03-hyde','04-split','05-compare'],
-      problem: `“What about part-timers?” has no topic, and “Compare leave at Acme and Globex” is two questions in one. Both search badly.`,
+      problem: `“What about part-timers?” has no topic, and “Compare leave at Simform and Globex” is two questions in one. Both search badly.`,
       idea: 'Fix the question before searching', text: `Rewrite follow-ups into full questions. Split big questions into small ones. Search with several phrasings, or with a draft answer (HyDE), and merge the results.`,
       example: `A good librarian doesn't search for exactly what you said. They ask what you mean, then look in a few places.`,
       next: `“Which department took the most sick days last quarter?” isn't written in any document. The numbers are in a spreadsheet, and it takes several steps.` },
@@ -445,7 +445,7 @@
   // What the app shows, and from which module. Nothing appears before its module.
   const UNLOCK = { results: 1, documents: 4, postgres: 4, playground: 5, redis: 6, ingestion: 6, benchmarks: 8, latency: 8, tenant: 10, versions: 11, hybrid: 12, rerank: 13, rewrite: 15, agentic: 16 };
   const NEW_IN_TRY = {
-    playground: `The playground. Ask Acme's documents a question; every answer shows its sources.`,
+    playground: `The playground. Ask Simform's documents a question; every answer shows its sources.`,
     latency: `Timing. Each step now shows how long it took, from module 08's benchmarks.`,
     tenant: `Company and user. Switch to Globex or Initech, or act as a user, to check nobody sees what they shouldn't.`,
     versions: `Versions. Chunks are marked current or superseded, and answers prefer the latest.`,
@@ -474,7 +474,7 @@
     0: [
       `<div class="eyebrow">Module 00 · Basics</div><h1>Embeddings & similarity</h1>
        <p class="lede">Make a computer find “annual leave” when someone types “vacation days”.</p>
-       <p>Acme's HR team answers the same questions every day, and every answer is somewhere in their files. Someone searches for “vacation days”. The policy calls it “annual leave”. Ctrl+F finds nothing.</p>`,
+       <p>Simform's HR team answers the same questions every day, and every answer is somewhere in their files. Someone searches for “vacation days”. The policy calls it “annual leave”. Ctrl+F finds nothing.</p>`,
       `<h2>Search by meaning, not by words</h2>
        <p>An embedding model reads a piece of text and turns it into a long list of numbers, called a vector. Texts with similar meaning get similar numbers.</p>
        <div class="note">Think of it as GPS coordinates for meaning. “Vacation days” and “annual leave” land close together on the map; “parking rules” lands far away.</div>
@@ -609,7 +609,7 @@
     const shownPhases = PHASES.filter(p => phaseMods(p.n).some(x => visible(x.n)));
     const hidden = PHASES.length - shownPhases.length;
     $('map').innerHTML = `<h1>RAG, from basics to production</h1>
-      <p class="muted" style="margin:0">You're building an HR assistant for Acme. Each module starts with a problem it runs into.</p>
+      <p class="muted" style="margin:0">You're building an HR assistant for Simform. Each module starts with a problem it runs into.</p>
       <div class="phase-list">${shownPhases.map(p => {
         const mods = phaseMods(p.n), d = mods.filter(x => x.n < progress).length;
         const state = d === mods.length ? 'Done' : mods.some(x => x.n === progress) ? 'In progress' : '';
@@ -783,7 +783,7 @@
              : `<button class="step" onclick="toggle('rr')"><i data-lucide="search"></i><span class="verb">${hybrid ? 'Hybrid search' : 'Searched'}</span><span class="mono muted">top 5</span>${ms('31ms')}<i data-lucide="chevron-down" style="${timing ? '' : 'margin-left:auto'}"></i></button>${list}`,
       `<div class="step"><i data-lucide="file-stack"></i><span class="verb">Built prompt</span><span class="mono muted">3 sources</span>${ms('4ms')}</div>`,
     ].filter(Boolean);
-    const company = tenant ? 'Globex' : 'Acme';
+    const company = tenant ? 'Globex' : 'Simform';
     $('try').innerHTML = `
       <div class="user-bubble"><div>How many weeks of parental leave does ${company} give${versions ? ' now, and did it change' : ''}?</div></div>
       <button class="tl-head" onclick="toggle('tl')"><i data-lucide="list-tree"></i>Searched 3 documents<span class="muted">· ${steps.length} steps</span><span class="end mono">${timing ? '0.64s ' : ''}<i data-lucide="chevron-right"></i></span></button>
@@ -812,7 +812,7 @@
         ${modes.map(([ic, n]) => `<div class="opt"><span class="tile"><i data-lucide="${ic}"></i></span><span class="name">${n}</span>${n === curMode[1] ? '<span class="end"><i data-lucide="check"></i></span>' : ''}</div>`).join('')}</div>
       <div class="composer">
         ${has('tenant') ? `<div class="strip"><span class="chip"><i data-lucide="building-2"></i>${company}</span><span class="chip muted"><i data-lucide="user-round"></i>as Priya</span></div>` : ''}
-        <textarea placeholder="Ask ${has('tenant') ? 'your' : "Acme's"} documents…"></textarea>
+        <textarea placeholder="Ask ${has('tenant') ? 'your' : "Simform's"} documents…"></textarea>
         <div class="toolbar">
           <button class="icon-btn"><i data-lucide="paperclip"></i></button>
           <button class="chip"><span class="brandtile">Q</span>Qwen3 30B<i data-lucide="chevron-down"></i></button>

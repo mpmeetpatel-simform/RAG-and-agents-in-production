@@ -9,7 +9,7 @@ import { DOCS, fileHash, listFiles, saveDocument } from '../../lib/ingest.ts';
 import { parseFile } from '../../lib/parse.ts';
 import { relative } from 'node:path';
 
-const files = (await listFiles(join(DOCS, 'acme'))).filter(f => !f.endsWith('overtime-policy.pdf')).slice(0, 30);
+const files = (await listFiles(join(DOCS, 'simform'))).filter(f => !f.endsWith('overtime-policy.pdf')).slice(0, 30);
 const times = { parse: [] as number[], chunk: [] as number[], embed: [] as number[], save: [] as number[] };
 const time = async <T,>(list: number[], fn: () => Promise<T> | T) => { const t = performance.now(); const r = await fn(); list.push(performance.now() - t); return r; };
 
@@ -25,7 +25,7 @@ console.log(`stage    total     share   p50 per file`);
 for (const [stage, ms] of Object.entries(times)) {
   const sum = ms.reduce((a, b) => a + b, 0), s = stats(ms);
   console.log(`${stage.padEnd(7)} ${fmt(sum).padStart(8)}  ${String(Math.round((sum / total) * 100)).padStart(4)}%   ${fmt(s.p50)}`);
-  await addToBenchmarks('5', `ingest: ${stage}`, 'per file, Acme docs', s);
+  await addToBenchmarks('5', `ingest: ${stage}`, 'per file, Simform docs', s);
 }
 console.log('\nEmbedding is most of the time. Faster parsing would barely matter.');
 process.exit(0);

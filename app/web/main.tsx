@@ -1,12 +1,12 @@
 // RAG Lab UI. One running story: features appear only when the module that introduces them is reached.
 import {
-  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Code, Eye, EyeOff, Files, Folder,
-  Layers, LoaderCircle, Map as MapIcon, MessageSquare, PanelRight, Play, Plug, Presentation, RotateCcw, SunMoon, Target, X,
+  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Code, Files, Folder,
+  Layers, LoaderCircle, Map as MapIcon, MessageSquare, PanelRight, Play, Plug, Presentation, RotateCcw, SunMoon, X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Chat, Documents, useChat, type Hit } from './chat.tsx';
-import { pad, TRY, UNLOCK, type Feature } from './features.ts';
+import { Chat, useChat, type Hit } from './chat.tsx';
+import { pad } from './features.ts';
 import { Setup } from './setup.tsx';
 import { CodeView, DbView, QueueView, type DbSnap, type QueueSnap } from './workbench.tsx';
 import { highlight, langOf } from './highlight.ts';
@@ -36,7 +36,6 @@ function App() {
   const [progress, setProgress] = useStored('chapter-progress', 0); // furthest chapter reached
   const [current, setCurrent] = useStored('chapter-current', 0);  // chapter on screen
   const [done, setDone] = useStored<Record<string, number>>('chapter-done', {}); // steps finished per chapter
-  const [teacher, setTeacher] = useStored('teacher', false);      // teacher view: whole course visible
   const [theme, setTheme] = useStored('theme', 'dark');
   const [view, setView] = useState<View>('learn');
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -57,28 +56,17 @@ function App() {
     return () => removeEventListener('keydown', onKey);
   }, []);
 
-  // Opening a module's Try it starts it clean: empty chat, composer at that module's defaults.
-  const started = useRef<number>(-1);
-  useEffect(() => {
-    if (view === 'try' && started.current !== current && TRY[current]) { started.current = current; chat.startModule(TRY[current]!.defaults); }
-  }, [view, current]);
-
   if (!course) return <div className="empty">Loading…</div>;
   const mods = course.modules;
   const mod = mods[current] ?? mods[0]!;
   const level = Math.max(progress, current);
-  const has = (f: Feature) => level >= UNLOCK[f];
-  const hasHere = (f: Feature) => current >= UNLOCK[f]; // a module's Try it shows only what is built by that module
-  const visible = (n: number) => teacher || n <= progress;
-  const hasTry = (n: number) => n >= UNLOCK.playground;
 
   const open = (n: number, v: View = 'learn') => { setCurrent(n); setView(v); setPanel(null); load(); };
-  const show = (v: View) => setView(v === 'try' && !hasTry(current) ? 'learn' : v);
+  const show = (v: View) => setView(v);
 
   const tabsOf = (n: number) => {
-    const t: [View, string][] = [['learn', 'Learn'], ['steps', 'Steps']];
-    if (hasTry(n)) t.push(['try', 'Try it']);
-    if (n >= UNLOCK.results) t.push(['results', 'Results']);
+    // For now a chapter is its lesson only: the Steps, Try it and Results tabs are switched off.
+    const t: [View, string][] = [['learn', 'Learn']];
     return t;
   };
   const tabs = tabsOf(current);
@@ -108,21 +96,19 @@ function App() {
         setDoneCount={n => setDone({ ...done, [mod.folder]: Math.max(n, done[mod.folder] ?? 0) })}
         outputs={outputs} setOutput={(k, o) => setOutputs(prev => ({ ...prev, [k]: o }))}
         onCode={(file, text) => setPanel({ kind: 'code', file, text })} />)
-    : view === 'results' ? <Results current={current} level={level} showP95={has('latency')} showOrder={has('rerank')} pager={pager} />
-    : view === 'try' ? <Chat chat={chat} has={hasHere} current={current} scope={{ module: pad(mod.n), title: mod.title }} onSource={(hit, n) => setPanel({ kind: 'source', hit, n })} />
+    : view === 'results' ? <Results current={current} level={level} showP95 showOrder pager={pager} />
     : null;
-  const sidePanel = panel && <SidePanel panel={panel} mod={mod} doneCount={done[mod.folder] ?? 0} has={has} onClose={() => setPanel(null)} onSetup={() => { setPanel(null); setPresenting(false); setView('setup'); }} />;
+  const sidePanel = panel && <SidePanel panel={panel} mod={mod} doneCount={done[mod.folder] ?? 0} onClose={() => setPanel(null)} onSetup={() => { setPanel(null); setPresenting(false); setView('setup'); }} />;
 
   return (
     <div className="app">
-      <Sidebar course={course} progress={progress} current={current} view={view} visible={visible} has={has} done={done}
-        onOpen={open} onView={setView} teacher={teacher} onTeacher={() => setTeacher(!teacher)} />
+      <Sidebar course={course} progress={progress} current={current} view={view} onOpen={open} onView={setView} />
       <main className="main">
         <div className="header">
           {inModule ? (
             <div className="crumb"><span>{course.phases[mod.phase]!.name}</span><ChevronRight /><b>{pad(mod.n)} · {mod.title}</b></div>
           ) : <div className="crumb"><b>{({ map: 'Course map', playground: 'Playground', documents: 'Documents', setup: 'Setup' } as Record<string, string>)[view]}</b></div>}
-          {inModule && <div className="seg">{tabs.map(([v, name]) => <button key={v} className={v === view ? 'on' : ''} onClick={() => show(v)}>{name}</button>)}</div>}
+          {inModule && tabs.length > 1 && <div className="seg">{tabs.map(([v, name]) => <button key={v} className={v === view ? 'on' : ''} onClick={() => show(v)}>{name}</button>)}</div>}
           <div className="head-right">
             {here >= 0 && <>
               <button className={`icon-btn ${prevPage ? '' : 'dim'}`} title={prevPage ? `Back: ${label(prevPage, true)}` : 'This is the start'} onClick={() => prevPage && goTo(prevPage)}><ChevronLeft /></button>
@@ -136,12 +122,11 @@ function App() {
           </div>
         </div>
 
-        {view === 'map' && <CourseMap course={course} progress={progress} visible={visible} onOpen={open} teacher={teacher} onTeacher={() => setTeacher(!teacher)} />}
+        {view === 'map' && <CourseMap course={course} progress={progress} onOpen={open} />}
         {view === 'learn' && <Learn key={mod.folder} lesson={mod} eyebrow={`Chapter ${pad(mod.n)} · ${course.phases[mod.phase]!.name}`} pager={pager} onDone={() => nextPage && goTo(nextPage)} active={!presenting} />}
         {!presenting && content}
-        {view === 'playground' && <Chat chat={chat} has={has} current={current} onSource={(hit, n) => setPanel({ kind: 'source', hit, n })} />}
-        {view === 'documents' && <Documents />}
-        {view === 'setup' && <Setup level={level} teacher={teacher} />}
+        {view === 'playground' && <Chat chat={chat} onSource={(hit, n) => setPanel({ kind: 'source', hit, n })} />}
+        {view === 'setup' && <Setup />}
       </main>
 
       {!presenting && sidePanel}
@@ -159,16 +144,13 @@ function App() {
   );
 }
 
-// ---------- Sidebar: only phases and tools you've reached ----------
+// ---------- Sidebar ----------
 function Sidebar(p: {
-  course: Course; progress: number; current: number; view: View; visible: (n: number) => boolean; has: (f: Feature) => boolean;
-  done: Record<string, number>; onOpen: (n: number, v?: View) => void; onView: (v: View) => void; teacher: boolean; onTeacher: () => void;
+  course: Course; progress: number; current: number; view: View; onOpen: (n: number, v?: View) => void; onView: (v: View) => void;
 }) {
   // The phase holding the current module is open unless the reader folded it; any other phase is folded unless they opened it.
   const [fold, setFold] = useState<Record<number, boolean>>({});
   const { phases, modules } = p.course;
-  const shown = phases.filter(ph => modules.some(m => m.phase === ph.n && p.visible(m.n)));
-  const hiddenPhases = phases.length - shown.length;
   const currentPhase = modules[p.current]?.phase;
   // Moving to a module (Next, Back, the map) opens its phase and brings its row into view.
   useEffect(() => {
@@ -176,17 +158,14 @@ function Sidebar(p: {
     requestAnimationFrame(() => document.querySelector('.sidebar .mod.active')?.scrollIntoView({ block: 'nearest' }));
   }, [p.current, p.view]);
   const inModule = ['learn', 'steps', 'try', 'results'].includes(p.view);
-  const lab: [Feature, typeof MessageSquare, string, View][] = [
-    ['playground', MessageSquare, 'Playground', 'playground'], ['documents', Files, 'Documents', 'documents'],
-  ];
   return (
     <aside className="sidebar">
       <div className="brand"><span><Layers />RAG Lab</span></div>
       <button className={`row ${p.view === 'map' ? 'active' : ''}`} onClick={() => p.onView('map')}><MapIcon />Course map</button>
       <div className="side-scroll">
         <div className="section">Course</div>
-        {shown.map(ph => {
-          const mods = modules.filter(m => m.phase === ph.n), visibleMods = mods.filter(m => p.visible(m.n));
+        {phases.map(ph => {
+          const mods = modules.filter(m => m.phase === ph.n);
           const isOpen = fold[ph.n] ?? ph.n === currentPhase;
           const toggle = () => setFold(f => ({ ...f, [ph.n]: !isOpen }));
           return (
@@ -194,43 +173,35 @@ function Sidebar(p: {
               <button className={`phase ${isOpen ? '' : 'closed'}`} onClick={toggle} aria-expanded={isOpen}>
                 <ChevronDown className="chev" />{ph.name}<span className="end mono muted">{mods.filter(m => m.n < p.progress).length}/{mods.length}</span>
               </button>
-              {isOpen && visibleMods.map(m => (
+              {isOpen && mods.map(m => (
                 <button key={m.n} className={`mod ${m.n === p.current && inModule ? 'active' : ''} ${m.n > p.progress ? 'todo' : ''}`} onClick={() => p.onOpen(m.n)}
                   aria-current={m.n === p.current && inModule ? 'page' : undefined}>
                   <span className="num">{pad(m.n)}</span><span className="t">{m.title}</span>
                   <span className="end">{m.n < p.progress ? <Check /> : m.n === p.progress ? <span className="now-dot" /> : null}</span>
                 </button>
               ))}
-              {isOpen && mods.length > visibleMods.length && <div className="more">+{mods.length - visibleMods.length} more</div>}
             </div>
           );
         })}
-        {hiddenPhases > 0 && <div className="more top">{hiddenPhases} more {hiddenPhases === 1 ? 'phase opens' : 'phases open'} as you go</div>}
-        {(p.has('results') || p.has('documents')) && <div className="section">Lab</div>}
-        {lab.filter(([f]) => p.has(f)).map(([, Icon, name, v]) => (
-          <button key={v} className={`row ${p.view === v ? 'active' : ''}`} onClick={() => p.onView(v)}><Icon />{name}</button>
-        ))}
-        {p.has('results') && <button className="row" onClick={() => p.onOpen(p.current, 'results')}><Target />Scoreboard</button>}
+        <div className="section">Lab</div>
+        <button className={`row ${p.view === 'playground' ? 'active' : ''}`} onClick={() => p.onView('playground')}><MessageSquare />Playground</button>
       </div>
       <div className="side-foot">
         <button className={`row ${p.view === 'setup' ? 'active' : ''}`} onClick={() => p.onView('setup')}><Plug />Setup</button>
-        <button className="row muted" onClick={p.onTeacher}>{p.teacher ? <EyeOff /> : <Eye />}{p.teacher ? 'Hide future chapters' : 'Teacher view'}</button>
       </div>
     </aside>
   );
 }
 
-function CourseMap(p: { course: Course; progress: number; visible: (n: number) => boolean; onOpen: (n: number) => void; teacher: boolean; onTeacher: () => void }) {
+function CourseMap(p: { course: Course; progress: number; onOpen: (n: number) => void }) {
   const { phases, modules } = p.course;
-  const shown = phases.filter(ph => modules.some(m => m.phase === ph.n && p.visible(m.n)));
-  const hidden = phases.length - shown.length;
   const here = modules[p.progress]!;
   return (
     <div className="scroll"><div className="col map">
       <h1>RAG, from basics to production</h1>
-      <p className="muted" style={{ margin: 0 }}>You're building an HR assistant for Acme. Each chapter starts with a problem it runs into, and builds only what fixes it.</p>
+      <p className="muted" style={{ margin: 0 }}>You're building an HR assistant for Simform. Each chapter starts with a problem it runs into, and builds only what fixes it.</p>
       <div className="phase-list">
-        {shown.map(ph => {
+        {phases.map(ph => {
           const mods = modules.filter(m => m.phase === ph.n), d = mods.filter(m => m.n < p.progress).length;
           const state = d === mods.length ? 'Done' : mods.some(m => m.n === p.progress) ? 'In progress' : '';
           return (
@@ -240,12 +211,10 @@ function CourseMap(p: { course: Course; progress: number; visible: (n: number) =
             </button>
           );
         })}
-        {hidden > 0 && <div className="prow" style={{ cursor: 'default' }}><span /><span className="pd">{hidden} more {hidden === 1 ? 'phase. It opens' : 'phases. Each one opens'} when you get there.</span><span /></div>}
       </div>
       <div style={{ marginTop: 20, display: 'flex', gap: 6 }}>
         {p.progress === 0 ? <button className="btn default" onClick={() => p.onOpen(0)}>Start<ArrowRight /></button>
           : <button className="btn default" onClick={() => p.onOpen(p.progress)}>Continue with {pad(here.n)} · {here.title}<ArrowRight /></button>}
-        <button className="btn ghost" onClick={p.onTeacher}>{p.teacher ? 'Hide future chapters' : 'Teacher view: show whole course'}</button>
       </div>
     </div></div>
   );
@@ -257,7 +226,7 @@ const Html = ({ html, className }: { html: string; className?: string }) => <div
  *  When the beat says “Build it: step 03”, those real steps can be run right here, under the theory. */
 const BeatView = ({ beat, mod }: { beat: Beat; mod?: Module }) => <>
   {beat.html && <Html html={beat.html} />}
-  {beat.viz && <><div className="try-label">Try it</div><Viz name={beat.viz.viz} arg={beat.viz.arg} /></>}
+  {beat.viz && <Viz name={beat.viz.viz} arg={beat.viz.arg} />}
   {beat.after && <Html html={beat.after} />}
   {mod && <RunLive mod={mod} steps={stepsIn(beat.html + (beat.after ?? ''), mod)} />}
 </>;
@@ -456,7 +425,7 @@ function Steps(p: {
         </div>
       ) : (
         <div className="finish rise"><div className="muted">Course done.</div>
-          <p>You started with a chat model that guessed Acme's leave policy. You finished with a measured, tested, multi-company RAG system running on your own machine.</p></div>
+          <p>You started with a chat model that guessed Simform's leave policy. You finished with a measured, tested, multi-company RAG system running on your own machine.</p></div>
       ))}
       {p.pager}
     </div></div>
@@ -499,7 +468,7 @@ function Results({ current, level, showP95, showOrder, pager }: { current: numbe
 }
 
 // ---------- Right panel ----------
-function SidePanel({ panel, mod, doneCount, has, onClose, onSetup }: { panel: Panel; mod: Module; doneCount: number; has: (f: Feature) => boolean; onClose: () => void; onSetup: () => void }) {
+function SidePanel({ panel, mod, doneCount, onClose, onSetup }: { panel: Panel; mod: Module; doneCount: number; onClose: () => void; onSetup: () => void }) {
   const [status, setStatus] = useState<Record<string, boolean> | null>(null);
   useEffect(() => { if (panel.kind === 'info') fetch('/api/status').then(r => r.json()).then(setStatus); }, [panel.kind]);
   const head = (icon: React.ReactNode, title: string) => (
@@ -514,7 +483,6 @@ function SidePanel({ panel, mod, doneCount, has, onClose, onSetup }: { panel: Pa
           <div className="plist mono" style={{ marginBottom: 14 }}>
             <div><span className="muted">source</span><span>[{panel.n}]</span></div>
             {h.page && <div><span className="muted">page</span><span>{h.page}</span></div>}
-            {h.status && <div><span className="muted">version</span><span>{h.status}</span></div>}
             <div><span className="muted">score</span><span>{Number(h.score).toFixed(3)}</span></div>
           </div>
           <div className="doc-text"><h5>{h.heading}</h5><p style={{ whiteSpace: 'pre-wrap' }}><mark>{h.content}</mark></p></div>
@@ -522,8 +490,12 @@ function SidePanel({ panel, mod, doneCount, has, onClose, onSetup }: { panel: Pa
       </aside>
     );
   }
-  const needs: [string, string][] = [...(mod.n >= 2 ? [['embedder', 'Embedder']] : []), ...(has('postgres') ? [['postgres', 'Postgres']] : []), ...(mod.n >= 3 ? [['docling', 'Docling (OCR)']] : []), ...(mod.n === 0 ? [['nextWord', 'Small LLM']] : []),
-    ...(has('playground') || mod.n <= 1 ? [['chat', 'ChatGPT']] : []), ...(has('redis') ? [['redis', 'Redis']] : []), ...(mod.n === 7 ? [['embedderSmall', 'Small embedder']] : []), ...(has('rerank') ? [['reranker', 'Reranker']] : [])] as [string, string][];
+  // What each chapter's code needs running (0 = chapter 01).
+  const NEEDS: Record<number, [string, string][]> = {
+    0: [['nextWord', 'Small LLM'], ['chat', 'ChatGPT']], 1: [['chat', 'ChatGPT']], 2: [['embedder', 'Embedder']],
+    3: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
+  };
+  const needs = NEEDS[mod.n] ?? [];
   return (
     <aside className="panel">{head(<Folder />, mod.folder)}
       <div className="panel-body">

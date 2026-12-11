@@ -4,10 +4,10 @@ Same measurement, every change. Written by `lib/bench.ts`.
 
 | Date | Chapter | What | Setup | p50 | p95 | Runs |
 |---|---|---|---|---|---|---|
-| 2026-12-06 15:18 | 5 | ingest: parse | per file, Acme docs | 0.1 ms | 12 ms | 30 |
-| 2026-12-06 15:18 | 5 | ingest: chunk | per file, Acme docs | 0.0 ms | 0.0 ms | 30 |
-| 2026-12-06 15:18 | 5 | ingest: embed | per file, Acme docs | 169 ms | 318 ms | 30 |
-| 2026-12-06 15:18 | 5 | ingest: save | per file, Acme docs | 7.8 ms | 18 ms | 30 |
+| 2026-12-06 15:18 | 5 | ingest: parse | per file, Simform docs | 0.1 ms | 12 ms | 30 |
+| 2026-12-06 15:18 | 5 | ingest: chunk | per file, Simform docs | 0.0 ms | 0.0 ms | 30 |
+| 2026-12-06 15:18 | 5 | ingest: embed | per file, Simform docs | 169 ms | 318 ms | 30 |
+| 2026-12-06 15:18 | 5 | ingest: save | per file, Simform docs | 7.8 ms | 18 ms | 30 |
 | 2026-12-06 15:18 | 8 | search: database query | exact, 6094 chunks | 17 ms | 17 ms | 183 |
 | 2026-12-06 15:19 | 8 | search: database query | exact, 6094 chunks | 16 ms | 17 ms | 61 |
 | 2026-12-06 15:19 | 8 | search: database query | HNSW halfvec, 6094 chunks | 1.0 ms | 1.2 ms | 61 |

@@ -18,7 +18,7 @@ test.skipIf(!up)('dense search = the shown SQL = a plain cosine query', async ()
 }, 30000);
 
 test.skipIf(!up)('filters become numbered parameters', async () => {
-  const q = await denseQuery('x', { tenant: 'acme', groups: ['hr'], k: 3 });
+  const q = await denseQuery('x', { tenant: 'simform', groups: ['hr'], k: 3 });
   expect(q.params.length).toBeGreaterThanOrEqual(2);
   expect(q.text).toMatch(/limit \$\d+$/);
 }, 30000);

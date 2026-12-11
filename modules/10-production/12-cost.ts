@@ -1,5 +1,5 @@
 // What each answer costs
-// Count the tokens a question really sends, for each setup, and what a day of Acme's questions adds up to. No model calls: just counting.
+// Count the tokens a question really sends, for each setup, and what a day of Simform's questions adds up to. No model calls: just counting.
 import { buildPrompt, SYSTEM } from '../../lib/answer.ts';
 import { tokens } from '../../lib/chunk.ts';
 import { loadQuestions } from '../../lib/eval.ts';

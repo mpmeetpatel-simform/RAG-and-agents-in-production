@@ -7,7 +7,7 @@ export async function createTraceTable() {
   await sql`create table if not exists traces (
     id bigserial primary key,
     question text not null,
-    who text,                         -- tenant and groups, e.g. acme/hr
+    who text,                         -- tenant and groups, e.g. simform/hr
     spans jsonb not null,             -- [{ name: "search", ms: 412, detail: {...} }, …]
     total_ms int not null
   )`;

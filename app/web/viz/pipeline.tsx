@@ -1,4 +1,4 @@
-// Chapter 4: the whole RAG system on one page, run for real on Acme's handbook. Every stage shows its own data.
+// Chapter 4: the whole RAG system on one page, run for real on Simform's handbook. Every stage shows its own data.
 import { useEffect, useState } from 'react';
 import { Calls, lastLlm, postLive, type Call, type LlmCall } from '../calls.tsx';
 import { Bar, ErrorNote, Figure, RunBar, useRun, VectorStrip } from './kit.tsx';
@@ -8,7 +8,7 @@ type Pipe = { calls: Call[]; file: { path: string; title: string; raw: string };
 type Answer = { text: string; model: string; ms: number; usage: { input: number; output: number; reasoning: number }; calls: Call[] };
 
 const STAGES = [
-  { name: 'File', module: 'Word, PDF…', lane: 0, what: 'A real Acme file from the shared drive.' },
+  { name: 'File', module: 'Word, PDF…', lane: 0, what: 'A real Simform file from the shared drive.' },
   { name: 'Read', module: 'clean text', lane: 0, what: 'Read it into clean text, keeping each heading.' },
   { name: 'Cut', module: 'one per heading', lane: 0, what: 'Cut it into pieces (chunks), one per heading.' },
   { name: 'Embed', module: 'text → numbers', lane: 0, what: 'Turn each chunk into 2,560 numbers.' },

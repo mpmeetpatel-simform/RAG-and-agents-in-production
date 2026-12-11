@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { Document, HeadingLevel, Packer, Paragraph } from 'docx';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import * as XLSX from 'xlsx';
-import { ACME, OTHERS, UPDATES, type Doc } from './corpus.ts';
+import { SIMFORM, OTHERS, UPDATES, type Doc } from './corpus.ts';
 
 type Block = { kind: 'h1' | 'h2' | 'p' | 'li'; text: string };
 const blocks = (md: string): Block[] => md.trim().split('\n').filter(l => l.trim()).map(l =>
@@ -19,7 +19,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 function html(doc: Doc) {
   const body = blocks(doc.md!).map(b => b.kind === 'li' ? `<ul><li>${esc(b.text)}</li></ul>` : `<${b.kind}>${esc(b.text)}</${b.kind}>`).join('\n      ');
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>${esc(doc.title)} · Acme Intranet</title></head>
+<html lang="en"><head><meta charset="utf-8"><title>${esc(doc.title)} · Simform Intranet</title></head>
 <body>
   <div class="cookie-banner">We use cookies to improve the intranet. <button>Accept all</button> <button>Settings</button></div>
   <nav><a href="/">Home</a> | <a href="/hr">HR</a> | <a href="/it">IT</a> | <a href="/news">News</a> | <a href="/people">People</a> | <a href="/search">Search</a></nav>
@@ -29,7 +29,7 @@ function html(doc: Doc) {
     </article>
   </main>
   <aside><h3>Popular pages</h3><a href="/canteen">Canteen menu</a> <a href="/parking">Parking</a> <a href="/benefits">Benefits</a></aside>
-  <footer>© 2026 Acme Corp · Intranet · Last updated by the Communications team · Report a problem with this page</footer>
+  <footer>© 2026 Simform · Intranet · Last updated by the Communications team · Report a problem with this page</footer>
 </body></html>`;
 }
 
@@ -70,7 +70,7 @@ async function pdf(doc: Doc) {
     if (b.kind === 'h2' && y < H / 2 && doc.md!.length > 2500) { pages.push(pdfDoc.addPage([W, H])); y = H - M - 20; }
   }
   pages.forEach((p, i) => {
-    p.drawText(`Acme Corp · ${doc.title}`, { x: M, y: H - 36, size: 8, font });
+    p.drawText(`Simform · ${doc.title}`, { x: M, y: H - 36, size: 8, font });
     p.drawText(`Page ${i + 1} of ${pages.length}`, { x: W - M - 50, y: 30, size: 8, font });
   });
   return Buffer.from(await pdfDoc.save());
@@ -109,12 +109,12 @@ async function write(doc: Doc, root: string) {
 const docsDir = join(import.meta.dirname, 'docs'), updatesDir = join(import.meta.dirname, 'updates');
 await rm(docsDir, { recursive: true, force: true });
 await rm(updatesDir, { recursive: true, force: true });
-for (const d of [...ACME, ...OTHERS]) await write(d, docsDir);
+for (const d of [...SIMFORM, ...OTHERS]) await write(d, docsDir);
 for (const d of UPDATES) await write(d, updatesDir);
 
 // Who may read what (module 10). Files not listed are readable by everyone in their company.
-const permissions = Object.fromEntries([...ACME, ...OTHERS].filter(d => d.groups).map(d => [d.path, d.groups]));
+const permissions = Object.fromEntries([...SIMFORM, ...OTHERS].filter(d => d.groups).map(d => [d.path, d.groups]));
 await writeFile(join(docsDir, 'permissions.json'), JSON.stringify(permissions, null, 2) + '\n');
 await rm(join(import.meta.dirname, '.cache'), { recursive: true, force: true });
 
-console.log(`wrote ${ACME.length} Acme docs, ${OTHERS.length} Globex/Initech docs, ${UPDATES.length} update(s)`);
+console.log(`wrote ${SIMFORM.length} Simform docs, ${OTHERS.length} Globex/Initech docs, ${UPDATES.length} update(s)`);

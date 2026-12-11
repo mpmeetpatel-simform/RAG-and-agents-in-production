@@ -48,7 +48,7 @@ export async function createTables() {
   await sql`create extension if not exists vector`;
   await sql`create table if not exists documents (
     id serial primary key,
-    path text unique not null,          -- e.g. acme/leave-policy.docx
+    path text unique not null,          -- e.g. simform/leave-policy.docx
     title text,
     hash text not null                  -- fingerprint of the file, to skip files that didn't change
   )`;

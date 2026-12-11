@@ -142,7 +142,7 @@ export function TornPage() {
 }
 
 // ---------- 14 · Search small, read big ----------
-const SECTION = ['Parental leave is for every parent: birth, adoption or foster care.', 'You qualify after 6 months at Acme.', 'The primary caregiver receives 20 weeks of fully paid leave.', 'Partners receive 4 weeks.', 'Tell HR at least 8 weeks before the leave starts.'];
+const SECTION = ['Parental leave is for every parent: birth, adoption or foster care.', 'You qualify after 6 months at Simform.', 'The primary caregiver receives 20 weeks of fully paid leave.', 'Partners receive 4 weeks.', 'Tell HR at least 8 weeks before the leave starts.'];
 
 export function SmallBig() {
   const [big, setBig] = useState(false);

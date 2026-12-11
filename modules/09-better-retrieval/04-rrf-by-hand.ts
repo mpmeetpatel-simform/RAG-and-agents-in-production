@@ -3,7 +3,7 @@
 import { denseSearch, keywordSearch, rrf } from '../../lib/search.ts';
 
 const question = process.argv.slice(2).join(' ') || 'How do I fix error E-4471?';
-const o = { k: 10, tenant: 'acme' };
+const o = { k: 10, tenant: 'simform' };
 const [dense, keyword] = await Promise.all([denseSearch(question, o), keywordSearch(question, o)]);
 const pos = (list: { id: number }[], id: number) => { const i = list.findIndex(h => h.id === id); return i < 0 ? null : i + 1; };
 const part = (p: number | null) => (p ? 1 / (60 + p) : 0);

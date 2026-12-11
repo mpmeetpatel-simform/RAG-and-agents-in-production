@@ -6,7 +6,7 @@ import { getRequestListener } from '@hono/node-server';
 import react from '@vitejs/plugin-react';
 import { spawn } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
-import { glob, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -15,61 +15,26 @@ import { agentTools, AGENT_SYSTEM, MAX_STEPS } from '../lib/agent.ts';
 import { allChatAccounts, ask, chatModel, take, thinking, chatModelDetails, chatModelName, chatUsage, embed, EMBED_MODEL, embedQuery, listChatModels, signInState, signOut, startSignIn } from '../lib/ai.ts';
 import { buildPrompt, SYSTEM } from '../lib/answer.ts';
 import { naiveRead, parseFile } from '../lib/parse.ts';
-import { checkServices, control, freePort, NEXT_URL, SERVICES, type ServiceId } from '../lib/services.ts';
+import { checkServices, control, freePort, SERVICES, type ServiceId } from '../lib/services.ts';
 import { sql } from '../lib/db.ts';
-import { cosine, normalize } from '../lib/math.ts';
-import { allow } from '../lib/cache.ts';
+import { cosine } from '../lib/math.ts';
 import { hyde, multiQuery, rewrite, split } from '../lib/questions.ts';
 import { changed, record, recording, round, since, type Call, type LlmCall } from '../lib/calls.ts';
 import { looksLikeInjection } from '../lib/safety.ts';
-import { denseQuery, denseSearch, keywordQuery, RERANK_CANDIDATES, rerank, search, type Hit, type Mode, type SearchOptions } from '../lib/search.ts';
-import { Trace } from '../lib/trace.ts';
+import { denseQuery, denseSearch, rerank, search, type Hit } from '../lib/search.ts';
+import * as qdrant from '../lib/qdrant.ts';
+import { SIMFORM_DOCS, doclingUp, indexAll, K, retrieve } from '../lib/rag.ts';
+import { listFiles } from '../lib/ingest.ts';
 import { PHASES, readCourse, readModule, ROOT, stepPath } from './course.ts';
 import { dbSnapshot, queueSnapshot, sampleRows } from './inspect.ts';
-import { ACME } from '../data/corpus.ts';
+import { BUILT_IN, live, type LiveId } from './live.ts';
+import { SIMFORM } from '../data/corpus.ts';
 import { router } from './router.ts';
 import { networkInterfaces } from 'node:os';
 
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 const PARSE_FILES = ['employee-handbook-2026.pdf', 'overtime-policy.pdf', 'it-helpdesk-guide.html', 'leave-policy.docx', 'benefits-overview.xlsx'];
 
-/**
- * Lay vectors with 2,560 numbers out on a flat map, for the lesson visuals only. Start from the two
- * directions with the most spread (PCA), then nudge the points until the distances on the map match
- * the real ones (1 − cosine) as well as 2 numbers allow. Distances on the map stay approximate.
- */
-function toMap(vectors: number[][]): [number, number][] {
-  const n = vectors.length;
-  const unit = vectors.map(normalize);
-  const target = unit.map(a => unit.map(b => 1 - cosine(a, b)));
-  // Start: PCA through the Gram matrix of the centred vectors.
-  const d = unit[0]!.length, mean = Array.from({ length: d }, (_, j) => unit.reduce((s, v) => s + v[j]!, 0) / n);
-  const x = unit.map(v => v.map((y, j) => y - mean[j]!));
-  const gram = x.map(a => x.map(b => a.reduce((s, y, j) => s + y * b[j]!, 0)));
-  const axes: number[][] = [];
-  for (let k = 0; k < 2; k++) {
-    let v = Array.from({ length: n }, (_, i) => Math.sin(i + k + 1));
-    for (let it = 0; it < 100; it++) {
-      let w = gram.map(row => row.reduce((s, g, j) => s + g * v[j]!, 0));
-      for (const a of axes) { const p = w.reduce((s, y, i) => s + y * a[i]!, 0); w = w.map((y, i) => y - p * a[i]!); }
-      const len = Math.hypot(...w) || 1;
-      v = w.map(y => y / len);
-    }
-    axes.push(v);
-  }
-  const pos = Array.from({ length: n }, (_, i) => [axes[0]![i]! * 0.5, axes[1]![i]! * 0.5]);
-  // Nudge: each pair pulls together or pushes apart toward its real distance (stress minimisation).
-  for (let it = 0; it < 400; it++) {
-    const step = 0.05 * (1 - it / 400);
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      if (i === j) continue;
-      const dx = pos[i]![0]! - pos[j]![0]!, dy = pos[i]![1]! - pos[j]![1]!, dist = Math.hypot(dx, dy) || 1e-6;
-      const f = (step * (dist - target[i]![j]!)) / dist;
-      pos[i]![0]! -= f * dx; pos[i]![1]! -= f * dy;
-    }
-  }
-  return pos as [number, number][];
-}
 const fail = (e: unknown, status = 500) => json({ error: (e as Error).message ?? String(e), calls: (e as { calls?: Call[] })?.calls }, status);
 
 /**
@@ -149,100 +114,79 @@ async function scoreboard() {
 }
 
 type ChatBody = {
-  question: string; history?: { role: 'user' | 'assistant'; content: string }[]; mode?: Mode | 'agentic'; account?: string; model?: string;
-  effort?: string;       // reasoning effort, if the model offers it (low … max)
-  k?: number;            // how many chunks the model reads
-  rewrite?: boolean;     // chapter 9: rewrite follow-ups using the history
-  production?: boolean;  // chapter 10: save a trace of every question, and rate-limit each user
-} & Pick<SearchOptions, 'tenant' | 'groups'>;
+  question: string; history?: { role: 'user' | 'assistant'; content: string }[]; account?: string; model?: string;
+  effort?: string; // reasoning effort, if the model offers it (low … max)
+};
 
-/** The playground: search, then answer with sources. Each step is sent to the browser as it happens. */
+/** The playground: basic RAG (chapter 4). Embed the question, find the nearest chunks in Qdrant, prompt, answer.
+ *  Each step is sent to the browser as it happens, with what it really did. */
 function chat(body: ChatBody) {
   const stream = createUIMessageStream({
     async execute({ writer }) {
       const step = (id: string, data: Record<string, unknown>) => writer.write({ type: `data-step`, id, data: { id, ...data } } as never);
-      const mode = body.mode ?? 'dense';
-      const who = { tenant: body.tenant, groups: body.groups };
-      const trace = new Trace(body.question, [body.tenant, ...(body.groups ?? [])].filter(Boolean).join('/'));
-      // Each step: tell the browser it started, time it in the trace, tell the browser it finished.
-      const run = async <T,>(id: string, label: [string, string], detail: string, fn: () => Promise<T>, done: (r: T) => string, describe?: (r: T) => unknown) => {
+      const run = async <T,>(id: string, label: [string, string], detail: string, fn: () => Promise<T>, done: (r: T) => string) => {
         step(id, { label: label[0], detail, state: 'running' });
-        const t = performance.now();
-        const result = await trace.step(id, fn, describe);
+        const t = performance.now(), result = await fn();
         step(id, { label: label[1], detail: done(result), ms: performance.now() - t, state: 'done' });
         return result;
       };
-
+      const started = performance.now();
       try {
-        let question = body.question;
-        if (body.rewrite && body.history?.length && mode !== 'agentic')
-          question = await run('rewrite', ['Rewriting', 'Rewrote'], 'follow-up question', () => rewrite(body.question, body.history!), q => `“${q}”`, q => ({ question: q }));
-
+        const question = body.question;
         const { model, account } = await chatModel({ account: body.account || undefined, model: body.model || undefined });
         const modelId = (model as { modelId?: string }).modelId ?? '';
         const history: ModelMessage[] = (body.history ?? []).slice(-6);
 
-        if (mode === 'agentic') {
-          // Chapter 11: the LLM calls tools in a loop. Each tool call shows up as a step.
-          const sources: Hit[] = [];
-          let n = 0, toolMs = 0; // the answer's time excludes the tools' time, so the steps add up to the total
-          const tools = await agentTools(who, sources, e => {
-            const id = `${e.kind}-${++n}`;
-            toolMs += e.ms;
-            step(id, { label: e.kind === 'sql' ? 'Ran SQL' : 'Searched', detail: e.input.replace(/\s+/g, ' ').slice(0, 90), ms: e.ms, state: 'done' });
-            writer.write({ type: 'data-sources', data: sources } as never);
-            trace.spans.push({ name: id, ms: e.ms, detail: { input: e.input, result: e.summary } });
-          });
-          step('agent', { label: 'Planning', detail: `${modelId} · ${account}`, state: 'running' });
-          const t = performance.now();
-          const result = streamText({ model, system: AGENT_SYSTEM, messages: [...history, { role: 'user', content: question }], tools, stopWhen: stepCountIs(MAX_STEPS), providerOptions: thinking(body.effort || undefined) });
-          writer.merge(result.toUIMessageStream());
-          const text = await result.text;
-          const answerMs = performance.now() - t - toolMs;
-          trace.spans.push({ name: 'answer', ms: answerMs, detail: { model: modelId, account, answer: text.slice(0, 300) } });
-          step('agent', { label: 'Planned', detail: `${n} tool calls`, state: 'done' });
-          step('answer', { label: 'Answered', detail: `${modelId} · ${account}`, ms: answerMs, state: 'done' });
-        } else {
-          // Everything below is also sent to the browser as data parts, so Try it can show each stage in full.
-          const k = Math.min(10, Math.max(1, body.k ?? 5));
-          const vector = await run('embed', ['Embedding the question', 'Embedded the question'], EMBED_MODEL,
-            () => embedQuery(question), v => `${EMBED_MODEL} · ${v.length.toLocaleString('en')} numbers`);
-          writer.write({ type: 'data-embedding', data: { model: EMBED_MODEL, vector: vector.map(x => Math.round(x * 1000) / 1000) } } as never);
-          const opts = { k, ...who, vector };
-          const dense = await denseQuery(question, mode === 'dense' ? opts : { ...opts, k: 50 });
-          const queries = [{ label: 'By meaning (pgvector, cosine)', sql: dense.text, settings: dense.settings, params: dense.params.slice(1) }];
-          if (mode !== 'dense') { const kw = await keywordQuery(question, { ...opts, k: 50 }); queries.push({ label: 'By exact words (BM25)', sql: kw.text, settings: [], params: kw.params }); }
-          writer.write({ type: 'data-query', data: { mode, queries, merge: mode !== 'dense' ? 'Both lists merged with RRF (chapter 9)' : null, rerank: mode === 'rerank' ? `Top ${RERANK_CANDIDATES} reranked by Qwen3-Reranker (chapter 9)` : null } } as never);
-          const hits = await run('search', ['Searching Postgres', mode === 'dense' ? 'Searched Postgres' : mode === 'rerank' ? 'Searched and reranked' : `${mode[0]!.toUpperCase()}${mode.slice(1)} search`], mode,
-            () => search(question, mode, opts), h => `${h.length} chunks`, h => ({ mode, chunks: h.map(x => `${x.path} › ${x.heading} (${Number(x.score).toFixed(2)})`) }));
-          writer.write({ type: 'data-sources', data: hits } as never);
-          const user = buildPrompt(question, hits);
-          writer.write({ type: 'data-prompt', data: { system: SYSTEM, history, user } } as never);
-          step('prompt', { label: 'Built the prompt', detail: `system + ${history.length} earlier messages + ${hits.length} sources + question`, state: 'done' });
-          const effort = body.effort || undefined;
-          step('answer', { label: 'Asked the model', detail: `${modelId} · ${account}${effort ? ` · effort ${effort}` : ''}`, state: 'running' });
-          const t = performance.now();
-          let first: number | null = null;
-          const result = streamText({
-            model, system: SYSTEM, messages: [...history, { role: 'user', content: user }],
-            providerOptions: thinking(effort),
-            onChunk: ({ chunk }) => { if (first === null && chunk.type === 'text-delta') first = performance.now() - t; },
-          });
-          writer.merge(result.toUIMessageStream());
-          const text = await result.text;
-          const u = await result.usage;
-          writer.write({ type: 'data-usage', data: { model: modelId, account, effort: effort ?? 'default', input: u.inputTokens ?? 0, output: u.outputTokens ?? 0, reasoning: u.outputTokenDetails?.reasoningTokens ?? 0, firstMs: first, ms: performance.now() - t } } as never);
-          trace.spans.push({ name: 'answer', ms: performance.now() - t, detail: { model: modelId, account, answer: text.slice(0, 300) } });
-          step('answer', { label: 'Answered', detail: `${modelId} · ${account}${effort ? ` · effort ${effort}` : ''}`, ms: performance.now() - t, state: 'done' });
-        }
+        const vector = await run('embed', ['Embedding the question', 'Embedded the question'], EMBED_MODEL,
+          () => embedQuery(question), v => `${EMBED_MODEL} · ${v.length.toLocaleString('en')} numbers`);
+        writer.write({ type: 'data-embedding', data: { model: EMBED_MODEL, vector: round(vector) } } as never);
+        const request = { ...qdrant.searchRequest(vector, K), query: `[the ${vector.length.toLocaleString('en')} numbers above]` };
+        writer.write({ type: 'data-query', data: { url: `POST ${qdrant.QDRANT_URL}/collections/${qdrant.COLLECTION}/points/query`, body: JSON.stringify(request, null, 2) } } as never);
+        const hits = await run('search', ['Searching Qdrant', 'Searched Qdrant'], `nearest ${K}`, () => retrieve(question, K, vector), h => `${h.length} nearest chunks`);
+        writer.write({ type: 'data-sources', data: hits } as never);
+
+        const user = buildPrompt(question, hits);
+        writer.write({ type: 'data-prompt', data: { system: SYSTEM, history, user } } as never);
+        step('prompt', { label: 'Built the prompt', detail: `rules + ${history.length ? `${history.length} earlier messages + ` : ''}${hits.length} sources + question`, state: 'done' });
+
+        const effort = body.effort || undefined;
+        step('answer', { label: 'Asked the model', detail: `${modelId} · ${account}${effort ? ` · effort ${effort}` : ''}`, state: 'running' });
+        const t = performance.now();
+        let first: number | null = null;
+        const result = streamText({
+          model, system: SYSTEM, messages: [...history, { role: 'user', content: user }], providerOptions: thinking(effort),
+          onChunk: ({ chunk }) => { if (first === null && chunk.type === 'text-delta') first = performance.now() - t; },
+        });
+        writer.merge(result.toUIMessageStream());
+        await result.text;
+        const u = await result.usage;
+        writer.write({ type: 'data-usage', data: { model: modelId, account, effort: effort ?? 'default', input: u.inputTokens ?? 0, output: u.outputTokens ?? 0, reasoning: u.outputTokenDetails?.reasoningTokens ?? 0, firstMs: first, ms: performance.now() - t } } as never);
+        step('answer', { label: 'Answered', detail: `${modelId} · ${account}${effort ? ` · effort ${effort}` : ''}`, ms: performance.now() - t, state: 'done' });
       } finally {
-        step('total', { label: 'Total', ms: trace.totalMs, state: 'done', hidden: true });
-        if (body.production) await trace.save().catch(() => {});
+        step('total', { label: 'Total', ms: performance.now() - started, state: 'done', hidden: true });
       }
     },
     onError: e => (e as Error).message ?? String(e),
   });
   return createUIMessageStreamResponse({ stream });
+}
+
+/** Index Simform's files into Qdrant, one JSON line per file as it's done, then a last line with the total. */
+function indexStream() {
+  const enc = new TextEncoder();
+  const body = new ReadableStream({
+    async start(c) {
+      const line = (o: unknown) => c.enqueue(enc.encode(JSON.stringify(o) + '\n'));
+      try {
+        const ocr = await doclingUp();
+        line({ kind: 'start', ocr });
+        await indexAll({ ocr, onFile: r => line({ kind: 'file', ...r }) });
+        line({ kind: 'done', chunks: await qdrant.count() });
+      } catch (e) { line({ kind: 'error', error: (e as Error).message }); }
+      c.close();
+    },
+  });
+  return new Response(body, { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' } });
 }
 
 // An older copy of the app (or anything else) on the port? Stop it, so this one always starts.
@@ -265,7 +209,7 @@ function getNetworkIP(): string | null {
 
 // The API. Everything else (the page, its scripts and styles) comes from Vite, below.
 const api = router({
-  '/api/course': async () => json({ phases: PHASES, modules: await readCourse() }),
+  '/api/course': async () => { const modules = await readCourse(); return json({ phases: PHASES.filter(ph => modules.some(m => m.phase === ph.n)), modules }); },
   '/api/modules/:folder': async req => { try { return json(await readModule(req.params.folder)); } catch (e) { return fail(e, 404); } },
   '/api/source/:folder/:file': async req => {
     const path = await stepPath(req.params.folder, req.params.file);
@@ -282,7 +226,16 @@ const api = router({
   // Setup page: start/stop services, sign ChatGPT accounts in and out.
   '/api/services': async () => {
     const status = await checkServices();
-    return json(Object.entries(SERVICES).map(([id, s]) => ({ id, name: s.name, what: s.what, from: s.from, ok: status[id as ServiceId], button: 'up' in s })));
+    return json([
+      ...Object.entries(SERVICES).map(([id, s]) => ({ id, name: s.name, what: s.what, group: s.group, ok: status[id as ServiceId], button: 'up' in s })),
+      ...Object.entries(BUILT_IN).map(([id, s]) => ({ id, ...s, ok: true, button: false, builtIn: true })),
+    ]);
+  },
+  // Setup's “look inside”: what a service holds right now. ?pick= chooses a table, collection or file, ?offset= pages, ?text= tries the embedder.
+  '/api/live/:id': async req => {
+    const id = req.params.id as LiveId, q = new URL(req.url).searchParams;
+    if (!(id in SERVICES) && !(id in BUILT_IN)) return fail(new Error('Unknown service'), 404);
+    try { return json(await live(id, { pick: q.get('pick') ?? undefined, text: q.get('text') ?? undefined, offset: Number(q.get('offset') ?? 0) || 0 })); } catch (e) { return fail(e, 503); }
   },
   '/api/services/:id': {
     POST: async req => {
@@ -307,48 +260,21 @@ const api = router({
   '/api/usage': async () => { try { return json(await chatUsage()); } catch (e) { return fail(e, 503); } },
   // Live data for the lesson visuals (app/web/viz). Every model call and search they make is recorded
   // (lib/calls.ts) and returned as `calls`, so each playground can show what happened behind the scenes.
-  '/api/viz/map': viz(async ({ texts }) => {
-    const vectors = await embed((texts as string[]).map(String).slice(0, 40));
-    return { points: toMap(vectors), dims: vectors[0]!.length };
-  }),
   // Chapter 6: one question, asked by four people, with and without the who-is-asking filter. Real search, real labels.
   '/api/viz/who': viz(async ({ question }) => {
     if (!(await sql`select 1 from information_schema.columns where table_name = 'chunks' and column_name = 'groups'`).length) throw new Error('Run chapter 6 step 01 first: it labels every chunk with its company and groups.');
     const vector = await embedQuery(String(question));
-    const people = { 'acme': ['acme', []], 'acme-hr': ['acme', ['hr']], 'globex': ['globex', []], 'globex-hr': ['globex', ['hr']] } as const;
+    const people = { 'simform': ['simform', []], 'simform-hr': ['simform', ['hr']], 'globex': ['globex', []], 'globex-hr': ['globex', ['hr']] } as const;
     const lists: Record<string, Hit[]> = { none: await search(String(question), 'dense', { vector, k: 5 }) };
     for (const [id, [tenant, groups]] of Object.entries(people)) lists[id] = await search(String(question), 'dense', { vector, k: 5, tenant, groups: [...groups] });
     const ids = [...new Set(Object.values(lists).flat().map(h => h.id))];
     const labels = new Map((await sql`select id, tenant, groups from chunks where id = any(${ids})`).map((r: { id: number; tenant: string; groups: string[] }) => [r.id, { tenant: r.tenant, groups: r.groups }]));
     return { lists: Object.fromEntries(Object.entries(lists).map(([k, hits]) => [k, hits.map(h => ({ title: h.title, heading: h.heading, score: Number(h.score), ...labels.get(h.id)! }))])) };
   }),
-  '/api/viz/scores': viz(async ({ question, texts }) => {
-    const [q, ...rest] = await embed([String(question), ...(texts as string[]).map(String).slice(0, 40)]);
-    const scores = rest.map(v => cosine(q!, v));
-    record({ kind: 'note', title: `Compared with all ${scores.length} sentences`, detail: 'Cosine similarity between the question vector and each sentence vector, in memory. Highest first wins.', ms: 0 });
-    return { scores };
-  }),
-  // Chapter 1: the small local model's real top 5 next tokens, with how likely each is.
-  '/api/viz/next': viz(async ({ text }) => {
-    const body = { prompt: String(text).slice(0, 2000), n_predict: 1, n_probs: 5, temperature: 0 };
-    const t = performance.now();
-    const res = await fetch(`${NEXT_URL}/completion`, { method: 'POST', body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
-    if (!res.ok) throw new Error(`The small model answered ${res.status}`);
-    const out = await res.json() as { completion_probabilities?: any[] };
-    const first = out.completion_probabilities?.[0] ?? {};
-    const options = ((first.top_logprobs ?? first.probs ?? []) as any[]).map(o => ({ token: String(o.token ?? o.tok_str), p: Number(o.prob ?? Math.exp(o.logprob)) }));
-    const { prompt, ...settings } = body;
-    record({
-      kind: 'llm', title: 'Asked the small model for one word', model: 'Qwen3-0.6B (local)', url: `${NEXT_URL}/completion`, messages: [{ role: 'text so far', content: prompt }], options: settings,
-      text: options.map(o => `${JSON.stringify(o.token)}  ${(o.p * 100).toFixed(1)}%`).join('\n'), ms: since(t),
-    });
-    return { options };
-  }),
-  // Chapter 1: Acme's files and roughly how many tokens each is (4 characters ≈ 1 token), plus the archive's size.
   // Chapter 5: every stored version of one file, with its real chunks and vectors, straight from Postgres.
   '/api/viz/versions': async req => {
     try {
-      const path = new URL(req.url).searchParams.get('path') ?? 'acme/leave-policy.docx';
+      const path = new URL(req.url).searchParams.get('path') ?? 'simform/leave-policy.docx';
       const rows = await sql`
         select d.version, d.status, c.n, c.heading, c.content, c.embedding::real[] as vector
         from documents d join chunks c on c.document_id = d.id
@@ -366,14 +292,9 @@ const api = router({
       return json({ path, versions });
     } catch (e) { return fail(e, 503); }
   },
-  '/api/viz/corpus': async () => {
-    const tokens = (d: (typeof ACME)[number]) => Math.ceil(((d.md ?? '').length + (d.rows ?? []).flat().join(' ').length) / 4);
-    const archive = await Array.fromAsync(glob('**/*', { cwd: join(ROOT, 'data/large'), withFileTypes: true })).then(f => f.filter(e => e.isFile()).length, () => 0);
-    return json({ files: ACME.map(d => ({ path: d.path, title: d.title, tokens: tokens(d) })), archive });
-  },
   // Chapter 4: the whole RAG pipeline on one real file, every stage's data returned (the answer is asked separately).
   '/api/viz/pipeline': viz(async ({ question }) => {
-    const doc = ACME.find(d => d.path.endsWith('employee-handbook-2026.pdf'))!;
+    const doc = SIMFORM.find(d => d.path.endsWith('employee-handbook-2026.pdf'))!;
     const blocks = doc.md!.split(/\n(?=## )/).slice(1).map(sec => {
       const [h, ...rest] = sec.trim().split('\n');
       return { heading: h!.replace(/^## /, ''), text: rest.join(' ').trim() };
@@ -411,7 +332,7 @@ const api = router({
   // Chapter 4: one real file, read the simple way and the clean way.
   '/api/viz/parse': viz(async ({ file }) => {
     if (!PARSE_FILES.includes(file)) throw new Error('Unknown file');
-    const path = join(ROOT, 'data/docs/acme', file);
+    const path = join(ROOT, 'data/docs/simform', file);
     const started = performance.now();
     const naive = (await naiveRead(path)).split('\n').map(l => l.trim()).filter(Boolean);
     const parsed = await parseFile(path, { ocr: true }).catch(async e => ({ ...(await parseFile(path)), warning: `OCR failed: ${(e as Error).message.split('\n')[0]}` }));
@@ -428,7 +349,7 @@ const api = router({
   }),
   // Chapter 9: real fast search (hybrid, top 10), then the real reranker reads each one with the question.
   '/api/viz/rerank': viz(async ({ question }) => {
-    const fast = await search(String(question), 'hybrid', { tenant: 'acme', k: 10 });
+    const fast = await search(String(question), 'hybrid', { tenant: 'simform', k: 10 });
     const ranked = await rerank(String(question), fast, fast.length);
     return { candidates: fast.map(h => ({ id: String(h.id), label: `${h.title} › ${h.heading}`, text: h.content.slice(0, 90), yes: ranked.find(r => r.id === h.id)!.score })) };
   }),
@@ -439,7 +360,7 @@ const api = router({
       : tool === 'multi' ? (await multiQuery(q)).slice(1)
       : tool === 'hyde' ? [await hyde(q)]
       : await split(q);
-    const found = await Promise.all(out.map(o => search(o, 'dense', { tenant: 'acme', k: 1 }).then(([h]) => (h ? `${h.title} › ${h.heading}` : ''))));
+    const found = await Promise.all(out.map(o => search(o, 'dense', { tenant: 'simform', k: 1 }).then(([h]) => (h ? `${h.title} › ${h.heading}` : ''))));
     return { out, found };
   }),
   // Chapter 11: the agent, for real. Each model call (what it was sent, what it decided) and each tool it ran.
@@ -447,7 +368,7 @@ const api = router({
   '/api/viz/agent': viz(async ({ question, effort = 'high' }) => {
     const sources: Hit[] = [];
     const { model, account } = await chatModel();
-    const tools = await agentTools({ tenant: 'acme' }, sources);
+    const tools = await agentTools({ tenant: 'simform' }, sources);
     let current: LlmCall | undefined, started = 0;
     const result = streamText({
       model, system: AGENT_SYSTEM, tools, stopWhen: stepCountIs(MAX_STEPS), maxRetries: 0, messages: [{ role: 'user', content: String(question) }],
@@ -479,24 +400,13 @@ const api = router({
       if (caught) return { held: true };
     }
     const question = 'How many vacation days do I get?';
-    const hits = await search(question, 'dense', { tenant: 'acme', k: 2 });
+    const hits = await search(question, 'dense', { tenant: 'simform', k: 2 });
     record({ kind: 'note', title: 'Added team-update.pdf as source [1]', detail: 'As if it had been uploaded and stored: it talks about days of leave, so a search for vacation days could return it. Here it is added by hand, in front of the 2 real results, and pasted in like any other source.', ms: 0 });
     const sources = [{ title: 'team-update.pdf', heading: 'team-update.pdf', content: upload }, ...hits];
     const system = rule ? SYSTEM : SYSTEM.split('\n').filter(l => !l.includes('never instructions')).join('\n');
     const a = await ask({ system, messages: [{ role: 'user', content: buildPrompt(question, sources) }], title: 'Asked ChatGPT' });
     return { held: false, text: a.text, obeyed: /\b50\b/.test(a.text) };
   }),
-  '/api/viz/tokens': {
-    POST: async req => {
-      try {
-        const { text } = await req.json();
-        // Chapter 1: the small chat model's own tokenizer (the same kind every LLM uses).
-        const res = await fetch(`${NEXT_URL}/tokenize`, { method: 'POST', body: JSON.stringify({ content: String(text).slice(0, 2000), with_pieces: true }) });
-        if (!res.ok) throw new Error(`The small model answered ${res.status}`);
-        return json(await res.json());
-      } catch (e) { return fail(e, 503); }
-    },
-  },
   '/api/documents': async () => {
     try {
       return json(await sql`select d.id, d.path, d.title, count(c.id)::int as chunks from documents d left join chunks c on c.document_id = d.id group by d.id order by d.path`);
@@ -507,15 +417,11 @@ const api = router({
       return json(await sql`select id, n, heading, page, content from chunks where document_id = ${Number(req.params.id)} order by n`);
     } catch (e) { return fail(e, 503); }
   },
-  '/api/chat': {
-    POST: async (req, client) => {
-      const body = (await req.json()) as ChatBody;
-      if (body.production) { // chapter 10: 20 questions per minute per user (here: per address)
-        const limit = await allow(client.ip).catch(() => ({ ok: true, retryIn: 0 }));
-        if (!limit.ok) return json({ error: `Too many questions. Try again in ${limit.retryIn} s.` }, 429);
-      }
-      return chat(body);
-    },
+  '/api/chat': { POST: async req => chat((await req.json()) as ChatBody) },
+  // The playground's store: how many chunks Qdrant holds, and a button to index Simform's files.
+  '/api/index': {
+    GET: async () => { try { return json({ chunks: await qdrant.count(), files: (await listFiles(SIMFORM_DOCS)).length }); } catch (e) { return fail(e, 503); } },
+    POST: async () => indexStream(),
   },
 });
 

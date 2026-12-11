@@ -3,7 +3,7 @@
 import { embed } from '../../lib/ai.ts';
 import { cosine } from '../../lib/math.ts';
 
-import { SENTENCES } from './sentences.ts'; // 20 sentences copied from Acme's handbook and policies
+import { SENTENCES } from './sentences.ts'; // 20 sentences copied from Simform's handbook and policies
 
 const question = process.argv[2] ?? 'How many vacation days do I get?';
 

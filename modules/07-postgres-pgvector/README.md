@@ -2,7 +2,7 @@
 
 > Why the vectors live next to the data they belong to.
 
-“Shouldn't vectors live in a vector database?” Answer it with the jobs Acme actually runs.
+“Shouldn't vectors live in a vector database?” Answer it with the jobs Simform actually runs.
 
 ## One system or two?
 
@@ -24,7 +24,7 @@ vector-db
 | Size | tens of millions | billions |
 | To run | the database you have | one more service |
 
-Pick a vector database only at hundreds of millions of vectors. Acme isn't there.
+Pick a vector database only at hundreds of millions of vectors. Simform isn't there.
 
 ## Close, in SQL
 
@@ -47,7 +47,7 @@ All three: **smaller = closer**. On our vectors they give the same order. We use
 ```sql
 select path, heading
 from chunks join documents on …
-where tenant = 'acme'          -- company
+where tenant = 'simform'          -- company
   and groups match             -- role
   and status = 'current'       -- latest version
 order by embedding <=> $1      -- meaning

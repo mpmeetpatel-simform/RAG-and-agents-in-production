@@ -7,7 +7,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chat, needChat } from '../../lib/ai.ts';
 
-const file = process.argv[2] ?? 'data/docs/acme/remote-work-policy.md';
+const file = process.argv[2] ?? 'data/docs/simform/remote-work-policy.md';
 const text = await readFile(file, 'utf8');
 
 await needChat();
@@ -28,5 +28,5 @@ for (const d of drafts) {
   console.log(`${found ? '✓' : '✗ quote not in document'}  ${d.q}\n     quote: "${d.quote}"`);
 }
 const out = join(import.meta.dirname, '..', '..', 'data', 'questions.draft.jsonl');
-await writeFile(out, drafts.map(d => JSON.stringify({ ...d, tenant: 'acme', tags: [] })).join('\n') + '\n');
+await writeFile(out, drafts.map(d => JSON.stringify({ ...d, tenant: 'simform', tags: [] })).join('\n') + '\n');
 console.log(`\n${ok}/${drafts.length} quotes check out. Read data/questions.draft.jsonl, keep the good ones, and paste them into data/questions.jsonl.`);

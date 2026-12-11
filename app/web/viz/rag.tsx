@@ -3,11 +3,11 @@ import { useMemo, useState } from 'react';
 import { Calls, postLive, type Call } from '../calls.tsx';
 import { ErrorNote, Figure, Range, RunBar, Seg, useApi, useDrag, useRun } from './kit.tsx';
 
-// ---------- 02 · File in, clean text out: five real Acme files, read the simple way and the clean way (live) ----------
+// ---------- 02 · File in, clean text out: five real Simform files, read the simple way and the clean way (live) ----------
 type Block = { text: string; heading: string[]; page?: number };
 type Read = { file: string; size: number; naive: string[]; blocks: Block[]; warning: string | null; ms: number };
 const FILES: { file: string; kind: string; inside: string; problem: string; fix: string }[] = [
-  { file: 'employee-handbook-2026.pdf', kind: 'PDF with text', inside: 'Letters placed on pages. Every page also prints “Acme Corp · …” at the top and “Page 1 of 2” at the bottom.',
+  { file: 'employee-handbook-2026.pdf', kind: 'PDF with text', inside: 'Letters placed on pages. Every page also prints “Simform · …” at the top and “Page 1 of 2” at the bottom.',
     problem: 'The header and page number come along on every page, and sentences break where the line ends.', fix: 'Drop lines repeated on every page, join wrapped lines, guess headings from short lines, remember the page.' },
   { file: 'overtime-policy.pdf', kind: 'Scanned PDF', inside: 'A photo of a printed page. There are no letters in it, only pixels.',
     problem: 'Nothing. A picture has no text to read.', fix: 'OCR: Docling reads the letters in the picture. Slower, so only for PDFs with no text.' },
@@ -76,26 +76,10 @@ export function FileToText() {
   );
 }
 
-// ---------- 03 · Tokens: how models count text (live tokenizer) ----------
-export function Tokens() {
-  const [text, setText] = useState('Full-time staff get 25 days of annual leave. Self-certify sick days via HR-Connect.');
-  const { data, error } = useApi<{ tokens: { id: number; piece: string }[] }>('/api/viz/tokens', { text }, 250);
-  const n = data?.tokens.length ?? 0;
-  return (
-    <Figure
-      controls={<input className="field" style={{ flex: 1 }} value={text} onChange={e => setText(e.target.value)} />}
-      caption={<><b>{text.length}</b> letters → <b>{n}</b> tokens: about <b>{n ? (text.length / n).toFixed(1) : '–'}</b> letters per token. Rare words and codes break into pieces.</>}>
-      {error ? <ErrorNote error={error} what="small LLM" /> : (
-        <div className="chip-list">{data?.tokens.map((t, i) => <span key={i} className="tok" title={`token id ${t.id}`}>{t.piece.replace(/ /g, '·')}</span>)}</div>
-      )}
-    </Figure>
-  );
-}
-
 // ---------- 03 · Three ways to cut one document ----------
 const POLICY = [
   { h: 'How often', t: 'Most roles can work from home up to 3 days a week. Your team agrees which days everyone is in the office.' },
-  { h: 'Home office allowance', t: 'New employees get a one-time home office allowance of €300 for a chair, desk or screen. Acme also pays €30 per month towards your internet.' },
+  { h: 'Home office allowance', t: 'New employees get a one-time home office allowance of €300 for a chair, desk or screen. Simform also pays €30 per month towards your internet.' },
   { h: 'Working from abroad', t: 'You may work from another country for up to 20 days per year. You need HR approval before you go, because of tax and insurance rules.' },
   { h: 'Security at home', t: 'Follow the IT Security Policy at home: lock your screen, use the VPN, and never let family use your work laptop.' },
 ];
@@ -143,7 +127,7 @@ export function Chunker() {
         <Range label="Max size" value={size} min={15} max={80} onChange={setSize} show={v => `${v} tok`} />
         {how === 'fixed' && <Range label="Overlap" value={overlap} min={0} max={Math.floor(size / 2)} onChange={setOverlap} show={v => `${v} tok`} />}
       </>}
-      caption={<><b>{chunks.length}</b> chunks from Acme's Remote Work Policy.{' '}
+      caption={<><b>{chunks.length}</b> chunks from Simform's Remote Work Policy.{' '}
         {how === 'fixed' && <><b>{broken}</b> start or end mid-sentence{overlap ? '; the highlighted start is the overlap, repeated from the chunk before' : ''}.</>}
         {how === 'sentences' && <>Whole sentences, but <b>{mixed}</b> {mixed === 1 ? 'chunk mixes' : 'chunks mix'} two sections.</>}
         {how === 'headings' && <>Each chunk is one section, with its heading. Short sections make short chunks.</>}</>}>

@@ -34,7 +34,10 @@ export async function embed(texts: string[], model = EMBED_MODEL): Promise<numbe
   const out: number[][] = [];
   for (let i = 0; i < texts.length; i += 32) {
     const values = texts.slice(i, i + 32), t = performance.now();
-    const { embeddings } = await embedMany({ model: embeddingModel(model), values, maxRetries: 1 });
+    const { embeddings } = await embedMany({ model: embeddingModel(model), values, maxRetries: 1 }).catch((e: Error) => {
+      throw /connect|fetch failed|ECONNREFUSED/i.test(`${e.message} ${(e as { cause?: Error }).cause?.message ?? ''}`)
+        ? new Error(`The embedder (${model}) isn't running at ${embedders[model]}. Start it on the app's Setup page.`) : e;
+    });
     record({ kind: 'embed', title: values.length === 1 ? 'Embedded the question' : `Embedded ${values.length} texts`, model, url: `${embedders[model]}/embeddings`, texts: values, dims: embeddings[0]?.length ?? 0, vector: round(embeddings[0] ?? []), ms: since(t) });
     out.push(...embeddings);
   }

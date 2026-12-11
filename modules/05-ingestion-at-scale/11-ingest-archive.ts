@@ -8,7 +8,7 @@ import { enqueueFiles, stageCounts, startWorkers, workersRunning } from '../../l
 import { sql } from '../../lib/db.ts';
 
 const root = join(import.meta.dirname, '..', '..', 'data', 'large');
-const files = await listFiles(join(root, 'acme'));
+const files = await listFiles(join(root, 'simform'));
 if (!files.length) { console.log('No archive yet. Run step 04 first.'); process.exit(1); }
 
 const { queued, skipped } = await enqueueFiles(files, root);
@@ -19,7 +19,7 @@ console.log(own ? 'No workers running elsewhere: started parse × 4 and embed ×
 
 const started = performance.now();
 for (;;) {
-  const c = await stageCounts('acme/archive/');
+  const c = await stageCounts('simform/archive/');
   const finished = c.done + c.empty + c.failed, s = (performance.now() - started) / 1000;
   const rate = (finished - skipped) / s;
   const eta = rate > 0 ? Math.round((files.length - finished) / rate) : 0;

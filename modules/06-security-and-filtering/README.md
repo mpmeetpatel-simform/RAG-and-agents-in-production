@@ -2,7 +2,7 @@
 
 > Every search is filtered by who is asking, and the database refuses when the code forgets.
 
-Globex asks: “What are the salary bands for a senior engineer?” The top result is Acme's HR-only salary spreadsheet.
+Globex asks: “What are the salary bands for a senior engineer?” The top result is Simform's HR-only salary spreadsheet.
 
 ## Search doesn't know who's asking
 
@@ -26,7 +26,7 @@ who-sees
 
 The **server** decides who is asking, from the login. Never trust what the browser sends.
 
-**Real:** without the filter, 4 of the 5 results belong to Acme. With it, a Globex employee gets Globex's policies; Globex HR gets Globex's salary sheet first.
+**Real:** without the filter, 4 of the 5 results belong to Simform. With it, a Globex employee gets Globex's policies; Globex HR gets Globex's salary sheet first.
 
 **Build it:** steps 01–02
 
@@ -62,7 +62,7 @@ db 06-chunks-documents
 
 | Setup | Kept apart by | Good for |
 |---|---|---|
-| One table + lock | rows | many small customers (Acme) |
+| One table + lock | rows | many small customers (Simform) |
 | Tables per customer | tables | tens of bigger customers |
 | Database per customer | everything | a few with strict contracts |
 

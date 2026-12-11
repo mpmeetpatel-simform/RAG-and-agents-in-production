@@ -14,6 +14,42 @@ export function Figure({ children, controls, caption, behind }: { children: Reac
   );
 }
 
+/** Says what kind of numbers a visual shows (STORY.md, rule 2): worked out live, a published fact, a hand-picked toy, or a stand-in for a model. */
+const KINDS = {
+  computed: ['Computed', 'Worked out live in your browser, by the same code the step files run.'],
+  illustration: ['Illustration', 'Toy numbers picked by hand to show the idea. The maths applied to them is real.'],
+  fact: ['Fact', 'A published number, with its source.'],
+  simulated: ['Simulated', 'A stand-in for a real model, with fixed rules you can read. It behaves the way the lesson says a real model does.'],
+} as const;
+export const Kind = ({ k }: { k: keyof typeof KINDS }) => <span className="kind" title={KINDS[k][1]}>{KINDS[k][0]}</span>;
+
+/**
+ * A visual that explains itself: a narration line on top that walks through it one step at a time (‹ ›, or click a dot),
+ * the drawing under it, and free-play controls under that. `say[at]` is what the drawing shows at step `at`.
+ * `kinds` goes at the bottom: which numbers are computed, facts or illustrations.
+ */
+export function Walk({ say, at, onAt, children, controls, kinds }: {
+  say: ReactNode[]; at: number; onAt: (i: number) => void; children: ReactNode; controls?: ReactNode; kinds?: ReactNode;
+}) {
+  const last = at >= say.length - 1;
+  return (
+    <div className="figure walk">
+      <div className="narr">
+        <span className="dots">{say.map((_, i) => <button key={i} className={i === at ? 'on' : i < at ? 'past' : ''} onClick={() => onAt(i)} title={`Step ${i + 1}`} />)}</span>
+        <div className="say" key={at}>{say[at]}</div>
+        <span className="nav">
+          <button className="btn ghost sm" onClick={() => onAt(at - 1)} disabled={at === 0} title="Back"><ChevronLeft /></button>
+          <span className="mono muted">{at + 1}/{say.length}</span>
+          <button className={`btn ${last ? 'ghost' : 'default'} sm`} onClick={() => onAt(last ? 0 : at + 1)} title={last ? 'From the start' : 'Next'}>{last ? <RotateCcw /> : <>Next<ChevronRight /></>}</button>
+        </span>
+      </div>
+      <div className="stage">{children}</div>
+      {controls && <div className="ctrl">{controls}</div>}
+      {kinds && <div className="cap">{kinds}</div>}
+    </div>
+  );
+}
+
 export function Range({ label, value, min, max, step = 1, onChange, show }: {
   label: string; value: number; min: number; max: number; step?: number; onChange: (v: number) => void; show?: (v: number) => ReactNode;
 }) {

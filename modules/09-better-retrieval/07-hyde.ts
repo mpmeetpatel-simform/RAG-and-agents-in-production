@@ -10,7 +10,7 @@ const fake = await hyde(question);
 console.log(`“${question}”\n\nThe LLM's made-up answer (details may be wrong, it doesn't matter):\n  ${fake}\n`);
 
 const top = async (text: string) => sql`select c.heading, c.content, 1 - (c.embedding <=> ${toVector(await embedQuery(text))}::vector) as score
-  from chunks c where c.tenant = 'acme' order by c.embedding <=> ${toVector(await embedQuery(text))}::vector limit 3`;
+  from chunks c where c.tenant = 'simform' order by c.embedding <=> ${toVector(await embedQuery(text))}::vector limit 3`;
 for (const [label, text] of [['the question', question], ['the made-up answer', fake]] as const) {
   console.log(`Searching with ${label}:`);
   for (const h of await top(text)) console.log(`  ${h.score.toFixed(3)}  ${h.heading}\n         ${h.content.slice(0, 90)}…`);

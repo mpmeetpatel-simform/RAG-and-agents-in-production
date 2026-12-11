@@ -55,7 +55,7 @@ hnsw
 hnsw ivf
 ```
 
-**Real**, on Acme's chunks:
+**Real**, on Simform's chunks:
 
 | Groups checked | Recall vs exact | p50 |
 |---|---|---|
@@ -63,7 +63,7 @@ hnsw ivf
 | 5 | 0.96 | 2.1 ms |
 | 10 | 0.995 | 3.2 ms |
 
-Quick to build, but must be rebuilt as data changes. Acme's files change daily, so we keep **HNSW**.
+Quick to build, but must be rebuilt as data changes. Simform's files change daily, so we keep **HNSW**.
 
 **Build it:** step 06
 
@@ -71,7 +71,7 @@ Quick to build, but must be rebuilt as data changes. Acme's files change daily, 
 
 **Problem:** the index finds the nearest chunks **first**, then the company filter runs.
 
-Initech has **5 of 2,898** chunks. All nearest candidates were Acme's, the filter removed them all: **0 results**.
+Initech has **5 of 2,898** chunks. All nearest candidates were Simform's, the filter removed them all: **0 results**.
 
 ```viz
 filter-first
@@ -110,7 +110,7 @@ vector-size
 | First 1,024 numbers | 4.1 KB | 0.93 |
 | Small model | 4.1 KB | 0.89, 5× faster |
 
-Acme's 3,000 chunks are 30 MB: we keep full size. To change models later, fill a second column, compare on the answer key, then swap.
+Simform's 3,000 chunks are 30 MB: we keep full size. To change models later, fill a second column, compare on the answer key, then swap.
 
 **Build it:** steps 09–10
 

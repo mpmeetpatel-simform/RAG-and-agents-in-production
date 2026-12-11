@@ -10,7 +10,7 @@ const question = process.argv.slice(2).join(' ') || 'The department with the mos
 console.log(`“${question}”\n`);
 const started = performance.now();
 let n = 0;
-const { text, sources, steps } = await runAgent(question, { tenant: 'acme' }, {
+const { text, sources, steps } = await runAgent(question, { tenant: 'simform' }, {
   onEvent: e => console.log(`step ${++n}  ${e.kind === 'sql' ? 'SQL   ' : 'search'}  ${e.input.replace(/\s+/g, ' ')}\n        → ${e.summary} (${Math.round(e.ms)} ms)`),
 });
 console.log(`\nAnswer:\n${text}\n`);

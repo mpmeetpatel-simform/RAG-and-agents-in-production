@@ -10,7 +10,7 @@ const history: Turn[] = [
   { role: 'assistant', content: 'Full-time staff get 25 days of annual leave a year, plus public holidays [1].' },
 ];
 const typed = 'and for part-timers?';
-const show = async (q: string) => (await search(q, 'rerank', { k: 3, tenant: 'acme' }))
+const show = async (q: string) => (await search(q, 'rerank', { k: 3, tenant: 'simform' }))
   .map((h, i) => `  ${i + 1}. ${h.content.includes('Part-time staff get leave') ? '✓' : ' '} ${h.heading}`).join('\n');
 
 console.log(`Earlier: “${history[0]!.content}”\nNow:     “${typed}”\n\nSearch with what was typed:\n${await show(typed)}`);

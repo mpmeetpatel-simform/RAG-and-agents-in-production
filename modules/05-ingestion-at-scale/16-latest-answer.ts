@@ -8,7 +8,7 @@ if (!(await hasColumn('documents', 'status'))) { console.log('Run step 02 first.
 const question = 'How many weeks of parental leave does the primary caregiver get?';
 console.log(`“${question}”`);
 for (const latestOnly of [false, true]) {
-  const hits = await search(question, 'dense', { k: 5, tenant: 'acme', latestOnly });
+  const hits = await search(question, 'dense', { k: 5, tenant: 'simform', latestOnly });
   console.log(`\n${latestOnly ? 'Only current versions (the default now):' : 'All versions:'}`);
   for (const h of hits.slice(0, 3)) console.log(`  ${(h.status ?? '').padEnd(10)}  ${h.path} › ${h.heading.split(' › ').at(-1)}: ${h.content.slice(0, 70)}…`);
   try { console.log(`  Answer: ${(await answer(question, hits)).replace(/\n+/g, ' ')}`); }

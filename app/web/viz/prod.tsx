@@ -51,7 +51,7 @@ export function AgentSteps() {
             </div> : null}
           </div>
         ))}
-        {busy && !steps.length && <span className="muted" style={{ fontSize: 12 }}>Running for real: each step is a ChatGPT call, and each tool runs on Acme's data. About 10 seconds.</span>}
+        {busy && !steps.length && <span className="muted" style={{ fontSize: 12 }}>Running for real: each step is a ChatGPT call, and each tool runs on Simform's data. About 10 seconds.</span>}
       </div>
     </Figure>
   );
