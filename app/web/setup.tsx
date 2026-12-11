@@ -3,13 +3,13 @@ import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, LoaderCircle, Log
 import { useEffect, useState } from 'react';
 import { VectorStrip } from './viz/kit.tsx';
 
-type Service = { id: string; name: string; what: string; group: string; ok: boolean; button: boolean; builtIn?: boolean };
+type Service = { id: string; name: string; what: string; group: string; ok: boolean; button: boolean; builtIn?: boolean; note?: string };
 type Account = { name: string; signedIn: boolean; email?: string };
 type Cell = string | null | { vector: number[] } | { list: string[] };
 type Table = { title: string; columns: string[]; rows: Cell[][]; page?: { offset: number; size: number; total: number } };
 type Live = { facts: [string, string][]; tables: Table[]; pick?: { label: string; options: string[]; value: string }; link?: { label: string; url: string }; tryText?: string };
 
-const SECTIONS = ['Databases', 'Embedding models', 'Language models', 'Parsing', 'API'];
+const SECTIONS = ['Databases', 'Job queue', 'Embedding models', 'Language models', 'Parsing', 'API'];
 
 export function Setup() {
   const [services, setServices] = useState<Service[] | null>(null);
@@ -79,7 +79,7 @@ export function Setup() {
                   <button className="svc-name" disabled={!canOpen} onClick={() => setOpen(isOpen ? null : s.id)} title={canOpen ? 'Look inside' : 'Start it to look inside'}>
                     {canOpen ? (isOpen ? <ChevronDown /> : <ChevronRight />) : <span style={{ width: 14 }} />}<b>{s.name}</b><span className="muted">{s.what}</span>
                   </button>
-                  {s.builtIn ? <span className="mono muted" style={{ fontSize: 12 }}>built in</span>
+                  {s.builtIn ? <span className="mono muted" style={{ fontSize: 12 }}>{s.note}</span>
                     : s.id === 'chat' ? <span className="mono muted" style={{ fontSize: 12 }}>{s.ok ? 'signed in' : 'sign in inside'}</span>
                     : b ? <button className="btn ghost sm" disabled><LoaderCircle className="spin" />{b.action === 'start' ? 'Starting' : 'Stopping'}</button>
                     : s.ok ? <button className="btn ghost sm muted" onClick={() => control(s, 'stop')}><Square />Stop</button>

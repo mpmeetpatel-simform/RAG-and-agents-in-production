@@ -11,6 +11,8 @@ import { DOCS, listFiles } from '../lib/ingest.ts';
 import { parseFile } from '../lib/parse.ts';
 import { SIMFORM_DOCS } from '../lib/rag.ts';
 import { dbSnapshot, sampleRows, type Cell } from './inspect.ts';
+import { makeQueue } from '../lib/queue.ts';
+import type { Queue } from 'bullmq';
 
 export type LiveTable = { title: string; columns: string[]; rows: Cell[][]; page?: { offset: number; size: number; total: number } }; // page: this table can be paged with ?offset=
 export type Live = {
@@ -123,6 +125,31 @@ async function chat(): Promise<Live> {
   return { facts: [['accounts', accounts.map(a => `${a.name}${a.signedIn ? '' : ' (signed out)'}`).join(', ') || 'none'], ...(chosen ? [['answers with', chosen] as [string, string]] : [])], tables: tables.filter(t => t.rows.length) };
 }
 
+/** BullMQ: the job queues (stored in Redis). Chapter 5 uses “parse” and “embed”; any other queue in Redis shows up too. */
+const queues = new Map<string, Queue>();
+async function bullmq(): Promise<Live> {
+  const r = connectRedis({ lazyConnect: true, connectTimeout: 1500, retryStrategy: () => null, maxRetriesPerRequest: 0 });
+  let names: string[];
+  try { await r.connect(); names = (await r.keys('bull:*:meta')).map(k => k.slice(5, -5)); } finally { r.disconnect(); }
+  names = [...new Set(['parse', 'embed', ...names])].sort();
+  const rows: Cell[][] = [], jobs: Cell[][] = [];
+  for (const name of names) {
+    if (!queues.has(name)) queues.set(name, makeQueue(name));
+    const q = queues.get(name)!;
+    const [c, workers] = await Promise.all([q.getJobCounts('waiting', 'prioritized', 'active', 'delayed', 'completed', 'failed'), q.getWorkersCount()]);
+    rows.push([name, num(c.waiting! + c.prioritized!), num(c.active!), num(c.delayed!), num(c.completed!), num(c.failed!), String(workers)]);
+    for (const j of await q.getJobs(['active', 'waiting', 'delayed', 'failed', 'completed'], 0, 4))
+      jobs.push([name, String(j.id ?? '').slice(0, 10), await j.getState(), String(j.attemptsMade), j.timestamp ? new Date(j.timestamp).toLocaleTimeString('en-GB') : '–', j.failedReason ?? null, JSON.stringify(j.data)]);
+  }
+  return {
+    facts: [['stored in', 'Redis, localhost:6379 (keys bull:<queue>:…)'], ['code', 'lib/queue.ts, lib/pipeline.ts'], ['queues', names.join(', ')]],
+    tables: [
+      { title: 'queues', columns: ['queue', 'waiting', 'running', 'retrying', 'done', 'failed', 'workers'], rows },
+      { title: 'recent jobs', columns: ['queue', 'id', 'state', 'attempts', 'added', 'error', 'data'], rows: jobs },
+    ],
+  };
+}
+
 /** The file readers, built into the app: which library reads which type, and what one of Simform's files becomes. */
 async function readers({ pick }: Opts): Promise<Live> {
   const version = async (lib: string) => JSON.parse(await readFile(join(import.meta.dirname, '../node_modules', lib, 'package.json'), 'utf8')).version as string;
@@ -156,9 +183,10 @@ const ENDPOINTS: [string, string, string][] = [
 const api = async (): Promise<Live> => ({ facts: [['address', `http://localhost:${process.env.PORT ?? 4000}`], ['code', 'app/server.ts']], tables: [{ title: `${ENDPOINTS.length} endpoints`, columns: ['method', 'path', 'what it does'], rows: ENDPOINTS }] });
 
 export const BUILT_IN = {
-  readers: { name: 'File readers', what: 'unpdf · mammoth · htmlparser2 · xlsx', group: 'Parsing' },
-  api: { name: 'RAG Lab API', what: 'this app’s own endpoints', group: 'API' },
-} as const;
+  readers: { name: 'File readers', what: 'unpdf · mammoth · htmlparser2 · xlsx', group: 'Parsing', needs: undefined },
+  api: { name: 'RAG Lab API', what: 'this app’s own endpoints', group: 'API', needs: undefined },
+  bullmq: { name: 'BullMQ', what: 'job queues · waiting, running, done, failed', group: 'Job queue', needs: 'redis' },
+} as const satisfies Record<string, { name: string; what: string; group: string; needs?: ServiceId }>;
 export type LiveId = ServiceId | keyof typeof BUILT_IN;
 
 export async function live(id: LiveId, opts: Opts = {}): Promise<Live> {
@@ -171,5 +199,6 @@ export async function live(id: LiveId, opts: Opts = {}): Promise<Live> {
     case 'chat': return chat();
     case 'readers': return readers(opts);
     case 'api': return api();
+    case 'bullmq': return bullmq();
   }
 }

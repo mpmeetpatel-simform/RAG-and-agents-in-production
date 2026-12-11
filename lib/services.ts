@@ -137,7 +137,7 @@ export const SERVICES = {
     up: () => startContainer('postgres', env.DATABASE_URL ?? 'postgres://rag:rag@localhost:5433/rag'), down: () => stopContainer('postgres'),
   },
   redis: {
-    name: 'Redis', what: 'job queue and cache', group: 'Databases',
+    name: 'Redis', what: 'key-value store · BullMQ keeps its queues here', group: 'Databases',
     check: async () => {
       const redis = connectRedis({ lazyConnect: true, connectTimeout: 1500, retryStrategy: () => null, maxRetriesPerRequest: 0 });
       try { await redis.connect(); return (await redis.ping()) === 'PONG'; } catch { return false; } finally { redis.disconnect(); }

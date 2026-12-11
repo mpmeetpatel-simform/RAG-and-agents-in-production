@@ -228,7 +228,7 @@ const api = router({
     const status = await checkServices();
     return json([
       ...Object.entries(SERVICES).map(([id, s]) => ({ id, name: s.name, what: s.what, group: s.group, ok: status[id as ServiceId], button: 'up' in s })),
-      ...Object.entries(BUILT_IN).map(([id, s]) => ({ id, ...s, ok: true, button: false, builtIn: true })),
+      ...Object.entries(BUILT_IN).map(([id, { needs, ...s }]) => ({ id, ...s, ok: needs ? status[needs] : true, button: false, builtIn: true, note: needs ? `runs on ${SERVICES[needs].name}` : 'built in' })),
     ]);
   },
   // Setup's “look inside”: what a service holds right now. ?pick= chooses a table, collection or file, ?offset= pages, ?text= tries the embedder.
