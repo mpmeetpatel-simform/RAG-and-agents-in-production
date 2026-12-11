@@ -46,7 +46,7 @@ export async function embed(texts: string[], model = EMBED_MODEL): Promise<numbe
 
 /**
  * Qwen3's model card says questions should start with an instruction. Documents never get it.
- * Chapter 10 measures it on our documents; turn it on with QUERY_PREFIX=on in .env if it helps yours.
+ * Chapter 11 measures it on our documents; turn it on with QUERY_PREFIX=on in .env if it helps yours.
  */
 export const QUERY_TASK = 'Given a question from an employee, retrieve passages from company documents that answer it';
 export const asQuery = (question: string) => `Instruct: ${QUERY_TASK}\nQuery: ${question}`;

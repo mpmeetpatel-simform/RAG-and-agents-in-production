@@ -1,4 +1,4 @@
-// A stand-in embedding model for the chapter 4 visuals, small enough to read. The real one (Qwen3-Embedding-4B)
+// A stand-in embedding model for the chapter 5 visuals, small enough to read. The real one (Qwen3-Embedding-4B)
 // learned meaning from billions of sentences and gives 2,560 numbers. This one has fixed rules:
 //  - 20 "meaning" numbers: each counts words about one idea (vacation, leave and holiday all count for "time off").
 //  - 12 "exact word" numbers: each word also adds a little to one slot picked by its spelling.

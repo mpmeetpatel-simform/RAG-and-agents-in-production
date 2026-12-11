@@ -1,4 +1,4 @@
-// Staged ingestion (chapter 5): an assembly line with one queue per kind of work.
+// Staged ingestion (chapter 6): an assembly line with one queue per kind of work.
 //
 //   file → [parse queue: CPU] → [embed queue: model server] → Postgres
 //

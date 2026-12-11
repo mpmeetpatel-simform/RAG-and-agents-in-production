@@ -1,4 +1,4 @@
-// The playground: basic RAG (chapter 4). Ask Simform's documents; every answer shows how it was found:
+// The playground: basic RAG (chapter 5). Ask Simform's documents; every answer shows how it was found:
 // the question's vector, the Qdrant search, the prompt, the model call.
 import { ArrowUp, Binary, Bot, Brain, Check, ChevronDown, ChevronRight, Database, File, ListTree, LoaderCircle, Search, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';

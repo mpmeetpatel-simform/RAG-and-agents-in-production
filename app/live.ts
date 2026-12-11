@@ -125,7 +125,7 @@ async function chat(): Promise<Live> {
   return { facts: [['accounts', accounts.map(a => `${a.name}${a.signedIn ? '' : ' (signed out)'}`).join(', ') || 'none'], ...(chosen ? [['answers with', chosen] as [string, string]] : [])], tables: tables.filter(t => t.rows.length) };
 }
 
-/** BullMQ: the job queues (stored in Redis). Chapter 5 uses “parse” and “embed”; any other queue in Redis shows up too. */
+/** BullMQ: the job queues (stored in Redis). Chapter 6 uses “parse” and “embed”; any other queue in Redis shows up too. */
 const queues = new Map<string, Queue>();
 async function bullmq(): Promise<Live> {
   const r = connectRedis({ lazyConnect: true, connectTimeout: 1500, retryStrategy: () => null, maxRetriesPerRequest: 0 });
@@ -178,7 +178,6 @@ const ENDPOINTS: [string, string, string][] = [
   ['GET', '/api/usage', 'how much of each account’s limit is used'],
   ['GET', '/api/course', 'the chapters'],
   ['GET', '/api/modules/:folder', 'one chapter: its lesson and code'],
-  ['POST', '/api/viz/*', 'what the lesson visuals ask the models'],
 ];
 const api = async (): Promise<Live> => ({ facts: [['address', `http://localhost:${process.env.PORT ?? 4000}`], ['code', 'app/server.ts']], tables: [{ title: `${ENDPOINTS.length} endpoints`, columns: ['method', 'path', 'what it does'], rows: ENDPOINTS }] });
 

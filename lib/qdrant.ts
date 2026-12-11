@@ -1,4 +1,4 @@
-// Qdrant: the vector database for basic RAG (chapter 4). It keeps every chunk's vector next to its text,
+// Qdrant: the vector database for basic RAG (chapter 5). It keeps every chunk's vector next to its text,
 // and finds the vectors nearest to a question's. Plain HTTP + JSON, so every request is easy to read
 // (https://api.qdrant.tech). Later chapters move to Postgres + pgvector.
 import './env.ts';

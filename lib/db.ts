@@ -3,7 +3,7 @@ import './env.ts';
 import postgres from 'postgres';
 
 export const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://rag:rag@localhost:5433/rag';
-/** Connection settings every pool in the course shares (lib/sheets.ts opens more). */
+/** Connection settings every pool in the course shares. */
 export const PG_OPTIONS = {
   unref_sockets: true,            // a step script exits when its work is done, without sql.end()
   onnotice: false,                // "relation already exists, skipping" and friends: not worth printing
@@ -24,7 +24,7 @@ export const sql = pool as unknown as Sql;
 export const toVector = (v: number[]) => `[${v.join(',')}]`;
 
 /**
- * The tables grow as the course goes on (chapter 5 adds versions, 6 adds tenant, 9 adds context).
+ * The tables grow as the course goes on (chapter 6 adds versions, 7 adds tenant, 10 adds context).
  * Shared code asks which columns exist, so it works at every stage.
  */
 // A “yes” is remembered for 2 seconds, so a search doesn't ask Postgres about its own schema every time.

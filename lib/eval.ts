@@ -1,8 +1,8 @@
-// The answer key (chapter 10): the same questions, run through every setup the course built.
+// The answer key (chapter 11): the same questions, run through every setup the course built.
 //
-//   node lib/eval.ts                 dense search (chapter 4)
-//   node lib/eval.ts hybrid          chapter 9
-//   node lib/eval.ts rerank          chapter 9
+//   node lib/eval.ts                 dense search (chapter 5)
+//   node lib/eval.ts hybrid          chapter 10
+//   node lib/eval.ts rerank          chapter 10
 //   node lib/eval.ts rerank --judge  also generate answers and grade them with the LLM
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -72,7 +72,7 @@ export async function evaluate(
   return { results, metrics: metrics(results) };
 }
 
-/** Print a run. `recallOnly`: just recall@5 (chapter 4, before hit@1, MRR and p95 are taught). */
+/** Print a run. `recallOnly`: just recall@5 (chapter 5, before hit@1, MRR and p95 are taught). */
 export function printReport(name: string, { results, metrics: m }: { results: Result[]; metrics: Metrics }, { recallOnly = false } = {}) {
   console.log(`\n${name}: ${m.questions} questions`);
   console.log(`  recall@5  ${m.recall5.toFixed(2)}   (share of questions whose right chunk is in the top 5: what the LLM reads)`);

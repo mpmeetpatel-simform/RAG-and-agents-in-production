@@ -1,4 +1,4 @@
-// Basic RAG (chapter 4), start to finish, with Qdrant as the store.
+// Basic RAG (chapter 5), start to finish, with Qdrant as the store.
 //   Once per file:   ① read → ② cut into chunks → ③ embed → store in Qdrant
 //   Every question:  embed it → ④ find the nearest chunks → ⑤ prompt with numbered sources → answer
 import { join, relative } from 'node:path';

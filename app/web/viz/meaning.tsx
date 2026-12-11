@@ -1,8 +1,8 @@
-// Chapter 3: meaning as numbers. A whole text becomes one vector; "close" is measured; search compares with everything.
+// Chapter 4: search by meaning. A whole text becomes one vector; "close" is measured; search compares with everything.
 // Each visual is a short walk (Next ›), one idea per step. They run offline: the vectors are small made-up ones
 // (labelled Illustration); the maths on them is real. Step files 01–04 show the real 2,560-number vectors.
 import { useEffect, useRef, useState } from 'react';
-import { SENTENCES } from '../../../modules/03-vectors-and-similarity/sentences.ts';
+import { SENTENCES } from '../../../modules/04-vectors-and-similarity/sentences.ts';
 import { cosine, dot, length as norm, seeded } from '../../../lib/tiny.ts';
 import { Bar, Kind, Seg, Walk } from './kit.tsx';
 

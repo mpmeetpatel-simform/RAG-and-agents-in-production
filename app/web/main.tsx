@@ -438,7 +438,7 @@ function Results({ current, level, showP95, showOrder, pager }: { current: numbe
   const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => { fetch('/api/scoreboard').then(r => r.json()).then(setRows); }, []);
   if (!rows) return null;
-  const num = (r: Row) => (/^\d+$/.test(r.module) ? Number(r.module) - 1 : null); // the file says chapter 4; the app counts from 0
+  const num = (r: Row) => (/^\d+$/.test(r.module) ? Number(r.module) - 1 : null); // the file says chapter 5; the app counts from 0
   const shown = rows.filter(r => num(r) === null || num(r)! <= level);
   const mine = shown.filter(r => num(r) === current), before = shown.filter(r => num(r) !== null && num(r)! < current).at(-1);
   const anyCorrect = shown.some(r => r.correct !== null);
@@ -492,8 +492,8 @@ function SidePanel({ panel, mod, doneCount, onClose, onSetup }: { panel: Panel; 
   }
   // What each chapter's code needs running (0 = chapter 01).
   const NEEDS: Record<number, [string, string][]> = {
-    0: [['nextWord', 'Small LLM'], ['chat', 'ChatGPT']], 1: [['chat', 'ChatGPT']], 2: [['embedder', 'Embedder']],
-    3: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
+    1: [['nextWord', 'Small LLM'], ['chat', 'ChatGPT']], 2: [['chat', 'ChatGPT']], 3: [['embedder', 'Embedder']],
+    4: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
   };
   const needs = NEEDS[mod.n] ?? [];
   return (

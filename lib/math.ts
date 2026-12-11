@@ -1,4 +1,4 @@
-// The three ways to compare two vectors. You write these by hand in chapter 3
+// The three ways to compare two vectors. You write these by hand in chapter 4
 // (cosine, dot product, Euclidean); later chapters import them from here.
 
 export const dot = (a: number[], b: number[]) => a.reduce((sum, x, i) => sum + x * b[i]!, 0);

@@ -1,4 +1,4 @@
-// Chapter 4: basic RAG as pictures. Files → chunks → dots on a meaning map → the question's nearest dots → prompt → answer.
+// Chapter 5: basic RAG as pictures. Files → chunks → dots on a meaning map → the question's nearest dots → prompt → answer.
 // Offline: Simform's real files (data/corpus.ts), the real chunker (lib/chunk.ts) and the real prompt rules (lib/prompt.ts).
 // Dots come from a stand-in embedding model with readable rules (toyembed.ts); the map draws its 32 numbers in 2-D.
 // Nearest = highest cosine on all 32 numbers, computed. The model's answers are illustrations.
@@ -96,8 +96,8 @@ export function RagFlow() {
   const say = [
     <>Simform has <b>60 files</b>.</>,
     <><b>Read</b> each one: keep the text, drop the junk.</>,
-    <><b>Cut</b> them into <b>{ROWS.length} chunks</b>, one per section.</>,
-    <><b>Embed</b> each chunk: it becomes a <b>dot</b>. Same meaning, same place.</>,
+    <><b>Cut</b> them into <b>{ROWS.length} chunks</b> (small pieces), one per section.</>,
+    <><b>Embed</b> each chunk (turn it into a vector): it becomes a <b>dot</b>. Same meaning, same place.</>,
     <>Later, <b>Leo asks</b>.</>,
     <><b>Embed</b> the question too. It lands by <b>Leave</b>.</>,
     <>Take the <b>5 nearest</b> dots.</>,
@@ -110,7 +110,7 @@ export function RagFlow() {
   const label = (x: number, y: number, t: string, on: boolean) => <text x={x} y={y} fontSize={11} fill="var(--muted-foreground)" style={show(on)}>{t}</text>;
   return (
     <Walk say={say} at={at} onAt={setAt}
-      kinds={at <= 2 ? <><Kind k="computed" />Simform's real files, cut by the course's own chunker.</> : at === 8 ? <><Kind k="illustration" />the answer. Step 11 asks the real model.</> : SIM}>
+      kinds={at <= 2 ? <><Kind k="computed" />Simform's real files, cut by the course's own chunker.</> : at === 8 ? <><Kind k="illustration" />the answer. Step 05 asks the real model.</> : SIM}>
       <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
         {STEPS.map((s, i) => <span key={i} className={`tok ${i === at ? 'on' : ''}`} style={{ fontSize: 11, padding: '1px 7px', opacity: i > at ? 0.35 : 1 }}>{s}</span>)}
         <span className="muted" style={{ fontSize: 11, alignSelf: 'center', marginLeft: 6 }}>{at <= 3 ? 'once, ahead of time' : 'every question, while Leo waits'}</span>
@@ -221,7 +221,7 @@ export function ReadFiles() {
     <><b>PDF:</b> drop the header and page footer.</>,
     <><b>Web page:</b> keep only the article.</>,
     <><b>Spreadsheet:</b> each row, with its column names.</>,
-    <><b>Scanned PDF:</b> just a picture. No text until <b>OCR</b>.</>,
+    <><b>Scanned PDF:</b> just a picture. No text until <b>OCR</b> (software that reads letters in a picture).</>,
   ];
   const blocks = m.kind === 'Scanned PDF' && !ocr ? [] : p.blocks.slice(0, 4);
   return (
@@ -329,7 +329,7 @@ export function FindNearest() {
           {hits.slice(0, 5).map(({ r, s }, i) => <div key={r.id} className="rise" style={{ display: 'grid', gridTemplateColumns: '16px minmax(0, 1fr) 60px 32px', gap: 8, alignItems: 'center', fontSize: 12.5, animationDelay: `${i * 50}ms` }}>
             <span className="mono">{i + 1}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: i ? 400 : 600 }} title={r.text}>{where(r.heading)}</span>
             <div className="bar"><i style={{ width: `${s * 100}%` }} /></div><span className="mono">{s.toFixed(2)}</span></div>)}
-          {q === 'code' && <span style={{ fontSize: 12.5 }}>✗ The fix is <b>#{rightAt + 1}</b>. Error codes all look alike to meaning. Chapter 9 fixes this.</span>}
+          {q === 'code' && <span style={{ fontSize: 12.5 }}>✗ The fix is <b>#{rightAt + 1}</b>. Error codes all look alike to meaning. Chapter 10 fixes this.</span>}
         </div>
       </div>
     </Walk>
@@ -375,7 +375,7 @@ export function PromptBlocks() {
   return (
     <Walk say={say} at={at} onAt={setAt}
       controls={at === 3 && <Seg value={q} onChange={setQ} options={[['leave', 'vacation days'], ['dog', 'dog']]} />}
-      kinds={<><Kind k="computed" />the 5 sources and the prompt size. <Kind k="illustration" />the answers. Steps 11–13 ask the real model.</>}>
+      kinds={<><Kind k="computed" />the 5 sources and the prompt size. <Kind k="illustration" />the answers. Steps 05–06 ask the real model.</>}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) 40px minmax(0, 1fr)', gap: 10, alignItems: 'center' }}>
         <div style={{ display: 'grid', gap: 5, padding: 10, borderRadius: 10, border: '1px solid var(--foreground)' }}>
           <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}><b>PROMPT</b><span className="mono muted">~{size} tokens</span></span>

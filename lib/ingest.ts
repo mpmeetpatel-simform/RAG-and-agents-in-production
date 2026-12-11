@@ -1,4 +1,4 @@
-// File → parse → chunk → embed → save. Built in chapter 4; workers (chapter 5) call the same steps.
+// File → parse → chunk → embed → save. Built in chapter 5; workers (chapter 6) call the same steps.
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
@@ -24,7 +24,7 @@ const groupsFor = async (rel: string) => {
   return permissions![rel] ?? [];
 };
 
-/** Chapter 9: once chunks have a context column, every chunk carries its title and section into the embedding. */
+/** Chapter 10: once chunks have a context column, every chunk carries its title and section into the embedding. */
 export async function addContext(doc: Parsed, chunks: Chunk[]) {
   if (!(await hasColumn('chunks', 'context'))) return chunks;
   return chunks.map(c => ({ ...c, context: c.context ?? header(doc.title, c.heading) }));
@@ -34,7 +34,7 @@ export type IngestResult = { path: string; status: 'added' | 'updated' | 'skippe
 
 /**
  * Save one parsed + chunked + embedded document, in one transaction (safe to run twice).
- * Normally it replaces the old copy. With `newVersion` (chapter 5) the old copy is kept and marked superseded.
+ * Normally it replaces the old copy. With `newVersion` (chapter 6) the old copy is kept and marked superseded.
  */
 export async function saveDocument(rel: string, hash: string, doc: Parsed, chunks: Chunk[], vectors: number[][], opts: { newVersion?: boolean } = {}) {
   const tenant = rel.split('/')[0]!;
@@ -42,7 +42,7 @@ export async function saveDocument(rel: string, hash: string, doc: Parsed, chunk
   const withVersions = await hasColumn('documents', 'version');
   const withContext = await hasColumn('chunks', 'context');
   const groups = await groupsFor(rel);
-  // Chapter 8: drop boilerplate (text that appears in many documents, like a page footer). It can't tell documents apart.
+  // Chapter 9: drop boilerplate (text that appears in many documents, like a page footer). It can't tell documents apart.
   if (await hasColumn('boilerplate', 'content')) {
     const skip = new Set((await sql`select content from boilerplate where content = any(${chunks.map(c => c.text)})`).map((r: { content: string }) => r.content));
     if (skip.size) { const keep = chunks.map((c, i) => [c, vectors[i]!] as const).filter(([c]) => !skip.has(c.text)); chunks = keep.map(k => k[0]); vectors = keep.map(k => k[1]); }
@@ -70,7 +70,7 @@ export async function saveDocument(rel: string, hash: string, doc: Parsed, chunk
   });
 }
 
-/** Chapter 5: vectors we already have for this document, by the text they were made from. Unchanged chunks don't need embedding again. */
+/** Chapter 6: vectors we already have for this document, by the text they were made from. Unchanged chunks don't need embedding again. */
 async function knownVectors(rel: string): Promise<Map<string, number[]>> {
   const current = (await hasColumn('documents', 'version')) ? sql`and d.status = 'current'` : sql``;
   const context = (await hasColumn('chunks', 'context')) ? sql`c.context` : sql`null::text`;

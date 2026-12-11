@@ -1,4 +1,4 @@
-// BullMQ queues on Redis (chapter 5). Every queue and worker in the course connects the same way.
+// BullMQ queues on Redis (chapter 6). Every queue and worker in the course connects the same way.
 // BullMQ talks to Redis through ioredis.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createIORedisClient, Queue, QueueEvents, RedisConnection, Worker, type Processor, type WorkerOptions } from 'bullmq';

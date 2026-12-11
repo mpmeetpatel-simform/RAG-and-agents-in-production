@@ -8,18 +8,13 @@ import { highlight, type Lang } from './web/highlight.ts';
 
 export const ROOT = join(import.meta.dirname, '..');
 const MODULES = join(ROOT, 'modules');
-// Chapters after this one are hidden for now. Their folders stay in modules/; raise the number to bring them back.
-const LAST_CHAPTER = 4;
 
 export const PHASES = [
-  { n: 0, name: 'Foundations', desc: 'What an LLM is, why it needs RAG, and the maths of meaning' },
+  { n: 0, name: 'Foundations', desc: 'Vectors, what an LLM is, why it needs RAG, and search by meaning' },
   { n: 1, name: 'Build RAG', desc: 'Files, chunks, vectors, search and answers with sources' },
-  { n: 2, name: 'Real-world data', desc: 'Millions of files, who may see what, and the database underneath' },
-  { n: 3, name: 'Better search', desc: 'Fast search at scale, then search that finds the right thing' },
-  { n: 4, name: 'Production', desc: 'One complete system, then agents for the hard questions' },
 ];
 // Which phase each chapter belongs to (index 0 = chapter 1).
-const PHASE_OF = [0, 0, 0, 1, 2, 2, 2, 3, 3, 4, 4];
+const PHASE_OF = [0, 0, 0, 0, 1];
 
 // input: what the script reads from the command line, with its default (shown as a labelled box).
 // manual: why this step waits for a press of Run (slow, or it changes data). Other steps run as soon as they're opened.
@@ -75,8 +70,8 @@ async function readStep(folder: string, file: string): Promise<Step> {
   const arg = text.match(/const (\w+) = .*?process\.argv(?:\[2\]|\.slice\(2\)\.join\(' '\))\s*(?:\?\?|\|\|)\s*'?([^'\)\n]+)'?/);
   const input = arg ? { label: ({ question: 'Your question', limit: 'How many questions' } as Record<string, string>)[arg[1]!] ?? 'File', value: arg[2]! } : undefined;
   return { file, title: comments[0] ?? file, why: comments[1] ?? '', kind: file.endsWith('.ts') ? 'run' : 'read', input, manual,
-    // Postgres arrives in chapter 4, at the step that creates the tables: before that, the shared code that could reach it is never called.
-    uses: [...await usesOf(join(MODULES, folder, file))].filter(u => u !== 'db' || Number(folder.slice(0, 2)) > 4 || (Number(folder.slice(0, 2)) === 4 && Number(file.slice(0, 2)) >= 8)) };
+    // Postgres arrives in chapter 5, at the step that creates the tables: before that, the shared code that could reach it is never called.
+    uses: [...await usesOf(join(MODULES, folder, file))].filter(u => u !== 'db' || Number(folder.slice(0, 2)) > 5 || (Number(folder.slice(0, 2)) === 5 && Number(file.slice(0, 2)) >= 8)) };
 }
 
 /** Does a file reach Postgres or the queues, directly or through the shared lib/ code it imports? */
@@ -92,7 +87,7 @@ async function usesOf(path: string, seen = new Set<string>()): Promise<Set<'db' 
 }
 
 export async function listFolders(): Promise<string[]> {
-  return (await readdir(MODULES)).filter(f => /^\d\d-/.test(f) && Number(f.slice(0, 2)) <= LAST_CHAPTER).sort();
+  return (await readdir(MODULES)).filter(f => /^\d\d-/.test(f)).sort();
 }
 
 export async function readModule(folder: string): Promise<Module> {
@@ -102,7 +97,7 @@ export async function readModule(folder: string): Promise<Module> {
   const fallback = folder.slice(3).replace(/-/g, ' ');
   const lesson = existsSync(readme) ? parseReadme(await readFile(readme, 'utf8'))
     : { title: fallback[0]!.toUpperCase() + fallback.slice(1), lede: '', intro: '<p>This module is still being written.</p>', parts: [], next: null };
-  return { n, folder, phase: PHASE_OF[n] ?? 4, ...lesson, steps: await Promise.all(files.map(f => readStep(folder, f))) };
+  return { n, folder, phase: PHASE_OF[n] ?? PHASES.length - 1, ...lesson, steps: await Promise.all(files.map(f => readStep(folder, f))) };
 }
 
 export const readCourse = async () => Promise.all((await listFolders()).map(readModule));

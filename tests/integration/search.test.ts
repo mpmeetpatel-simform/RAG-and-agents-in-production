@@ -1,4 +1,4 @@
-// Needs Postgres with Simform ingested (chapter 4) and the embedder running.
+// Needs Postgres with Simform ingested (chapter 5) and the embedder running.
 import { expect, test } from 'vitest';
 import { join } from 'node:path';
 import { sql } from '../../lib/db.ts';

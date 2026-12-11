@@ -1,4 +1,4 @@
-// Leak test (chapter 6): nobody sees another company's chunks, and only HR sees HR-only files.
+// Leak test (chapter 7): nobody sees another company's chunks, and only HR sees HR-only files.
 import { describe, expect, test } from 'vitest';
 import { hasColumn, sql } from '../../lib/db.ts';
 import { search } from '../../lib/search.ts';

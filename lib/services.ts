@@ -35,7 +35,7 @@ const MODELS = {
   },
   nextWord: {
     file: 'Qwen/Qwen3-0.6B-GGUF/Qwen3-0.6B-Q8_0.gguf', url: NEXT_URL,
-    flags: ['-c', '4096'], // a small chat model, only for chapter 1: shows how it picks the next word
+    flags: ['-c', '4096'], // a small chat model, only for chapter 2: shows how it picks the next word
   },
   reranker: {
     file: 'DevQuasar/Qwen.Qwen3-Reranker-0.6B-GGUF/Qwen.Qwen3-Reranker-0.6B.Q8_0.gguf', url: RERANK_URL,

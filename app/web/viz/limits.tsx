@@ -1,4 +1,4 @@
-// Chapter 2: where an LLM behind a chat falls short, and the fix.
+// Chapter 3: where an LLM behind a chat falls short, and the fix.
 // Each visual is a short walk (Next ›): one idea per step, one line of text per step.
 // No model needed: they run lib/limits.ts, lib/prompt.ts and lib/tiny.ts in the browser.
 import { useMemo, useState, type ReactNode } from 'react';
@@ -98,7 +98,7 @@ export function Cutoff() {
     <>Ask about Simform anyway and it still answers, with a <b>guess</b> that sounds sure.</>,
   ];
   return (
-    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="illustration" />the timeline. <Kind k="computed" />the guess: chapter 1's tiny model.</>}>
+    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="illustration" />the timeline. <Kind k="computed" />the guess: chapter 2's tiny model.</>}>
       <svg viewBox="0 0 640 120" style={{ maxWidth: 640 }}>
         <rect x={10} y={20} width={380} height={30} rx={6} fill="var(--foreground)" opacity={0.75} />
         <text x={200} y={40} textAnchor="middle" fontSize={13} fill="var(--background)">public web, books, code: what it learned</text>
@@ -127,7 +127,7 @@ const OPTIONS: { name: string; how: string; v: [boolean, string][] }[] = [
 export function Needs() {
   const [at, setAt] = useState(0);
   const say = [
-    <><b>Fine-tune:</b> good for tone and format, but a poor place to keep facts that change.</>,
+    <><b>Fine-tune</b> (train the model more, on your own text): good for tone and format, but a poor place to keep facts that change.</>,
     <><b>Paste everything:</b> right facts, but it doesn't fit, and every question pays for every file.</>,
     <><b>Look it up:</b> find the right page and send just that. It ticks every box. That's <b>RAG</b>.</>,
   ];

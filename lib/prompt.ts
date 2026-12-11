@@ -1,4 +1,4 @@
-// The prompt that turns found pages into an answer with sources (chapter 2 shows it, chapter 4 uses it).
+// The prompt that turns found pages into an answer with sources (chapter 3 shows it, chapter 5 uses it).
 // No imports, so the browser can build exactly the same prompt as the server.
 export type Source = { title: string; heading: string; page?: number | null; content: string; path?: string };
 

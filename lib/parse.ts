@@ -1,5 +1,5 @@
 // Turn any file into clean text blocks that remember where they came from.
-// Built step by step in chapter 4; later modules just call parseFile().
+// Built step by step in chapter 5; later modules just call parseFile().
 import './env.ts';
 import { readFile } from 'node:fs/promises';
 import { extname, basename } from 'node:path';
@@ -133,7 +133,7 @@ export async function parseFile(path: string, opts: { ocr?: boolean } = {}): Pro
   return { path, title: parsed.title || titleFromPath(path), blocks: parsed.blocks, warning: parsed.warning };
 }
 
-/** What a simple read gets, before any of the cleaning above: for showing what parsing fixes (chapter 4). */
+/** What a simple read gets, before any of the cleaning above: for showing what parsing fixes (chapter 5). */
 export async function naiveRead(path: string): Promise<string> {
   const ext = extname(path).toLowerCase();
   if (ext === '.pdf') return (await extractText(await getDocumentProxy(new Uint8Array(await readFile(path))), { mergePages: true })).text;

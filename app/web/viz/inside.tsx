@@ -1,12 +1,11 @@
-// Chapter 1: how computers answered before LLMs, and what an LLM does inside.
+// Chapter 2: what an LLM does inside.
 // Each visual is a short walk (Next ›): one idea per step, one line of text per step.
-// No model needed: they run lib/before.ts and lib/tiny.ts in the browser.
+// No model needed: they run lib/tiny.ts in the browser.
 import { Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SIMFORM } from '../../../data/corpus.ts';
-import { keywordSearch, SECTIONS } from '../../../lib/before.ts';
-import { cosine, decode, encode, generate, length as norm, nextWords, seeded, TINY_WEB, trainBpe, trainNgram } from '../../../lib/tiny.ts';
-import { Bar, Kind, Walk } from './kit.tsx';
+import { cosine, decode, encode, generate, LEAVE_ALONE, LEAVE_REFS, LEAVE_SENTENCES, leaveInContext, nextWords, seeded, TINY_WEB, trainBpe, trainNgram } from '../../../lib/tiny.ts';
+import { Bar, Kind, Seg, Walk } from './kit.tsx';
 
 /** A token chip: a leading space shows as a faint dot. */
 const Piece = ({ t, on }: { t: string; on?: boolean }) =>
@@ -25,33 +24,7 @@ const Odds = ({ options, on }: { options: { token: string; p: number }[]; on: nu
   </div>
 );
 
-// ================================================================ 1 · Before LLMs: search matched letters, not meaning
 const QUESTION = 'How many days off do I get?';
-const ANSWER = SECTIONS.find(s => s.heading === 'Annual leave')!;
-
-export function BeforeLlm() {
-  const [at, setAt] = useState(0);
-  const top = keywordSearch(QUESTION, 1)[0]!;
-  const say = [
-    <>Leo asks in <b>his</b> words. The handbook answers in <b>other</b> words.</>,
-    <>Search matched <b>letters</b>. “days” also appears in “{top.heading}”, so that's what Leo got.</>,
-    <>A person sees that <b>“days off” = “annual leave”</b>. No computer could, until LLMs.</>,
-  ];
-  return (
-    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="computed" />a real keyword search over Simform's handbook.</>}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 18, alignItems: 'start' }}>
-        <div style={{ display: 'grid', gap: 6 }}><span className="tag">Leo asks</span>
-          <Bubble>How many {at >= 1 ? <mark className="hl">days</mark> : 'days'} {at === 2 ? <mark className="hl">off</mark> : 'off'} do I get?</Bubble></div>
-        <div style={{ display: 'grid', gap: 6 }}>
-          <span className="tag">{at === 1 ? `search returns: ${top.heading}` : `handbook: ${ANSWER.heading}`}</span>
-          {at === 1
-            ? <Bubble><span className="muted">…Part-time contracts list their own <mark className="hl">days</mark> and hours.</span> <b>✗ wrong section</b></Bubble>
-            : <Bubble>Full-time staff get 25 days of {at === 2 ? <mark className="hl">annual leave</mark> : 'annual leave'} a year. {at === 2 && <b>✓</b>}</Bubble>}
-        </div>
-      </div>
-    </Walk>
-  );
-}
 
 // ================================================================ 2 · An LLM writes one token at a time
 const SIMFORM_TEXT = SIMFORM.filter(d => d.md).map(d => d.md!.replace(/^#+ /gm, '')).join('\n');
@@ -107,10 +80,10 @@ export function Inside() {
   const lit = (i: number) => at === 7 || i === at;
   const say = [
     <>Leo's question goes in as <b>text</b>. But a model can't read text: it only works with <b>numbers</b>.</>,
-    <>① <b>Encode</b>: the tokenizer cuts the text into <b>tokens</b> and swaps each one for its <b>ID</b>, its number in the vocabulary.</>,
-    <>② Each ID picks its row in the <b>embedding table</b>: a list of numbers called the token's <b>vector</b>.</>,
+    <>① <b>Encode</b>: cut the text into <b>tokens</b>, and swap each token for its <b>ID</b>: its number in the model's word list (the vocabulary).</>,
+    <>② Each ID picks its row in a big <b>table of numbers</b>. That row is the token's <b>vector</b>, like the word vectors in chapter 1.</>,
     <>③ <b>28 layers</b>: each token looks at the others and mixes in what matters. Here “?” looks most at “days” and “off”.</>,
-    <>④ The <b>last</b> token's new vector is compared with <b>every token in the vocabulary</b>: a score each, turned into %.</>,
+    <>④ The <b>last</b> token's new vector is compared with <b>every token the model knows</b>. Each gets a score, and the scores become chances, in %.</>,
     <>⑤ <b>Pick</b> one: ID <b>{first[0]!.id}</b>. It's still just a number.</>,
     <>⑥ <b>Decode</b>: look ID {first[0]!.id} up in the <b>same vocabulary</b> → “{first[0]!.token}”. The first word of the answer.</>,
     <>↻ Add the new ID to the input and run <b>everything again</b>. One token per loop, until the answer is done.</>,
@@ -168,100 +141,55 @@ export function Inside() {
   );
 }
 
-// ================================================================ 3b · A vector in space: direction, length, and the angle between two
-/** ILLUSTRATION: made-up vectors of 2 numbers, so they can be drawn on a page. Qwen3-0.6B's have 1,024 numbers. */
-const WORDS: [string, number, number][] = [ // word, direction (degrees), length
-  ['leave', 14, 1], ['vacation', 21, 0.62], ['holiday', 29, 0.82], ['days', 60, 0.9], ['weeks', 69, 0.7],
-  ['salary', 110, 0.9], ['pay', 121, 0.68], ['parking', 160, 0.6], ['Paris', 196, 0.95], ['France', 207, 0.75],
-];
-const rad = (d: number) => (d * Math.PI) / 180;
-const V2 = WORDS.map(([w, a, l]) => ({ w, v: [l * Math.cos(rad(a)), l * Math.sin(rad(a))] }));
-const S = 180, OX = 300, OY = 225;
-const P = (v: number[], k = 1) => [OX + v[0]! * S * k, OY - v[1]! * S * k] as const;
-const dirOf = (v: number[]) => ((Math.atan2(v[1]!, v[0]!) * 180) / Math.PI + 360) % 360;
-const f2 = (n: number) => n.toFixed(2);
-
-function Arrow({ v, label, strong, faint, dashed }: { v: number[]; label?: string; strong?: boolean; faint?: boolean; dashed?: boolean }) {
-  const [x, y] = P(v), a = rad(dirOf(v)), dx = Math.cos(a), dy = -Math.sin(a), w = strong ? 2.6 : 1.4;
-  const head = `${x},${y} ${x - dx * 10 - dy * 4.5},${y - dy * 10 + dx * 4.5} ${x - dx * 10 + dy * 4.5},${y - dy * 10 - dx * 4.5}`;
-  return (
-    <g opacity={faint ? 0.2 : 1} style={{ transition: 'opacity .3s' }}>
-      <line x1={OX} y1={OY} x2={x - dx * 8} y2={y - dy * 8} stroke="var(--foreground)" strokeWidth={w} strokeDasharray={dashed ? '6 4' : undefined} />
-      <polygon points={head} fill="var(--foreground)" />
-      {label && <text x={x + dx * 10} y={y + dy * 10 + 4} fontSize={13} fontWeight={strong ? 700 : 400} textAnchor={dx > 0.35 ? 'start' : dx < -0.35 ? 'end' : 'middle'} fill="var(--foreground)">{label}</text>}
-    </g>
-  );
+// ================================================================ 3c · Attention: "leave" looks at its sentence and changes meaning
+const LS = 150, LX = 60, LY = 200; // the drawing: pixels per unit, where [0, 0] is
+const lp = (v: number[]) => { const l = Math.hypot(v[0]!, v[1]!) || 1; return [LX + (v[0]! / l) * LS, LY - (v[1]! / l) * LS] as const; }; // direction only
+function LArrow({ v, label, w = 1.5, faint, dashed }: { v: number[]; label: string; w?: number; faint?: boolean; dashed?: boolean }) {
+  const [x, y] = lp(v), a = Math.atan2(y - LY, x - LX), dx = Math.cos(a), dy = Math.sin(a);
+  return <g opacity={faint ? 0.3 : 1} style={{ transition: 'opacity .3s' }}>
+    <line x1={LX} y1={LY} x2={x - dx * 8} y2={y - dy * 8} stroke="var(--foreground)" strokeWidth={w} strokeDasharray={dashed ? '6 4' : undefined} style={{ transition: 'all .5s' }} />
+    <polygon points={`${x},${y} ${x - dx * 10 - dy * 4.5},${y - dy * 10 + dx * 4.5} ${x - dx * 10 + dy * 4.5},${y - dy * 10 - dx * 4.5}`} fill="var(--foreground)" />
+    <text x={x + dx * 10} y={y + dy * 10 + 4} fontSize={12.5} fontWeight={w > 2 ? 700 : 400} fill="var(--foreground)">{label}</text>
+  </g>;
 }
-/** The arc from direction a1 to a2 (degrees, counter-clockwise), at radius r pixels. */
-const Arc = ({ a1, a2, r, text }: { a1: number; a2: number; r: number; text: string }) => {
-  const p = (d: number) => [OX + r * Math.cos(rad(d)), OY - r * Math.sin(rad(d))];
-  const [x1, y1] = p(a1), [x2, y2] = p(a2);
-  return <g><path d={`M${x1} ${y1} A ${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 0 ${x2} ${y2}`} fill="none" stroke="var(--foreground)" strokeWidth={1.5} />
-    <text x={OX + (r + 16) * Math.cos(rad((a1 + a2) / 2))} y={OY - (r + 16) * Math.sin(rad((a1 + a2) / 2)) + 4} fontSize={12} textAnchor="middle" fill="var(--foreground)" className="mono">{text}</text></g>;
-};
 
-export function VectorSpace() {
+export function LeaveContext() {
   const [at, setAt] = useState(0);
-  const [mine, setMine] = useState<number[]>([-0.2, 0.85]);
-  const dragging = useRef(false), svg = useRef<SVGSVGElement>(null);
-  const point = (e: React.PointerEvent) => {
-    const m = svg.current!.getScreenCTM(); if (!m) return;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    const v = [(p.x - OX) / S, (OY - p.y) / S];
-    if (norm(v) > 0.08) setMine(v);
-  };
-  const leave = V2[0]!.v, pairs = [V2[1]!, V2[5]!, V2[8]!];
-  const near = V2.map(x => ({ ...x, c: cosine(mine, x.v) })).sort((a, b) => b.c - a.c);
+  const [pick, setPick] = useState<'0' | '1'>('0');
+  const s = at === 3 ? 1 : at === 4 ? Number(pick) : 0;
+  const tokens = LEAVE_SENTENCES[s]!, mixed = leaveInContext(s), showMix = at >= 2;
   const say = [
-    <>A vector is a <b>list of numbers</b>. With 2 numbers it's an <b>arrow</b>: “leave” = [{f2(leave[0]!)}, {f2(leave[1]!)}], so go right {f2(leave[0]!)}, up {f2(leave[1]!)}.</>,
-    <>An arrow has a <b>direction</b> (which way it points) and a <b>length</b>, or magnitude: √(x² + y²) = {f2(norm(leave))}.</>,
-    <>Training points words used alike the <b>same way</b>: time off, amounts, money and places each get a direction.</>,
-    <><b>Similarity is the angle</b> between two arrows, measured as the <b>cosine</b>: same direction 1, right angle 0, opposite −1. Length doesn't count.</>,
-    <><b>Drag</b> anywhere to point your own arrow. Real vectors have 1,024 numbers: the same maths, in far more directions than a page can show.</>,
+    <>On its own, “leave” has <b>one</b> vector, halfway between <b>time off</b> and <b>going home</b>. It's equally close to both.</>,
+    <>In “How much leave do I have?”, “leave” looks at <b>every word</b> and decides how much attention each one deserves. “much” and “have” get the most.</>,
+    <>It <b>mixes in</b> their vectors, by those amounts. Its new vector points toward <b>time off</b>: now close to “vacation”.</>,
+    <>Same word, other sentence. In “Can I leave early on Friday?” it pays attention to “early” and “Friday”, and points toward <b>going home</b>.</>,
+    <>This is <b>attention</b>. A real model does it in each of its 28 layers, with 1,024 numbers per token instead of 2. Switch sentences.</>,
   ];
-  const all = at >= 2;
   return (
     <Walk say={say} at={at} onAt={setAt}
-      kinds={<><Kind k="illustration" />made-up 2-number vectors, so they can be drawn. <Kind k="computed" />lengths, angles and cosines. <Kind k="fact" />1,024 numbers per vector in Qwen3-0.6B.</>}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 200px', gap: 12, alignItems: 'center' }}>
-        <svg ref={svg} viewBox="60 55 500 270" style={{ touchAction: 'none', userSelect: 'none', cursor: at === 4 ? 'crosshair' : 'default' }}
-          onPointerDown={e => { if (at !== 4) return; dragging.current = true; (e.target as Element).setPointerCapture?.(e.pointerId); point(e); }}
-          onPointerMove={e => dragging.current && point(e)} onPointerUp={() => { dragging.current = false; }}>
-          <line x1={70} y1={OY} x2={555} y2={OY} stroke="var(--border-strong)" />
-          <line x1={OX} y1={62} x2={OX} y2={318} stroke="var(--border-strong)" />
-          <text x={555} y={OY + 16} fontSize={11} textAnchor="end" fill="var(--muted-foreground)">number 1</text>
-          <text x={OX + 6} y={70} fontSize={11} fill="var(--muted-foreground)">number 2</text>
-          {at === 0 && <g>
-            <line x1={OX} y1={OY} x2={P(leave)[0]} y2={OY} stroke="var(--foreground)" strokeDasharray="3 3" />
-            <line x1={P(leave)[0]} y1={OY} x2={P(leave)[0]} y2={P(leave)[1]} stroke="var(--foreground)" strokeDasharray="3 3" />
-            <text x={(OX + P(leave)[0]) / 2} y={OY + 16} fontSize={12} textAnchor="middle" className="mono" fill="var(--foreground)">right {f2(leave[0]!)}</text>
-            <text x={P(leave)[0] + 6} y={(OY + P(leave)[1]) / 2 + 12} fontSize={12} className="mono" fill="var(--foreground)">up {f2(leave[1]!)}</text>
-          </g>}
-          {at === 1 && <g><Arc a1={0} a2={WORDS[0]![1]} r={60} text={`${WORDS[0]![1]}°`} />
-            <text x={(OX + P(leave)[0]) / 2 - 6} y={(OY + P(leave)[1]) / 2 - 10} fontSize={12} textAnchor="middle" className="mono" fill="var(--foreground)" transform={`rotate(${-WORDS[0]![1]} ${(OX + P(leave)[0]) / 2} ${(OY + P(leave)[1]) / 2})`}>length {f2(norm(leave))}</text></g>}
-          {V2.map((x, i) => (all || i === 0) && <Arrow key={x.w} v={x.v} label={x.w} strong={i === 0 || (at === 3 && pairs.includes(x))} faint={at === 4 || (at === 3 && i !== 0 && !pairs.includes(x))} />)}
-          {at === 3 && <Arc a1={WORDS[0]![1]} a2={WORDS[1]![1]} r={46} text="" />}
-          {at === 4 && <Arrow v={mine} label="yours" strong dashed />}
-          {at === 4 && <Arc a1={0} a2={dirOf(mine)} r={34} text={`${Math.round(dirOf(mine))}°`} />}
+      controls={at === 4 ? <Seg value={pick} options={[['0', 'How much leave do I have?'], ['1', 'Can I leave early on Friday?']]} onChange={setPick} /> : undefined}
+      kinds={<><Kind k="illustration" />2-number vectors and attention amounts, picked by hand. <Kind k="computed" />the mix and the cosines. {at === 4 && <><Kind k="fact" />Qwen3-0.6B: 28 layers, 1,024 numbers per token.</>}</>}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 320px) 1fr', gap: 18, alignItems: 'center' }}>
+        <svg viewBox="40 20 260 205" style={{ maxHeight: 300, userSelect: 'none' }}>
+          <line x1={LX} y1={LY} x2={LX + LS + 30} y2={LY} stroke="var(--border-strong)" />
+          <line x1={LX} y1={LY} x2={LX} y2={LY - LS - 20} stroke="var(--border-strong)" />
+          <text x={LX + LS + 30} y={LY + 15} fontSize={11} textAnchor="end" fill="var(--muted-foreground)">time off →</text>
+          <text x={LX + 4} y={LY - LS - 10} fontSize={11} fill="var(--muted-foreground)">↑ going somewhere</text>
+          {LEAVE_REFS.map(([w, v]) => <LArrow key={w} v={v} label={w} faint />)}
+          <LArrow v={LEAVE_ALONE} label={showMix ? '' : 'leave'} w={showMix ? 1.4 : 2.6} dashed={showMix} faint={showMix} />
+          {showMix && <LArrow v={mixed} label="leave, here" w={2.6} />}
         </svg>
-        <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
-          {at === 0 && <div className="card"><span className="tag">“leave”</span><div className="mono" style={{ fontSize: 15, marginTop: 4 }}>[{f2(leave[0]!)}, {f2(leave[1]!)}]</div><div className="muted" style={{ fontSize: 12 }}>2 numbers here; 1,024 in Qwen3-0.6B</div></div>}
-          {at === 1 && <div className="card" style={{ display: 'grid', gap: 4 }}>
-            <div><span className="muted">direction</span> <b className="mono">{WORDS[0]![1]}°</b></div>
-            <div><span className="muted">length</span> <b className="mono">{f2(norm(leave))}</b></div>
-            <div className="muted" style={{ fontSize: 12 }}>√({f2(leave[0]!)}² + {f2(leave[1]!)}²)</div></div>}
-          {at === 2 && <div className="muted" style={{ fontSize: 12.5 }}>Close in direction = close in meaning. “Paris” points almost the opposite way to “leave”.</div>}
-          {at === 3 && <div style={{ display: 'grid', gap: 8 }}>
-            <span className="tag">angle to “leave” → cosine</span>
-            {pairs.map(x => { const c = cosine(leave, x.v); return <div key={x.w} style={{ display: 'grid', gridTemplateColumns: '62px 38px 1fr', gap: 6, alignItems: 'center' }}>
-              <b>{x.w}</b><span className="mono muted">{Math.round(Math.abs(dirOf(x.v) - WORDS[0]![1]))}°</span><span className="mono">{c >= 0 ? ' ' : ''}{f2(c)}</span></div>; })}
-            <span className="muted" style={{ fontSize: 12 }}>“vacation” is shorter than “leave”, and still 0.99: only direction counts.</span>
+        <div style={{ display: 'grid', gap: 12, fontSize: 13 }}>
+          {at >= 1 && <div className="rise" style={{ display: 'grid', gap: 5 }}>
+            <span className="tag">how much “leave” looks at each word</span>
+            {tokens.map(([t, , w], i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: '58px 1fr 38px', gap: 8, alignItems: 'center' }}>
+              <span className={`tok ${t === 'leave' ? 'on' : ''}`}>{t}</span><Bar value={w / 0.35} dim={w < 0.2} /><span className="mono muted">{Math.round(w * 100)}%</span></div>)}
           </div>}
-          {at === 4 && <div style={{ display: 'grid', gap: 6 }}>
-            <div className="mono">[{f2(mine[0]!)}, {f2(mine[1]!)}] · length {f2(norm(mine))} · {Math.round(dirOf(mine))}°</div>
-            <span className="tag">closest by angle</span>
-            {near.slice(0, 4).map(x => <div key={x.w} style={{ display: 'grid', gridTemplateColumns: '62px 1fr 40px', gap: 6, alignItems: 'center' }}><b>{x.w}</b><Bar value={Math.max(0, x.c)} /><span className="mono muted">{f2(x.c)}</span></div>)}
-          </div>}
+          <div style={{ display: 'grid', gap: 5 }}>
+            <span className="tag">how close “{showMix ? 'leave, here' : 'leave'}” is to… (cosine)</span>
+            {LEAVE_REFS.map(([w, v]) => { const c = cosine(showMix ? mixed : LEAVE_ALONE, v); return <div key={w} style={{ display: 'grid', gridTemplateColumns: '58px 1fr 38px', gap: 8, alignItems: 'center' }}>
+              <b>{w}</b><Bar value={c} /><span className="mono muted">{c.toFixed(2)}</span></div>; })}
+          </div>
         </div>
       </div>
     </Walk>

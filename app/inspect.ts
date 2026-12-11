@@ -8,13 +8,13 @@ export type Table = { name: string; rows: number; rls: boolean; columns: Column[
 
 const KIND: Record<string, string> = { hnsw: 'Fast vector search (HNSW) on', ivfflat: 'Fast vector search (IVFFlat) on', bm25: 'Word search (BM25) on', btree: 'Fast lookup by', gin: 'Fast lookup by' };
 
-// The database grows as the course goes on. A step shows it as it is at that step's module, so chapter 4 sees
+// The database grows as the course goes on. A step shows it as it is at that step's module, so chapter 5 sees
 // the 2 tables it made, not the columns that later chapters add.
 const ADDED_IN: Record<string, number> = {
-  ingest_files: 5, boilerplate: 8, traces: 10, quarantine: 10,
-  'chunks.embedding_small': 8, 'chunks.tenant': 6, 'chunks.groups': 6, 'chunks.rls': 6, 'chunks.context': 9,
-  'documents.tenant': 6, 'documents.groups': 6, 'documents.version': 5, 'documents.status': 5,
-  chunks_hnsw: 8, chunks_ivf: 8, chunks_tenant: 6, documents_path_version: 5, documents_one_current: 5, chunks_bm25: 9, chunks_fts: 9,
+  ingest_files: 6, boilerplate: 9, traces: 11, quarantine: 11,
+  'chunks.embedding_small': 9, 'chunks.tenant': 7, 'chunks.groups': 7, 'chunks.rls': 7, 'chunks.context': 10,
+  'documents.tenant': 7, 'documents.groups': 7, 'documents.version': 6, 'documents.status': 6,
+  chunks_hnsw: 9, chunks_ivf: 9, chunks_tenant: 7, documents_path_version: 6, documents_one_current: 6, chunks_bm25: 10, chunks_fts: 10,
 };
 const at = (upto: number, name: string) => (ADDED_IN[name] ?? 0) <= upto;
 

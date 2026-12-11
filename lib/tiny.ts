@@ -1,5 +1,5 @@
 // What happens inside an LLM, small enough to read. Pure TypeScript: no model, no server, no network.
-// Chapter 1's steps run it with Node, and its visuals run the same code in your browser,
+// Chapter 2's steps run it with Node, and its visuals run the same code in your browser,
 // so every number they show is computed, never typed in by hand.
 //
 // Some inputs are toy values picked by hand (the vectors below). They're marked ILLUSTRATION.
@@ -134,6 +134,19 @@ export function attention(i: number) {
   const scores = KEY.slice(0, i + 1).map(k => dot(QUERY[i]!, k) / Math.sqrt(k.length));
   return { query: QUERY[i]!, keys: KEY.slice(0, i + 1), scores, weights: softmax(scores) };
 }
+
+// ---------------------------------------------------------------- 3b. Attention fixes "leave": one word, two sentences
+// ILLUSTRATION: 2-number vectors (columns: "time off", "going somewhere") and attention amounts, picked by hand.
+// The mixing is the real maths: the new vector is the weighted average of every token's vector, weights adding up to 1.
+export const LEAVE_ALONE = [0.7, 0.7];
+export const LEAVE_REFS: [string, number[]][] = [['vacation', [0.95, 0.15]], ['go home', [0.15, 0.95]]];
+/** Each token: [text, its vector, how much "leave" pays attention to it]. */
+export const LEAVE_SENTENCES: [string, number[], number][][] = [
+  [['How', [0.1, 0.1], 0.05], ['much', [0.9, 0.1], 0.3], ['leave', LEAVE_ALONE, 0.25], ['do', [0.1, 0.2], 0.05], ['I', [0.2, 0.2], 0.05], ['have', [0.8, 0.2], 0.25], ['?', [0, 0], 0.05]],
+  [['Can', [0.1, 0.2], 0.05], ['I', [0.2, 0.2], 0.05], ['leave', LEAVE_ALONE, 0.25], ['early', [0.15, 0.9], 0.35], ['on', [0.1, 0.2], 0.05], ['Friday', [0.3, 0.8], 0.2], ['?', [0, 0], 0.05]],
+];
+/** "leave" after attention: every token's vector, times how much "leave" looks at it, added up. */
+export const leaveInContext = (s: number) => LEAVE_SENTENCES[s]!.reduce((sum, [, v, w]) => sum.map((x, i) => x + w * v[i]!), [0, 0]);
 
 // ---------------------------------------------------------------- 4. A score for every token in the vocabulary
 /** The last token's final vector, compared with every row of the table: one dot product per token, then softmax.
