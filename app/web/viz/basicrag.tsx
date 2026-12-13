@@ -1,4 +1,4 @@
-// Chapter 5: basic RAG as pictures. Files → chunks → dots on a meaning map → the question's nearest dots → prompt → answer.
+// Chapter 4: basic RAG as pictures. Files → chunks → dots on a meaning map → the question's nearest dots → prompt → answer.
 // Offline: Simform's real files (data/corpus.ts), the real chunker (lib/chunk.ts) and the real prompt rules (lib/prompt.ts).
 // Dots come from a stand-in embedding model with readable rules (toyembed.ts); the map draws its 32 numbers in 2-D.
 // Nearest = highest cosine on all 32 numbers, computed. The model's answers are illustrations.
@@ -8,8 +8,8 @@ import { byHeadings, fixedSize, tokens, type Chunk } from '../../../lib/chunk.ts
 import type { Parsed } from '../../../lib/parse.ts';
 import { buildPrompt, SYSTEM } from '../../../lib/prompt.ts';
 import { seeded } from '../../../lib/tiny.ts';
-import { Kind, Seg, Walk } from './kit.tsx';
-import { cos, MEANINGS, toyEmbed } from './toyembed.ts';
+import { Kind, Range, Seg, Walk } from './kit.tsx';
+import { cos, MEANINGS, toyCounts, toyEmbed } from './toyembed.ts';
 
 function useEvery(on: boolean, ms: number, tick: () => void) {
   const f = useRef(tick); f.current = tick;
@@ -329,7 +329,63 @@ export function FindNearest() {
           {hits.slice(0, 5).map(({ r, s }, i) => <div key={r.id} className="rise" style={{ display: 'grid', gridTemplateColumns: '16px minmax(0, 1fr) 60px 32px', gap: 8, alignItems: 'center', fontSize: 12.5, animationDelay: `${i * 50}ms` }}>
             <span className="mono">{i + 1}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: i ? 400 : 600 }} title={r.text}>{where(r.heading)}</span>
             <div className="bar"><i style={{ width: `${s * 100}%` }} /></div><span className="mono">{s.toFixed(2)}</span></div>)}
-          {q === 'code' && <span style={{ fontSize: 12.5 }}>✗ The fix is <b>#{rightAt + 1}</b>. Error codes all look alike to meaning. Chapter 10 fixes this.</span>}
+          {q === 'code' && <span style={{ fontSize: 12.5 }}>✗ The fix is <b>#{rightAt + 1}</b>. Error codes all look alike to meaning. Chapter 9 fixes this.</span>}
+        </div>
+      </div>
+    </Walk>
+  );
+}
+
+// ================================================================ Why cosine: chunks come in every length
+// The stand-in model's raw counts, before it scales them to length 1: a longer chunk gets a longer arrow.
+// Each measure ranks all chunks for Leo's question; the slider makes one page longer (its counts × k, same direction).
+const LEO = 'How many days off do I get?', LEO_V = toyCounts(LEO);
+const RAW = ROWS.map(r => toyCounts(`${r.heading}\n${r.text}`));
+const HOLIDAYS = ROWS.find(r => r.heading.startsWith('Public Holidays'))!;
+const dotOf = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i]!, 0);
+type Measure = { name: string; score: (q: number[], v: number[]) => number; high: boolean; fmt: (n: number) => string };
+const MEASURES: Measure[] = [
+  { name: 'Distance', score: (q, v) => Math.hypot(...v.map((x, i) => x - q[i]!)), high: false, fmt: n => n.toFixed(2) },
+  { name: 'Dot product', score: dotOf, high: true, fmt: n => n.toFixed(1) },
+  { name: 'Cosine', score: (q, v) => dotOf(q, v) / (Math.hypot(...q) * Math.hypot(...v) || 1), high: true, fmt: n => n.toFixed(2) },
+];
+
+export function WhyCosine() {
+  const [at, setAt] = useState(0), [k, setK] = useState(1);
+  const vecs = RAW.map((v, i) => (ROWS[i]!.id === HOLIDAYS.id ? v.map(x => x * k) : v));
+  const len = (r: Row) => Math.round(r.text.length * (r.id === HOLIDAYS.id ? k : 1));
+  const say = [
+    <><b>Distance</b> asks whose numbers are nearest. Short chunks have small numbers, so the <b>shortest</b> chunks win, not the leave page.</>,
+    <><b>Dot product</b> adds up the overlap, so <b>longer means bigger</b>. Make the holidays page longer: a list of dates beats the leave page.</>,
+    <><b>Cosine</b> looks only at the <b>direction</b>: what a chunk is about, not how long it is. Annual leave wins at any length.</>,
+  ];
+  return (
+    <Walk say={say} at={at} onAt={setAt}
+      controls={<Range label="How long is the Public Holidays page?" value={k} min={1} max={3} step={0.5} onChange={setK} show={v => `×${v} · ${len(HOLIDAYS)} characters`} />}
+      kinds={<><Kind k="simulated" />the stand-in embedding model's raw counts, before scaling to length 1, so a longer chunk gets bigger numbers. <Kind k="computed" />every score, on all {ROWS.length} chunks.</>}>
+      <div style={{ display: 'grid', gap: 10 }}>
+        <Bubble dark>{LEO}</Bubble>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12, alignItems: 'start' }}>
+          {MEASURES.map((m, i) => {
+            const top = ROWS.map((r, j) => ({ r, s: m.score(LEO_V, vecs[j]!) })).sort((a, b) => (m.high ? b.s - a.s : a.s - b.s)).slice(0, 3);
+            const right = top[0]!.r.id === LEAVE_ROW.id;
+            return (
+              <div key={m.name} className={`card ${at === i ? 'on' : ''}`} style={{ display: 'grid', gap: 8, opacity: at >= i ? 1 : 0.15, transition: 'opacity .3s' }}>
+                <span className="tag">{m.name} · {m.high ? 'highest' : 'lowest'} wins</span>
+                {top.map(({ r, s }, n) => (
+                  <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '14px minmax(0, 1fr) auto', gap: 8, alignItems: 'baseline', fontSize: 12.5 }}>
+                    <span className="mono">{n + 1}</span>
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: n ? 400 : 600 }} title={r.heading}>{where(r.heading)}</span>
+                      <span className="muted" style={{ fontSize: 11 }}>{len(r)} characters</span>
+                    </span>
+                    <span className="mono">{m.fmt(s)}</span>
+                  </div>
+                ))}
+                <span style={{ fontSize: 13, fontWeight: 600 }}>{right ? '✓ the leave page' : '✗ not the leave page'}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </Walk>

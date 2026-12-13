@@ -1,4 +1,4 @@
-// A stand-in embedding model for the chapter 4 and 5 visuals, small enough to read. The real one (Qwen3-Embedding-4B)
+// A stand-in embedding model for the chapter 4 (basic RAG) visuals, small enough to read. The real one (Qwen3-Embedding-4B)
 // learned meaning from billions of sentences and gives 2,560 numbers. This one has fixed rules:
 //  - 20 "meaning" numbers: each counts words about one idea (vacation, leave and holiday all count for "time off").
 //  - 12 "exact word" numbers: each word also adds a little to one slot picked by its spelling.
@@ -30,13 +30,18 @@ export const DIMS = MEANINGS.length + SLOTS;
 export const STOP = new Set('a an the of to in on for and or is are be you your i do get can my me it at by with as from this that we our if not no'.split(' '));
 const hash = (w: string) => { let h = 7; for (const ch of w) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % SLOTS; };
 
-/** Text in, 32 numbers out (length 1). */
-export function toyEmbed(text: string): number[] {
+/** Text in, 32 raw counts out: a longer text gets bigger numbers (a longer arrow), same direction. */
+export function toyCounts(text: string): number[] {
   const t = ` ${text.toLowerCase().replace(/[^a-z0-9€ -]/g, ' ')} `;
   const v = new Array(DIMS).fill(0) as number[];
   MEANINGS.forEach(([, words], i) => { for (const w of words) v[i]! += t.split(` ${w}`).length - 1; }); // matches at the start of a word: “holidays” counts for holiday, not for days
   for (const w of t.split(/\s+/).filter(w => w.length > 2 && !STOP.has(w))) v[MEANINGS.length + hash(w)]! += 0.35;
-  const len = Math.hypot(...v) || 1;
+  return v;
+}
+
+/** Text in, 32 numbers out (length 1). */
+export function toyEmbed(text: string): number[] {
+  const v = toyCounts(text), len = Math.hypot(...v) || 1;
   return v.map(x => x / len);
 }
 export const dimName = (i: number) => (i < MEANINGS.length ? MEANINGS[i]![0] : `word slot ${i - MEANINGS.length + 1}`);

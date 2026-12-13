@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot, cosine or distance: picking a laptop</title>
+<meta name="claude:search" content="A short interactive slide deck that explains dot product, cosine similarity and Euclidean distance with one real-world example: three people shopping for a laptop. Person A strongly likes gaming (dot product), Person B wants a laptop like one they like (cosine), Person C wants an exact spec (distance). Each slide shows that person's pick with live sums and what the wrong measure would pick, then a final slide with the rule. Clean blue-and-white explainer slides with Previous and Next buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500..700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfbfd,#0a0d18);--ink:light-dark(#0d1020,#eef0f8);--soft:light-dark(#4a5068,#a9b0c8);
+  --pale:light-dark(#eef2ff,#141a30);--line:light-dark(#d9def0,#262e4a);--gray:light-dark(#cdd2e2,#343c5a);
+  --acc:light-dark(#1240e0,#8aa2ff);--card:light-dark(#1240e0,#2a49d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h2,h3,.tab b,.big{font-family:'Space Grotesk',Inter,system-ui,sans-serif}
+.deck{display:flex;height:calc(100% - 64px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.where{margin:0;color:var(--acc);font-weight:600}
+h2{margin:4px 0 6px;font-weight:600;font-size:clamp(28px,4vw,48px);line-height:1.05}
+.q{margin:0;color:var(--soft);font-size:clamp(17px,1.6vw,20px);max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:24px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--pale);border-radius:16px;padding:clamp(14px,2vw,24px)}
+.hint{margin:0 0 8px;color:var(--soft);font-size:14px}
+label{display:flex;justify-content:space-between;gap:12px;font-weight:600}
+label output{font-variant-numeric:tabular-nums;color:var(--acc)}
+input[type=range]{width:100%;height:44px;margin:0 0 6px;accent-color:var(--acc)}
+.row{display:grid;grid-template-columns:1.4em minmax(0,1fr) 4.6em;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row.top{font-weight:600}
+.row .n{color:var(--soft);font-variant-numeric:tabular-nums}
+.row .meta{display:block;color:var(--soft);font-size:13px;font-weight:400}
+.val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.bar{grid-column:2/4;height:10px;border-radius:99px;background:var(--gray);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.bar i.o{background:light-dark(#8a93b3,#6a7398)}
+.head{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:10px}
+.view{padding:10px 12px;border-radius:12px;background:var(--bg);margin-bottom:6px}
+.tabs{display:grid;gap:8px}
+.tab{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;text-align:left;min-height:44px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.tab:hover{border-color:var(--soft)}
+.tab:focus-visible,.nav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tab[aria-pressed=true]{border-color:var(--acc);background:var(--pale)}
+.tab b{font-size:19px;font-weight:600}
+.tab em{font-style:normal;font-size:13px;font-weight:600;background:var(--card);color:#fff;border-radius:99px;padding:2px 10px}
+.tab .pick{grid-column:1/-1;color:var(--soft)}
+.vec{font:600 clamp(30px,4vw,44px)/1.1 'Space Grotesk',Inter,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
+.who{display:flex;gap:14px;align-items:center;margin:16px 0 0}.who span{flex:0 0 52px;height:52px;border-radius:99px;display:grid;place-items:center;background:var(--card);color:#fff;font:700 22px 'Space Grotesk',sans-serif}.who i{color:var(--soft)}
+.wrong{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--pale);color:var(--soft)}.wrong b{color:var(--ink)}
+.sum{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
+.sum b{color:var(--ink);font-size:18px}
+.mix{display:flex;height:24px;border-radius:8px;overflow:hidden;background:var(--gray);font-size:12px;color:#fff}
+.mix i{display:grid;place-items:center;font-style:normal;transition:width .25s;overflow:hidden;white-space:nowrap}
+.mix i:nth-child(1){background:var(--acc)}.mix i:nth-child(2){background:light-dark(#6f8bf0,#5b74d6)}.mix i:nth-child(3){background:light-dark(#b8c6fa,#3a4a8a)}
+.answer{margin-top:16px;background:var(--card);color:#fff;border-radius:16px;padding:20px 22px}
+.answer h3{margin:0 0 8px;font-size:26px;line-height:1.1;font-weight:600}
+.answer p{margin:6px 0}
+.how{margin-top:12px!important;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.14);font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:auto;max-height:calc(100vh - 330px);min-height:280px;touch-action:none;user-select:none;cursor:crosshair}
+.rules{display:grid;gap:14px;margin-top:28px}
+.rule{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:8px 24px;align-items:baseline;padding:20px 22px;border-radius:16px;background:var(--pale)}
+.rule .big{font-size:clamp(24px,2.6vw,32px);font-weight:600;color:var(--acc)}
+.rule p{margin:0;font-size:clamp(17px,1.6vw,20px)}
+.rule small{display:block;color:var(--soft);font-size:15px;margin-top:2px}
+@media(max-width:640px){.rule{grid-template-columns:minmax(0,1fr)}}
+.ask{margin:28px 0 0;font-size:clamp(20px,2.2vw,26px);font-family:'Space Grotesk',Inter,sans-serif;font-weight:600}
+.note{margin:18px 0 0;color:var(--soft);font-size:13px}
+.nav{height:64px;display:flex;align-items:center;justify-content:center;gap:10px;border-top:1px solid var(--line);background:var(--bg)}
+.nav button{min-width:44px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:600 16px Inter,sans-serif;cursor:pointer;padding:0 14px}
+.nav button:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:2px}
+.dots button{border:0;min-width:28px;padding:0}
+.dots button::after{content:'';display:block;width:10px;height:10px;margin:auto;border-radius:99px;background:var(--gray)}
+.dots button[aria-current=true]::after{background:var(--acc)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}.deck{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+<!-- 1 · The shop -->
+<section class="slide" id="shop" aria-label="Slide 1: The laptop shop">
+ <div class="in">
+  <p class="where">Amazon · recommending a laptop</p>
+  <h2>Three people walk into a laptop shop</h2>
+  <p class="q">Every laptop gets three scores, 0 to 10: gaming, battery, lightweight. That list of numbers is a <b>vector</b>.</p>
+  <div class="grid">
+   <div class="stage"><div class="head" style="margin-top:0"><span>The shop</span><span>gaming · battery · light</span></div><div id="shop-list"></div></div>
+   <div>
+    <div class="who"><span>A</span><p><b>Strongly likes something</b><br><i>“I love gaming. The more power, the better.”</i></p></div>
+    <div class="who"><span>B</span><p><b>Looks for something similar</b><br><i>“I like the Gamer Pro. Show me laptops like it.”</i></p></div>
+    <div class="who"><span>C</span><p><b>Wants exactly this</b><br><i>“I need exactly gaming 10, battery 8, lightweight 2.”</i></p></div>
+    <p class="note">Same shop, same numbers. Three different questions, so three different ways to compare.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 2 · Person A → dot product -->
+<section class="slide" id="dot" aria-label="Slide 2: Person A, dot product">
+ <div class="in">
+  <p class="where">Person A · strongly likes something → dot product</p>
+  <h2>“The more power, the better.”</h2>
+  <p class="q">Multiply feature by feature, then add up. Bigger number = stronger match.</p>
+  <div class="grid">
+   <div class="stage" id="dot-sliders"></div>
+   <div>
+    <div id="dot-list"></div>
+    <div class="answer">
+     <h3>“Which product gets the strongest matching score?”</h3>
+     <p>Gamer Lite has the same balance as Gamer Pro, but half the power. Person A wants <b>more</b>, and only the dot product counts “more”.</p>
+    </div>
+    <p class="wrong" id="dot-wrong"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 3 · Person B → cosine -->
+<section class="slide" id="cosine" aria-label="Slide 3: Person B, cosine similarity">
+ <div class="in">
+  <p class="where">Person B · looks for something similar → cosine similarity</p>
+  <h2>“Show me laptops like the Gamer Pro.”</h2>
+  <p class="q">Cosine ignores size. It compares only the pattern: which way the numbers point.</p>
+  <div class="grid">
+   <div class="stage">
+    <label for="cs-n">Gamer Lite’s size, compared with Gamer Pro <output id="cs-no"></output></label>
+    <input type="range" id="cs-n" min="0.1" max="1" step="0.1" value="0.5">
+    <div class="head"><span>The pattern: each feature’s share</span><span>gaming · battery · light</span></div>
+    <div id="cs-mix"></div>
+   </div>
+   <div>
+    <div class="head" style="margin-top:0"><span>Cosine with the Gamer Pro</span><span>1 = same pattern</span></div>
+    <div id="cs-list"></div>
+    <div class="answer">
+     <h3>“Which products have similar feature patterns?”</h3>
+     <p>Gamer Lite points the same way as the Gamer Pro, so cosine = 1 at any size.</p>
+    </div>
+    <p class="wrong" id="cs-wrong"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 4 · Person C → distance -->
+<section class="slide" id="distance" aria-label="Slide 4: Person C, Euclidean distance">
+ <div class="in">
+  <p class="where">Person C · wants exactly this → Euclidean distance</p>
+  <h2>“I need exactly 10, 8, 2.”</h2>
+  <p class="q">Gap on each feature, squared, added up, square-rooted. 0 = exactly what was asked for.</p>
+  <div class="grid">
+   <div class="stage" id="ds-sliders"></div>
+   <div>
+    <div id="ds-list"></div>
+    <div class="answer">
+     <h3>“Which product is numerically closest to what I want?”</h3>
+     <p>Person C doesn’t want more or less, just <b>this</b>. Smaller = closer.</p>
+    </div>
+    <p class="wrong" id="ds-wrong"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- 5 · The rule -->
+<section class="slide" id="rule" aria-label="Slide 5: The rule">
+ <div class="in">
+  <p class="where">Which person are you?</p>
+  <h2>Scoring, direction, closeness</h2>
+  <div class="rules">
+   <div class="rule"><span class="big">Dot product</span><p>Person A: strongly likes something. The more, the better.<small>“Which product gets the strongest matching score?”</small></p></div>
+   <div class="rule"><span class="big">Cosine</span><p>Person B: looks for something similar. Same pattern, any size.<small>“Which products have similar feature patterns?”</small></p></div>
+   <div class="rule"><span class="big">Distance</span><p>Person C: wants exactly this. Nearest to the target.<small>“Which product is numerically closest to what I want?”</small></p></div>
+  </div>
+  <p class="ask">Real systems combine them: cosine to find candidates, then a dot-product score plus price, stock and reviews to rank them.</p>
+  <p class="note">These are possible ways to design a recommendation system, not a claim that Amazon uses these exact three calculations for laptops. All numbers are made up for the demo; the maths on them is real.</p>
+ </div>
+</section>
+
+</main>
+<nav class="nav" aria-label="Slides">
+ <button id="prev" aria-label="Previous slide">‹ Prev</button>
+ <div class="dots" id="dots"></div>
+ <button id="next" aria-label="Next slide">Next ›</button>
+</nav>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const len = a => Math.sqrt(dot(a, a));
+const cos = (a, b) => dot(a, b) / (len(a) * len(b) || 1);
+const dist = (a, b) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0));
+const r1 = n => String(Math.round(n * 10) / 10);
+const AXES = ['Gaming performance', 'Battery life', 'Lightweight'];
+const WISH = [10, 8, 2];
+const vec = v => `[${v.map(r1).join(', ')}]`;
+const row = (i, name, meta, val, w, top) =>
+  `<div class="row${top ? ' top' : ''}"><span class="n">${i}</span><span>${name}<span class="meta">${meta}</span></span><span class="val">${val}</span><span class="bar"><i style="width:${Math.max(0, w)}%"></i></span></div>`;
+const best = (ask, items, f, low) => items.map(l => ({ ...l, s: f(ask, l.v) })).sort((a, b) => low ? a.s - b.s : b.s - a.s);
+
+const PRO = { name: 'Gamer Pro', v: [10, 8, 2] };
+const lite = k => ({ name: 'Gamer Lite', v: PRO.v.map(x => +(x * k).toFixed(2)) });
+const ALL = { name: 'All-rounder', v: [9, 7, 2] }, MAX = { name: 'Maxed-out', v: [10, 10, 10] }, SLIM = { name: 'Travel slim', v: [2, 3, 9] };
+
+/** Three sliders for a person's wish, drawn into `id`; `draw` runs on every change. Each slide keeps its own copy. */
+function sliders(id, wish, draw) {
+  $(id).innerHTML = AXES.map((a, i) => `<label for="${id}-${i}">${a} <output id="${id}-${i}o">${wish[i]}</output></label><input type="range" id="${id}-${i}" min="0" max="10" step="1" value="${wish[i]}">`).join('');
+  AXES.forEach((_, i) => $(`${id}-${i}`).addEventListener('input', e => { wish[i] = +e.target.value; $(`${id}-${i}o`).textContent = wish[i]; draw(); }));
+}
+
+// ---------- 1 · The shop
+$('shop-list').innerHTML = [PRO, lite(0.5), ALL, MAX, SLIM].map(l => `<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${l.name}</span><span class="val">${vec(l.v)}</span></div>`).join('');
+
+// ---------- 2 · Person A: dot product
+const wA = [...WISH], SHELF_A = [PRO, lite(0.5), SLIM];
+function drawDot() {
+  const r = best(wA, SHELF_A, dot), mx = Math.max(1, ...r.map(x => x.s));
+  $('dot-list').innerHTML = r.map((l, i) => row(i + 1, `${l.name} ${vec(l.v)}`, `<span class="sum">${wA.map((y, k) => `${y}×${r1(l.v[k])}`).join(' + ')} = <b>${r1(l.s)}</b></span>`, r1(l.s), 100 * l.s / mx, !i)).join('');
+  const c = best(wA, SHELF_A, cos), tie = Math.abs(c[0].s - c[1].s) < 1e-9;
+  $('dot-wrong').innerHTML = `✗ With cosine instead: <b>${tie ? `a tie, ${c[0].name} = ${c[1].name}` : c[0].name}</b>. Cosine only sees the pattern, so it can’t tell the strong laptop from the weak one.`;
+}
+sliders('dot-sliders', wA, drawDot);
+
+// ---------- 3 · Person B: cosine
+const mixOf = v => { const t = v.reduce((a, b) => a + b, 0) || 1; return v.map(x => Math.round(100 * x / t)); };
+function drawCos() {
+  const k = +$('cs-n').value, shelf = [lite(k), MAX, SLIM];
+  $('cs-no').textContent = '× ' + k;
+  $('cs-mix').innerHTML = [PRO, ...shelf].map(l => `<div style="display:grid;grid-template-columns:6.5em 1fr;gap:10px;align-items:center;margin-top:8px"><b>${l.name}</b><span class="mix">${mixOf(l.v).map(x => `<i style="width:${x}%">${x >= 12 ? x + '%' : ''}</i>`).join('')}</span></div>`).join('');
+  const r = best(PRO.v, shelf, cos);
+  $('cs-list').innerHTML = r.map((l, i) => row(i + 1, `${l.name} ${vec(l.v)}`, l.s > 0.999 ? 'same pattern, different size' : 'a different pattern', l.s.toFixed(3), 100 * l.s, !i)).join('');
+  const d = best(PRO.v, shelf, dot)[0];
+  $('cs-wrong').innerHTML = `✗ With the dot product instead: <b>${d.name} (${r1(d.s)})</b>. It picks the biggest numbers, not the most alike.`;
+}
+$('cs-n').addEventListener('input', drawCos);
+
+// ---------- 4 · Person C: distance
+const wC = [...WISH], SHELF_C = [PRO, ALL, MAX, SLIM];
+function drawDist() {
+  const r = best(wC, SHELF_C, dist, true), mx = Math.max(1, ...r.map(x => x.s));
+  $('ds-list').innerHTML = r.map((l, i) => row(i + 1, `${l.name} ${vec(l.v)}`, `<span class="sum">√(${l.v.map((x, k) => `${Math.abs(x - wC[k])}²`).join(' + ')}) = <b>${l.s.toFixed(2)}</b></span>`, l.s.toFixed(2), 100 * (1 - l.s / (mx * 1.15)), !i)).join('');
+  const d = best(wC, SHELF_C, dot)[0];
+  $('ds-wrong').innerHTML = `✗ With the dot product instead: <b>${d.name} (${r1(d.s)})</b>. More of everything scores higher, even what Person C didn’t ask for.`;
+}
+sliders('ds-sliders', wC, drawDist);
+
+drawDot(); drawCos(); drawDist();
+
+// ---------- deck navigation
+const deck = $('deck'), slides = [...document.querySelectorAll('.slide')];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur = 0;
+$('dots').innerHTML = slides.map((s, i) => `<button aria-label="Go to slide ${i + 1}" data-i="${i}"></button>`).join('');
+const go = i => { i = Math.max(0, Math.min(slides.length - 1, i)); deck.scrollTo({ left: i * deck.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); };
+function mark() {
+  cur = Math.round(deck.scrollLeft / (deck.clientWidth || 1));
+  $('prev').disabled = cur === 0; $('next').disabled = cur === slides.length - 1;
+  document.querySelectorAll('#dots button').forEach((b, i) => b.setAttribute('aria-current', i === cur));
+}
+deck.addEventListener('scroll', mark, { passive: true });
+$('prev').addEventListener('click', () => go(cur - 1));
+$('next').addEventListener('click', () => go(cur + 1));
+$('dots').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+});
+const start = slides.findIndex(s => '#' + s.id === location.hash);
+if (start > 0) requestAnimationFrame(() => { deck.scrollLeft = start * deck.clientWidth; mark(); });
+mark();
+}
+</script>
+</body>
+</html>

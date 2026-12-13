@@ -8,7 +8,7 @@ export type Table = { name: string; rows: number; rls: boolean; columns: Column[
 
 const KIND: Record<string, string> = { hnsw: 'Fast vector search (HNSW) on', ivfflat: 'Fast vector search (IVFFlat) on', bm25: 'Word search (BM25) on', btree: 'Fast lookup by', gin: 'Fast lookup by' };
 
-// The database grows as the course goes on. A step shows it as it is at that step's module, so chapter 5 sees
+// The database grows as the course goes on. A step shows it as it is at that step's module, so chapter 4 sees
 // the 2 tables it made, not the columns that later chapters add.
 const ADDED_IN: Record<string, number> = {
   ingest_files: 6, boilerplate: 9, traces: 11, quarantine: 11,
@@ -82,14 +82,14 @@ export async function sampleRows(table: string, upto = 99, o: { offset?: number;
   return { columns, rows: rows.map((r: Record<string, unknown>) => columns.map(c => show(r[c]))) };
 }
 
-// BullMQ keeps each queue under bull:<name>:… keys: lists for waiting and running jobs, sorted sets for the rest.
+// BullMQ keeps each queue under <prefix>:<name>:… keys (chapter 5's: ch05:index:…): lists for waiting and running jobs, sorted sets for the rest.
 let redis: Redis | null = null;
 export async function queueSnapshot() {
   redis ??= connectRedis();
-  const metas = await redis.keys('bull:*:meta');
-  const names = [...new Set(metas.map(k => k.split(':').slice(1, -1).join(':')))].sort();
+  const metas = await redis.keys('*:*:meta');
+  const names = [...new Set(metas.map(k => k.slice(0, -5)).filter(k => k.split(':').length === 2))].sort();
   return Promise.all(names.map(async name => {
-    const k = (s: string) => `bull:${name}:${s}`;
+    const k = (s: string) => `${name}:${s}`;
     const [waiting, active, delayed, prioritized, completed, failed] = await Promise.all([
       redis!.llen(k('wait')), redis!.llen(k('active')), redis!.zcard(k('delayed')),
       redis!.zcard(k('prioritized')), redis!.zcard(k('completed')), redis!.zcard(k('failed')),

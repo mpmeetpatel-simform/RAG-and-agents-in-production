@@ -28,4 +28,4 @@ const perDay = 400 * 3, page = Math.round(PAGES.reduce((s, p) => s + estimate(p.
 console.log(`\n${fmt(perDay)} questions a day:`);
 console.log(`  paste every file into every question: ${fmt(ALL_TOKENS * perDay).padStart(10)} tokens read a day`);
 console.log(`  paste only the one page that answers: ${fmt(page * perDay).padStart(10)} tokens read a day (≈${page} tokens a page)`);
-console.log(`\nAnd Simform's files are short on purpose. Chapter 6 adds Legal's 2,000-file archive.`);
+console.log(`\nAnd Simform's files are short on purpose. Chapter 5 adds Legal's 2,000-file archive.`);

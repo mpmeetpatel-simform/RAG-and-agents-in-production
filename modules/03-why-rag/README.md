@@ -1,74 +1,86 @@
 # Where it falls short, and the fix
 
-> An LLM behind Simform's HR chat fails in three ways. One idea fixes all three.
+> SimAI v0's pilot finds four bugs. One idea fixes them: look up the page first.
 
-You connect an LLM to Simform's HR chat. Leo from Support tests it with real questions. Each time you send the model something, that's a **request**, and the text you send is called the **prompt**. Press **Next** on each picture.
+**SimAI v0** = an LLM behind Simform's chat, nothing else. Leo and Aman used it for a day.
 
-## It forgets
+**What went wrong, and why?** Priya's pilot report has four bugs.
 
-Leo tells the chat his name, then asks a second question.
+## Bug 1: it forgets
 
-> **Everyday example:** a call centre where every call reaches a new person. If you want them to know what you said before, you have to say it all again.
+> **Pilot report:** Leo said who he was. One message later, SimAI didn't know.
 
 ```viz
 stateless
 ```
 
-- The model **remembers nothing** between requests. This is called being **stateless**.
-- So chat apps send the **whole conversation**, every time.
+- **Why:** each message is a separate **request**. The model keeps **nothing** in between (**stateless**).
+- **Fix:** the app sends the **whole chat** every time.
 
-## It can only read so much
+## Bug 2: it can only read so much
 
-Now Leo wants answers from Simform's files. Why not just send all of them with every question?
-
-> **Everyday example:** a desk only fits so many papers. Put more on it and the oldest ones fall off the edge.
+> **Pilot report:** Priya: “Just give it the whole HR drive.” It doesn't fit.
 
 ```viz
 window
 ```
 
-- The **context window** is the most tokens the model can read in one request.
-- Past it, things get cut. Simform's files don't even fit all at once.
+- **Why:** the **context window** is the most tokens it reads at once. Past it, text is cut.
+- **So:** we can't send everything. We must send **only the right pages**.
 
-## It never read Simform's files
+## Bug 3: it answers from memory, and makes things up
 
-Leo asks about Simform's parental leave.
+> **Pilot report:** Leo asked about days off. SimAI said **20**. The handbook says **25**.
 
-> **Everyday example:** a new hire who read every book in the library, but never Simform's handbook. Ask them about Simform and they'll guess.
+```viz
+not-a-search
+```
+
+- **Why:** after training, only the **weights** are left. There is no text to look up.
+- So it can't say **where** an answer came from.
+- Doesn't know → answers anyway, sounding sure. That's a **hallucination**, and that's the “20”.
+
+## Bug 4: it never read Simform's files
+
+> **Pilot report:** Parental leave: wrong. Aman's VPN steps: for a VPN Simform doesn't use.
 
 ```viz
 cutoff
 ```
 
-- The model learned from **public** text, up to a certain date. Then it stopped learning.
-- Simform's files are **private**, so it never saw them. It answers anyway, with a guess.
+- **Why:** it learned from **public** text, up to a **date**.
+- Simform's files are **private** and newer. It never saw them.
 
 ## Three ways to fix it
 
-There are three common fixes. Here's how they compare.
+**Bugs 2, 3 and 4 have one cause: Simform's facts aren't in front of the model. How do we put them there?**
 
 ```viz
 needs
 ```
 
-- **Fine-tune** = train the model a little more, on your own text. Good for style, bad for facts that change.
-- **Paste everything** = send all the files with every question. Too big, and expensive.
-- **Look it up** = find the one right page and send just that. This one wins.
+- **Fine-tune:** train it more. Good for style, bad for facts that change.
+- **Paste everything:** too big (bug 2), too expensive.
+- **Look it up:** send only the right page. ✓
 
 ## RAG: look it up, then answer
 
-Looking it up first has a name: **RAG**.
+**How does “look it up” work?**
 
-> **Everyday example:** an open-book exam. You don't memorise the book; you find the right page, then write your answer from it.
+> **Everyday example:** an open-book exam.
 
 ```viz
 open-book
 ```
 
-- **RAG** = retrieval-augmented generation. Three steps: **retrieve** (find the page), **augment** (add it to the prompt), **generate** (the model writes the answer).
-- The answer points to its source, like **[1]**, so people can check it.
-- RAG is only as good as the page it finds.
+- **R**etrieve the page → **A**ugment the prompt → **G**enerate the answer.
+- Fixes bugs **3** and **4** (answers from Simform's page, with a source **[1]**) and **2** (only that page is sent).
+- Bug **1** is fixed by sending the chat along.
 
-## Next problem
+## SimAI so far, and the next problem
 
-To look things up, you must find the right page. But Leo writes “days off”, and the handbook says “annual leave”. Chapter 1 gave single words vectors. Now a whole question and a whole page need to be compared by meaning.
+```viz
+simai 3
+```
+
+Priya hands over HR's **60 files**: “Live in #ask-hr by Friday.” RAG's first step is **find the right page**, and Leo types “days off” while the handbook says “annual leave”. Matching letters won't find it.

@@ -1,22 +1,26 @@
 // Every lesson visual by name. A lesson uses one with a ```viz name``` block in its README.
 import type { ComponentType } from 'react';
-import { MatchLetters, VectorBasics, VectorSpace, WordIds, WordScores } from './vectors.tsx';
-import { Inside, LeaveContext, LlmLoop, NotASearch, TinyModel } from './inside.tsx';
-import { Cutoff, Needs, OpenBook, Stateless, WindowViz } from './limits.tsx';
-import { Measures, SearchAll, TextVector } from './meaning.tsx';
-import { CutPage, FindNearest, PromptBlocks, RagFlow, ReadFiles } from './basicrag.tsx';
+import { LaptopCosine, LaptopDistance, LaptopDot, LaptopShop, SimAIPick, WhichOne, WordMap } from './vectors.tsx';
+import { LookAround, NextWord, Tokens, Training } from './llm.tsx';
+import { Cutoff, Needs, NotASearch, OpenBook, Stateless, WindowViz } from './limits.tsx';
+import { SimAICard } from './simai.tsx';
+import { CutPage, FindNearest, PromptBlocks, RagFlow, ReadFiles, WhyCosine } from './basicrag.tsx';
+import { Crash, DayOfFiles, FileCases, FrozenUpload, NoorUpload, PipelineWorker, RedisKeys, Retries, UploadToday, Workers } from './queue.tsx';
 
 export const VIZ: Record<string, ComponentType<{ arg?: string }>> = {
-  // 01 Vectors: the basics
-  'match-letters': MatchLetters, 'word-ids': WordIds, 'vector-basics': VectorBasics, 'word-scores': WordScores, 'vector-space': VectorSpace,
+  // Every chapter: SimAI so far (```viz simai N```)
+  simai: SimAICard,
+  // 01 Vectors: how computers compare things
+  'laptop-shop': LaptopShop, 'laptop-dot': LaptopDot, 'laptop-cosine': LaptopCosine, 'laptop-distance': LaptopDistance,
+  'which-one': WhichOne, 'word-map': WordMap, 'simai-pick': SimAIPick,
   // 02 How an LLM works
-  'llm-loop': LlmLoop, inside: Inside, 'leave-context': LeaveContext, 'not-a-search': NotASearch, 'tiny-model': TinyModel,
+  'next-word': NextWord, tokens: Tokens, 'look-around': LookAround, training: Training,
   // 03 Where it falls short, and the fix
-  stateless: Stateless, window: WindowViz, cutoff: Cutoff, needs: Needs, 'open-book': OpenBook,
-  // 04 Search by meaning
-  'text-vector': TextVector, measures: Measures, 'search-all': SearchAll,
-  // 05 Basic RAG
-  'rag-flow': RagFlow, 'read-files': ReadFiles, 'cut-page': CutPage, 'find-nearest': FindNearest, 'prompt-blocks': PromptBlocks,
+  stateless: Stateless, window: WindowViz, 'not-a-search': NotASearch, cutoff: Cutoff, needs: Needs, 'open-book': OpenBook,
+  // 04 Basic RAG
+  'rag-flow': RagFlow, 'read-files': ReadFiles, 'cut-page': CutPage, 'find-nearest': FindNearest, 'why-cosine': WhyCosine, 'prompt-blocks': PromptBlocks,
+  // 05 Job queues
+  'day-of-files': DayOfFiles, 'file-cases': FileCases, 'upload-today': UploadToday, 'frozen-upload': FrozenUpload, 'pipeline-worker': PipelineWorker, 'redis-keys': RedisKeys, workers: Workers, retries: Retries, crash: Crash, 'noor-upload': NoorUpload,
 };
 /** Lesson HTML with visuals in it: plain HTML around, a live component where each ```viz``` block was. */
 export function splitViz(html: string): ({ html: string } | { viz: string; arg?: string })[] {

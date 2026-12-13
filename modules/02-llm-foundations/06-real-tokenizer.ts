@@ -1,5 +1,5 @@
 // With a real model: its tokenizer
-// Step 01 built a tokenizer from Simform's text. Ask a real one (151,936 tokens) how it cuts the same sentences, and check the “4 characters per token” rule.
+// Step 02 cut text into tokens with a small tokenizer. Ask a real one (151,936 tokens) how it cuts the same sentences, and check the “4 characters per token” rule.
 // Needs the small local model (Qwen3-0.6B): start “Small LLM” on the Setup page.
 import { readFile } from 'node:fs/promises';
 import { tokens } from '../../lib/chunk.ts';

@@ -24,7 +24,7 @@ export const sql = pool as unknown as Sql;
 export const toVector = (v: number[]) => `[${v.join(',')}]`;
 
 /**
- * The tables grow as the course goes on (chapter 6 adds versions, 7 adds tenant, 10 adds context).
+ * The tables grow as the course goes on (chapter 5 adds versions, 6 adds tenant, 9 adds context).
  * Shared code asks which columns exist, so it works at every stage.
  */
 // A “yes” is remembered for 2 seconds, so a search doesn't ask Postgres about its own schema every time.

@@ -125,16 +125,17 @@ async function chat(): Promise<Live> {
   return { facts: [['accounts', accounts.map(a => `${a.name}${a.signedIn ? '' : ' (signed out)'}`).join(', ') || 'none'], ...(chosen ? [['answers with', chosen] as [string, string]] : [])], tables: tables.filter(t => t.rows.length) };
 }
 
-/** BullMQ: the job queues (stored in Redis). Chapter 6 uses “parse” and “embed”; any other queue in Redis shows up too. */
+/** BullMQ: the job queues (stored in Redis), under each chapter's prefix: chapter 5's “index” is ch05:index. Any other queue in Redis shows up too. */
 const queues = new Map<string, Queue>();
 async function bullmq(): Promise<Live> {
   const r = connectRedis({ lazyConnect: true, connectTimeout: 1500, retryStrategy: () => null, maxRetriesPerRequest: 0 });
   let names: string[];
-  try { await r.connect(); names = (await r.keys('bull:*:meta')).map(k => k.slice(5, -5)); } finally { r.disconnect(); }
-  names = [...new Set(['parse', 'embed', ...names])].sort();
+  // A queue's keys are <prefix>:<name>:…, and every queue has a <prefix>:<name>:meta key.
+  try { await r.connect(); names = (await r.keys('*:*:meta')).map(k => k.slice(0, -5)).filter(k => k.split(':').length === 2); } finally { r.disconnect(); }
+  names = [...new Set(names)].sort();
   const rows: Cell[][] = [], jobs: Cell[][] = [];
   for (const name of names) {
-    if (!queues.has(name)) queues.set(name, makeQueue(name));
+    if (!queues.has(name)) { const [prefix, queue] = name.split(':') as [string, string]; queues.set(name, makeQueue(queue, prefix)); }
     const q = queues.get(name)!;
     const [c, workers] = await Promise.all([q.getJobCounts('waiting', 'prioritized', 'active', 'delayed', 'completed', 'failed'), q.getWorkersCount()]);
     rows.push([name, num(c.waiting! + c.prioritized!), num(c.active!), num(c.delayed!), num(c.completed!), num(c.failed!), String(workers)]);
@@ -142,7 +143,7 @@ async function bullmq(): Promise<Live> {
       jobs.push([name, String(j.id ?? '').slice(0, 10), await j.getState(), String(j.attemptsMade), j.timestamp ? new Date(j.timestamp).toLocaleTimeString('en-GB') : '–', j.failedReason ?? null, JSON.stringify(j.data)]);
   }
   return {
-    facts: [['stored in', 'Redis, localhost:6379 (keys bull:<queue>:…)'], ['code', 'lib/queue.ts, lib/pipeline.ts'], ['queues', names.join(', ')]],
+    facts: [['stored in', 'Redis, localhost:6379 (keys <chapter>:<queue>:…, like ch05:index:wait)'], ['code', 'lib/queue.ts, lib/background.ts'], ['queues', names.join(', ') || 'none yet']],
     tables: [
       { title: 'queues', columns: ['queue', 'waiting', 'running', 'retrying', 'done', 'failed', 'workers'], rows },
       { title: 'recent jobs', columns: ['queue', 'id', 'state', 'attempts', 'added', 'error', 'data'], rows: jobs },

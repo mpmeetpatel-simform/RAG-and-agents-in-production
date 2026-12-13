@@ -1,6 +1,6 @@
 // ① Read a file
 // Leo's answer is in the handbook, a PDF. Read it into plain text, and keep each section's heading and page.
-// Try others: node modules/05-basic-rag/01-read-a-file.ts data/docs/simform/leave-policy.docx
+// Try others: node modules/04-basic-rag/01-read-a-file.ts data/docs/simform/leave-policy.docx
 import { parseFile } from '../../lib/parse.ts';
 
 const file = process.argv[2] ?? 'data/docs/simform/employee-handbook-2026.pdf';

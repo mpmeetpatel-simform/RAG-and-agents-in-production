@@ -1,5 +1,6 @@
-// The playground: basic RAG (chapter 5). Ask Simform's documents; every answer shows how it was found:
-// the question's vector, the Qdrant search, the prompt, the model call.
+// The playground's chat: basic RAG (chapter 4). Ask Simform's documents; every answer shows how it was found:
+// the question's vector, the Qdrant search, the prompt, the model call. Each chapter's tab has its own chat,
+// over its own collection (ch04, ch05).
 import { ArrowUp, Binary, Bot, Brain, Check, ChevronDown, ChevronRight, Database, File, ListTree, LoaderCircle, Search, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { highlight } from './highlight.ts';
@@ -25,16 +26,15 @@ type ModelInfo = { id: string; name: string; contextWindow: number | null; effor
 type Details = { default: string; accounts: { account: string; models: ModelInfo[] }[] };
 type Usage = { account: string; plan: string | null; meters: { id: string; label: string; unit: string; percentUsed?: number; remaining?: number; resetAt?: number }[] }[];
 
-/** Leo's questions, from the story: each one shows something basic RAG does. */
-const EXAMPLES = [
-  'How many days off do I get?',
-  'We’re having a baby in May. How long can I take?',
-  'When do I need a doctor’s note?',
-  'Can I bring my dog to the office?',
-];
+/** Leo's questions, from the story: each one shows something basic RAG does. Chapter 5's: whatever was uploaded, Noor's contracts too. */
+const EXAMPLES: Record<Chapter, string[]> = {
+  4: ['How many days off do I get?', 'We’re having a baby in May. How long can I take?', 'When do I need a doctor’s note?', 'Can I bring my dog to the office?'],
+  5: ['Who supplies Simform’s laptops, and how fast?', 'What is the notice period with Oakpoint Media?', 'How many days off do I get?'],
+};
+export type Chapter = 4 | 5;
 
 /** Chat state lives in App, so switching pages doesn't lose the conversation. */
-export function useChat() {
+export function useChat(chapter: Chapter = 4) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [settings, setSettings] = useState<Settings>({ account: '', model: '', effort: '' });
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ export function useChat() {
     setBusy(true);
     const update = (patch: Partial<typeof reply>) => { Object.assign(reply, patch); setMessages(prev => [...prev.slice(0, -1), { ...reply }]); };
     try {
-      const res = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ question, history, ...settings }) });
+      const res = await fetch('/api/chat', { method: 'POST', body: JSON.stringify({ chapter, question, history, ...settings }) });
       if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? res.statusText);
       // The AI SDK's UI message stream: server-sent events, one JSON object per "data:" line.
       const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
@@ -80,7 +80,7 @@ export function useChat() {
     update({ done: true });
     setBusy(false);
   }
-  return { messages, settings, setSettings, busy, send, clear: () => setMessages([]) };
+  return { chapter, messages, settings, setSettings, busy, send, clear: () => setMessages([]) };
 }
 type ChatState = ReturnType<typeof useChat>;
 
@@ -149,10 +149,14 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
   const [closed, setClosed] = useState<number[]>([]); // timelines the user folded away; all start open
   const bottom = useRef<HTMLDivElement>(null);
   const { settings: s, setSettings } = chat;
-  const loadStore = () => fetch('/api/index').then(r => r.json()).then(setStore, () => setStore({ error: 'unreachable' }));
+  const loadStore = chat.chapter === 5
+    ? () => fetch('/api/ch5').then(r => r.json()).then(d => setStore(d.error ? { error: d.error } : { chunks: d.chunks ?? 0, files: d.names }), () => setStore({ error: 'unreachable' }))
+    : () => fetch('/api/index').then(r => r.json()).then(setStore, () => setStore({ error: 'unreachable' }));
 
   useEffect(() => { fetch('/api/status').then(r => r.json()).then(setStatus); fetch('/api/models/details').then(r => r.json()).then(setModels); loadStore(); }, []);
   // The account's limits, read again after every answer.
+  // Chapter 5's store changes while workers run: read its size again every few seconds.
+  useEffect(() => { if (chat.chapter !== 5) return; const t = setInterval(loadStore, 3000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!chat.busy) fetch('/api/usage').then(r => r.json()).then(u => !u.error && setUsage(u), () => {}); }, [chat.busy]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [chat.messages]);
   useEffect(() => { const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest?.('.pop, .chip')) setPop(''); }; addEventListener('click', close); return () => removeEventListener('click', close); }, []);
@@ -163,16 +167,16 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
   const modelLabel = s.model || `Auto (${details?.default ?? '…'})`;
   const efforts = chosen?.efforts ?? [];
   const fmtK = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
-  const dots: [string, string][] = [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['chat', 'ChatGPT']];
+  const dots: [string, string][] = [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ...(chat.chapter === 5 ? [['redis', 'Redis'] as [string, string]] : []), ['chat', 'ChatGPT']];
 
   return (
     <>
       <div className="scroll"><div className="col chat-col">
         {chat.messages.length === 0 && (
           <div className="empty">
-            <p>Ask Simform's documents, the way Leo would. Every answer shows how it was found.</p>
+            <p>{chat.chapter === 5 ? 'Ask what chapter 5’s SimAI holds: whatever was uploaded on the left. Delete or change a file, then ask again.' : 'Ask Simform’s documents, the way Leo would. Every answer shows how it was found.'}</p>
             <div className="examples" style={{ justifyContent: 'center' }}>
-              {EXAMPLES.map(q => <button key={q} className="btn outline xs" disabled={chat.busy} onClick={() => chat.send(q)}>{q}</button>)}
+              {EXAMPLES[chat.chapter].map(q => <button key={q} className="btn outline xs" disabled={chat.busy} onClick={() => chat.send(q)}>{q}</button>)}
             </div>
           </div>
         )}
@@ -193,7 +197,7 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
       </div></div>
 
       <div className="col composer-wrap">
-        <IndexCard store={store} onDone={loadStore} />
+        {chat.chapter === 4 && <IndexCard store={store} onDone={loadStore} />}
         {pop === 'models' && <div className="pop open models">
           <div className="opt" onClick={() => { setSettings({ ...s, account: '', model: '' }); setPop(''); }}>
             <span className="tile"><Sparkles /></span><span className="name">Auto<span className="id mono">first mini model, rotate accounts</span></span>{!s.model && <span className="end"><Check /></span>}</div>
@@ -216,7 +220,7 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
           <div className="toolbar">
             <button className="chip" onClick={() => setPop(pop === 'models' ? '' : 'models')}><span className="brandtile">G</span>{modelLabel}<ChevronDown /></button>
             {efforts.length > 0 && <button className="chip" onClick={() => setPop(pop === 'effort' ? '' : 'effort')}>Effort: {s.effort || 'default'}</button>}
-            <span className="chip" style={{ cursor: 'default' }} title="The model reads the 5 nearest chunks"><Database />Qdrant · reads 5 chunks</span>
+            <span className="chip" style={{ cursor: 'default' }} title="The model reads the 5 nearest chunks"><Database />Qdrant ch0{chat.chapter} · reads 5 chunks</span>
             <div className="right">
               {chat.messages.length > 0 && <button className="btn ghost xs muted" onClick={chat.clear}>New chat</button>}
               <button className="send" onClick={submit} disabled={chat.busy}>{chat.busy ? <LoaderCircle className="spin" /> : <ArrowUp />}</button>

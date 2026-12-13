@@ -1,71 +1,103 @@
-# Vectors: the basics
+# Vectors: how computers compare things
 
-> A computer can't tell that “days off” means “annual leave”. It only does arithmetic. So meaning has to become numbers.
+> Amazon can't read your mind. It turns what you want, and every laptop, into numbers, and compares the numbers. SimAI will too.
 
-You work at **Simform**, a company of 400 people. **Priya** runs HR. Her team answers the same questions all day, so she asks you to make the intranet answer them. Everything in this course is built on one idea: turning words into numbers. This chapter is that idea, from zero. Press **Next** on each picture.
+**Simform all-hands.** The CTO, Arjun, announces **SimAI**: ask anything about Simform, get an answer with its source.
 
-## The problem: search matches letters
+- **Priya** (HR) goes first: her team answers leave questions 50 times a week.
+- **Leo** (Support) tests it: “How many days off do I get?”
+- **You** build it, starting from zero.
 
-**Leo** from Support wants to know how many days off he gets. He types his question into the intranet search box.
+**How can a computer know “days off” means “annual leave”?** The same way Amazon knows which laptop to show you.
 
-```viz
-match-letters
-```
+## The laptop shop
 
-- Search looks for the **same letters**. It has no idea what words **mean**.
-- “days off” and “annual leave” mean the same thing, but share no letters, so search can't connect them.
-
-## Computers only understand numbers
-
-A computer can add, subtract and compare numbers. That's all. To work with words, each word has to become numbers first. Let's try the obvious ways.
+**Amazon can't read minds. It reads numbers: every laptop gets three scores, 0 to 10. Then three people walk in.**
 
 ```viz
-word-ids
+laptop-shop
 ```
 
-- Giving each word **one number** fails: the numbers are just an order, and say nothing about meaning.
-- Giving each word a **list with a single 1** (called **one-hot**) fails too: every word is equally different from every other.
-- What we need: a **short list of numbers** for each word, where words that mean the same get **similar numbers**.
+- A laptop is a list of numbers: Gamer Pro = `[10, 8, 2]` (gaming, battery, lightweight). That list is a **vector**.
+- **Person A** strongly likes gaming. **Person B** wants something similar to the Gamer Pro. **Person C** wants exactly `[10, 8, 2]`.
+- Three different wishes, so three different ways to compare.
 
-## What a vector is
+## Person A: strongly likes something → dot product
 
-> **Everyday example:** “walk 3 blocks east and 2 blocks north” is two numbers, [3, 2]. Those two numbers tell you exactly where you end up. That's a vector.
+**“I love gaming. The more power, the better.” Gamer Pro `[10, 8, 2]` or Gamer Lite `[5, 4, 1]`?**
 
 ```viz
-vector-basics
+laptop-dot
 ```
 
-- A **vector** is just a **list of numbers**, in a fixed order, like [3, 2].
-- Its **dimension** is how many numbers are in the list. [3, 2] has dimension 2.
-- With 2 numbers you can draw it as an **arrow**. Every arrow has a **length** (how long) and a **direction** (which way it points).
-- A colour is also a vector: [red, green, blue]. Similar colours have similar numbers. Words will work the same way.
-- A computer keeps each number in **4 bytes** of memory. 1,024 numbers take 4,096 bytes.
+- Multiply feature by feature, add up: Gamer Pro **168**, Gamer Lite **84**.
+- Same balance, but Gamer Pro has twice the power, so it scores twice as high. More = better.
+- Cosine would call them a tie: it can't see strength. Dot product = **scoring**.
 
-## Words as vectors
+## Person B: looks for something similar → cosine
 
-> **Everyday example:** you can guess a stranger's job from the people they spend time with. Words are the same: you can guess what a word means from the words around it.
+**“I like the Gamer Pro `[10, 8, 2]`. Show me laptops like it.”**
 
 ```viz
-word-scores
+laptop-cosine
 ```
 
-- Give each word a few scores (how much is it about time off? about money?). Its list of scores is its **vector**.
-- Scoring every word by hand is impossible, so computers **learn** the numbers by reading billions of sentences.
-- Words that appear in the **same kinds of sentences** end up with **similar vectors**.
-- Real word vectors have hundreds or thousands of numbers. The numbers have no names: only the computer knows what each one stands for.
+- Gamer Lite `[5, 4, 1]` is half the size, but the same shares: 50% gaming, 40% battery, 10% light. Cosine = **1**.
+- Dot product would pick Maxed-out `[10, 10, 10]`, just because its numbers are bigger.
+- Cosine = **comparing direction**: the same pattern, whatever the size.
 
-## How close? The angle
+## Person C: wants exactly this → distance
 
-> **Everyday example:** two people pointing the same way are looking at the same thing, even if one arm is longer. Only the direction matters.
+**“I need exactly gaming 10, battery 8, lightweight 2.” Which laptop is closest?**
 
 ```viz
-vector-space
+laptop-distance
 ```
 
-- Words with similar meaning have vectors that **point the same way**.
-- **Cosine similarity** is a score for how much two arrows point the same way: **1** = same direction, **0** = unrelated, **−1** = opposite.
-- Length doesn't count, only direction.
+- Gap on each feature, squared, added up, square-rooted: Gamer Pro **0**, All-rounder **1.41**, Maxed-out **8.25**, Travel slim **11.75**.
+- Dot product would pick Maxed-out again: too much is a miss for Person C.
+- Distance = **measuring closeness**: 0 means exactly what was asked for.
 
-## Next problem
+## Which one, when?
 
-One word gets one vector. But Leo can ask “How much **leave** do I have?” (time off) and also “Can I **leave** early on Friday?” (go home). Same word, two meanings, and only one vector. The numbers for a word need to depend on the sentence around it. An LLM does exactly that, and the next chapter opens one up.
+**The easiest way to tell them apart.**
+
+```viz
+which-one
+```
+
+- Strongly likes something → **dot product** (scoring). Looks for similar → **cosine** (comparing direction). Wants exactly this → **distance** (measuring closeness).
+- Real systems combine them: cosine to find candidate products, then a dot-product score plus business factors (price, stock, reviews) to rank them.
+
+*These are possible ways to design a recommendation system, not a claim that Amazon uses these exact three calculations for laptops. The scores are made up to show the idea; the maths on them is real.*
+
+## Words as numbers
+
+**Back to SimAI. Leo writes “vacation”, the handbook says “leave”. Can words get scores too?**
+
+```viz
+word-map
+```
+
+- Score words like laptops: about time off? about money? (Two scores, so they fit on a map.)
+- “vacation” and “leave” have the same mix, with no letters in common.
+- Real models **learn** about 1,000 numbers per word, from text (chapter 2).
+
+## SimAI: Which page answers Leo?
+
+**Leo's question is one line. The handbook's pages are long. Which measure finds the right page?**
+
+```viz
+simai-pick
+```
+
+- Make the pages longer or shorter, then try each measure. Which one always finds the leave page?
+- Whichever it is, it's how SimAI will find “annual leave” for “days off” (chapter 4).
+
+## SimAI so far, and the next problem
+
+```viz
+simai 1
+```
+
+SimAI can compare words, but it can't **write a reply**. And “**leave**” means time off *or* going home, with one vector. Next: the LLM.

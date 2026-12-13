@@ -88,7 +88,41 @@ export function WindowViz() {
   );
 }
 
-// ================================================================ 3 · Frozen and public: it never read Simform's files, and guesses anyway
+// ================================================================ 3a · Answers from memory: the text is gone, only numbers are left
+export function NotASearch() {
+  const [at, setAt] = useState(0);
+  const say = [
+    <>Training: the model reads a huge amount of public text and turns it into <b>numbers</b> (its weights).</>,
+    <>Then the text is <b>gone</b>. Answering is guessing from those numbers, not looking anything up.</>,
+  ];
+  const faded = at === 1 ? 0.25 : 1;
+  return (
+    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="illustration" />a sketch.</>}>
+      <svg viewBox="0 0 640 170" style={{ maxWidth: 640 }}>
+        <defs><marker id="nas-a" viewBox="0 0 10 10" refX={9} refY={5} markerWidth={7} markerHeight={7} orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--foreground)" /></marker></defs>
+        <text x={74} y={18} textAnchor="middle" fontSize={12} fill="var(--muted-foreground)">public text</text>
+        {[0, 1, 2, 3, 4, 5].map(k => { const x = 14 + (k % 3) * 42, y = 28 + Math.floor(k / 3) * 54; return <g key={k} opacity={faded}>
+          <rect x={x} y={y} width={34} height={44} rx={3} fill="var(--background)" stroke="var(--foreground)" />
+          {[0, 1, 2, 3].map(l => <line key={l} x1={x + 6} x2={x + 28 - (l % 2) * 8} y1={y + 11 + l * 7} y2={y + 11 + l * 7} stroke="var(--muted-foreground)" />)}</g>; })}
+        {at === 1 && <text x={74} y={160} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--foreground)">not kept</text>}
+        <path d="M150 80 H 228" stroke="var(--foreground)" markerEnd="url(#nas-a)" />
+        <text x={189} y={72} textAnchor="middle" fontSize={11} fill="var(--muted-foreground)">training</text>
+        <rect x={238} y={34} width={144} height={92} rx={8} fill="none" stroke="var(--foreground)" strokeWidth={1.5} />
+        {Array.from({ length: 30 }, (_, k) => <rect key={k} x={251 + (k % 6) * 20} y={46 + Math.floor(k / 6) * 14} width={14} height={8} rx={2} fill="var(--foreground)" opacity={0.2 + ((k * 37) % 10) / 14} />)}
+        <text x={310} y={146} textAnchor="middle" fontSize={12} fill="var(--foreground)">weights: only numbers</text>
+        {at === 1 && <g className="rise">
+          <text x={310} y={20} textAnchor="middle" fontSize={13} fill="var(--foreground)">“How many days off?” →</text>
+          <path d="M392 80 H 462" stroke="var(--foreground)" markerEnd="url(#nas-a)" />
+          <rect x={472} y={56} width={160} height={48} rx={8} fill="var(--foreground)" />
+          <text x={552} y={77} textAnchor="middle" fontSize={13} fill="var(--background)">a likely answer</text>
+          <text x={552} y={94} textAnchor="middle" fontSize={11} fill="var(--background)" opacity={0.7}>no page to point at</text>
+        </g>}
+      </svg>
+    </Walk>
+  );
+}
+
+// ================================================================ 3c · Frozen and public: it never read Simform's files, and guesses anyway
 const TINY_SAYS = generate(trainNgram(TINY_WEB), 'At Simform, the primary caregiver gets').join(' ').replace(' .', '.');
 
 export function Cutoff() {
@@ -98,7 +132,7 @@ export function Cutoff() {
     <>Ask about Simform anyway and it still answers, with a <b>guess</b> that sounds sure.</>,
   ];
   return (
-    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="illustration" />the timeline. <Kind k="computed" />the guess: chapter 2's tiny model.</>}>
+    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="illustration" />the timeline. <Kind k="computed" />the guess: a tiny model trained in your browser on made-up companies' rules.</>}>
       <svg viewBox="0 0 640 120" style={{ maxWidth: 640 }}>
         <rect x={10} y={20} width={380} height={30} rx={6} fill="var(--foreground)" opacity={0.75} />
         <text x={200} y={40} textAnchor="middle" fontSize={13} fill="var(--background)">public web, books, code: what it learned</text>

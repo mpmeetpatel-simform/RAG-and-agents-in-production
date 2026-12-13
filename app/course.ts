@@ -10,11 +10,12 @@ export const ROOT = join(import.meta.dirname, '..');
 const MODULES = join(ROOT, 'modules');
 
 export const PHASES = [
-  { n: 0, name: 'Foundations', desc: 'Vectors, what an LLM is, why it needs RAG, and search by meaning' },
-  { n: 1, name: 'Build RAG', desc: 'Files, chunks, vectors, search and answers with sources' },
+  { n: 0, name: 'Foundations', desc: 'Vectors, what an LLM is, and why it needs RAG' },
+  { n: 1, name: 'SimAI v1', desc: 'Basic RAG over HR’s files: read, cut, find, answer with sources' },
+  { n: 2, name: 'Scale', desc: 'SimAI for the whole company: thousands of files, indexed in the background' },
 ];
 // Which phase each chapter belongs to (index 0 = chapter 1).
-const PHASE_OF = [0, 0, 0, 0, 1];
+const PHASE_OF = [0, 0, 0, 1, 2];
 
 // input: what the script reads from the command line, with its default (shown as a labelled box).
 // manual: why this step waits for a press of Run (slow, or it changes data). Other steps run as soon as they're opened.
@@ -52,11 +53,12 @@ function parseReadme(md: string) {
   const lede = head.match(/^> (.+)$/m)?.[1]?.trim() ?? '';
   const intro = head.replace(/^# .+$/m, '').replace(/^> .+$/m, '').trim();
   const all = sections.map(s => { const [first = '', ...rest] = s.split('\n'); return { title: first.trim(), body: rest.join('\n').trim() }; });
-  const nextPart = all.find(p => p.title === 'Next problem');
+  const nextPart = all.find(p => /next problem/i.test(p.title));
   return {
     title, lede: html(lede).replace(/^<p>|<\/p>\s*$/g, ''), intro: toHtml(intro),
-    parts: all.filter(p => p !== nextPart).map(p => ({ title: p.title, html: toHtml(p.body) })),
-    next: nextPart ? html(nextPart.body).replace(/^<p>|<\/p>\s*$/g, '') : null,
+    // The next problem is the chapter's last slide too: the story's hook into the next chapter.
+    parts: all.map(p => ({ title: p.title, html: toHtml(p.body) })),
+    next: nextPart ? html(nextPart.body.replace(/```viz[\s\S]*?```/g, '').trim()).replace(/^<p>|<\/p>\s*$/g, '') : null,
   };
 }
 
@@ -68,10 +70,10 @@ async function readStep(folder: string, file: string): Promise<Step> {
   const manual = text.match(/^\/\/ @manual (.+)$/m)?.[1];
   // The script's own argument and its default, e.g. const question = process.argv.slice(2).join(' ') || 'How many…'
   const arg = text.match(/const (\w+) = .*?process\.argv(?:\[2\]|\.slice\(2\)\.join\(' '\))\s*(?:\?\?|\|\|)\s*'?([^'\)\n]+)'?/);
-  const input = arg ? { label: ({ question: 'Your question', limit: 'How many questions' } as Record<string, string>)[arg[1]!] ?? 'File', value: arg[2]! } : undefined;
+  const input = arg ? { label: ({ question: 'Your question', limit: 'How many questions', count: 'How many files' } as Record<string, string>)[arg[1]!] ?? 'File', value: arg[2]! } : undefined;
   return { file, title: comments[0] ?? file, why: comments[1] ?? '', kind: file.endsWith('.ts') ? 'run' : 'read', input, manual,
-    // Postgres arrives in chapter 5, at the step that creates the tables: before that, the shared code that could reach it is never called.
-    uses: [...await usesOf(join(MODULES, folder, file))].filter(u => u !== 'db' || Number(folder.slice(0, 2)) > 5 || (Number(folder.slice(0, 2)) === 5 && Number(file.slice(0, 2)) >= 8)) };
+    // Postgres arrives after chapter 5 (Qdrant and Redis until then): before that, the shared code that could reach it is never called.
+    uses: [...await usesOf(join(MODULES, folder, file))].filter(u => u !== 'db' || Number(folder.slice(0, 2)) > 5) };
 }
 
 /** Does a file reach Postgres or the queues, directly or through the shared lib/ code it imports? */

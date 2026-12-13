@@ -15,4 +15,4 @@ console.log(`POST /collections/${qdrant.COLLECTION}/points/query`, JSON.stringif
 const started = performance.now();
 const hits = await retrieve(question, 5, vector);
 for (const h of hits) console.log(`${h.score.toFixed(3)}  ${h.path} › ${h.heading}\n       ${h.content.slice(0, 100)}…\n`);
-console.log(`${Math.round(performance.now() - started)} ms. Try your own: node modules/05-basic-rag/04-search.ts when do I need a doctor's note`);
+console.log(`${Math.round(performance.now() - started)} ms. Try your own: node modules/04-basic-rag/04-search.ts when do I need a doctor's note`);

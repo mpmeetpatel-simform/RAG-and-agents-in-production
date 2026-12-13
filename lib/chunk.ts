@@ -1,12 +1,12 @@
-// Cut parsed documents into chunks. Chapter 5 compares these strategies.
+// Cut parsed documents into chunks. Chapter 4 compares these strategies.
 import type { Block, Parsed } from './parse.ts';
 
 export type Chunk = { text: string; heading: string; page?: number; context?: string };
 
-/** Chapter 10: where the chunk sits in its document, e.g. "Team page: Legal › Rhythm". */
+/** Chapter 9: where the chunk sits in its document, e.g. "Team page: Legal › Rhythm". */
 export const header = (title: string, heading: string) => (heading.startsWith(title) ? heading : `${title} › ${heading}`);
 
-/** The text we embed. With context (chapter 10), the vector also knows which document and section the text is from. */
+/** The text we embed. With context (chapter 9), the vector also knows which document and section the text is from. */
 export const toEmbed = (c: Chunk) => (c.context ? `${c.context}\n\n${c.text}` : c.text);
 
 /** Rough token count: about 4 characters per token for English. Chapter 2 checks this against the real tokenizer. */

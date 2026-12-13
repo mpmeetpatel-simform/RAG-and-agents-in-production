@@ -1,5 +1,5 @@
 // With a real model: the next word
-// Steps 01–05 with toys; now the same loop on a real model's weights. Look at its top 5 guesses for the next token, then ask it about Simform.
+// Steps 01–04 with toys; now the same loop on a real model's weights. Look at its top 5 guesses for the next token, then ask it about Simform.
 // Needs the small local model (Qwen3-0.6B): start “Small LLM” on the Setup page.
 import '../../lib/env.ts'; // reads .env (the URLs of the local models)
 const server = process.env.NEXT_URL ?? 'http://localhost:8084';

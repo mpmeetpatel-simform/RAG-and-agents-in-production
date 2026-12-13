@@ -19,7 +19,9 @@ import { round, type Call } from '../lib/calls.ts';
 import { search } from '../lib/search.ts';
 import * as qdrant from '../lib/qdrant.ts';
 import { SIMFORM_DOCS, doclingUp, indexAll, K, retrieve } from '../lib/rag.ts';
-import { listFiles } from '../lib/ingest.ts';
+import { DOCS, listFiles } from '../lib/ingest.ts';
+import * as ch5 from '../lib/background.ts';
+import { LARGE, noorsUpload } from '../data/make-legal.ts';
 import { PHASES, readCourse, readModule, ROOT, stepPath } from './course.ts';
 import { dbSnapshot, queueSnapshot, sampleRows } from './inspect.ts';
 import { BUILT_IN, live, type LiveId } from './live.ts';
@@ -68,13 +70,15 @@ async function scoreboard() {
 }
 
 type ChatBody = {
+  chapter?: 4 | 5; // whose SimAI answers: chapter 4's collection (ch04) or chapter 5's (ch05)
   question: string; history?: { role: 'user' | 'assistant'; content: string }[]; account?: string; model?: string;
   effort?: string; // reasoning effort, if the model offers it (low … max)
 };
 
-/** The playground: basic RAG (chapter 5). Embed the question, find the nearest chunks in Qdrant, prompt, answer.
- *  Each step is sent to the browser as it happens, with what it really did. */
+/** The playground: basic RAG (chapter 4). Embed the question, find the nearest chunks in Qdrant, prompt, answer.
+ *  Each step is sent to the browser as it happens, with what it really did. Chapter 5's tab searches its own collection. */
 function chat(body: ChatBody) {
+  const store = body.chapter === 5 ? ch5.store : qdrant.ch4;
   const stream = createUIMessageStream({
     async execute({ writer }) {
       const step = (id: string, data: Record<string, unknown>) => writer.write({ type: `data-step`, id, data: { id, ...data } } as never);
@@ -95,8 +99,8 @@ function chat(body: ChatBody) {
           () => embedQuery(question), v => `${EMBED_MODEL} · ${v.length.toLocaleString('en')} numbers`);
         writer.write({ type: 'data-embedding', data: { model: EMBED_MODEL, vector: round(vector) } } as never);
         const request = { ...qdrant.searchRequest(vector, K), query: `[the ${vector.length.toLocaleString('en')} numbers above]` };
-        writer.write({ type: 'data-query', data: { url: `POST ${qdrant.QDRANT_URL}/collections/${qdrant.COLLECTION}/points/query`, body: JSON.stringify(request, null, 2) } } as never);
-        const hits = await run('search', ['Searching Qdrant', 'Searched Qdrant'], `nearest ${K}`, () => retrieve(question, K, vector), h => `${h.length} nearest chunks`);
+        writer.write({ type: 'data-query', data: { url: `POST ${qdrant.QDRANT_URL}/collections/${store.name}/points/query`, body: JSON.stringify(request, null, 2) } } as never);
+        const hits = await run('search', ['Searching Qdrant', 'Searched Qdrant'], `nearest ${K}`, () => retrieve(question, K, vector, store), h => `${h.length} nearest chunks`);
         writer.write({ type: 'data-sources', data: hits } as never);
 
         const user = buildPrompt(question, hits);
@@ -142,6 +146,15 @@ function indexStream() {
   });
   return new Response(body, { headers: { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' } });
 }
+
+// ------------------------------------------------------------------ chapter 5's Playground tab
+// Its own data only (lib/space.ts): files in data/large/ch05/, Redis keys ch05:…, Qdrant collection ch05.
+// The app runs workers for its queue as soon as the tab is opened; steps and `pnpm worker` can add more.
+let ch5Worker: ReturnType<typeof ch5.startIndexWorkers> | null = null;
+const worker5 = () => (ch5Worker ??= ch5.startIndexWorkers({ concurrency: 2 }));
+const ch5Api = (fn: (req: Request) => Promise<unknown>) => async (req: Request) => {
+  try { worker5(); return json(await fn(req)); } catch (e) { return fail(e, 503); }
+};
 
 // An older copy of the app (or anything else) on the port? Stop it, so this one always starts.
 const PORT = Number(process.env.PORT ?? 4000);
@@ -223,6 +236,44 @@ const api = router({
     } catch (e) { return fail(e, 503); }
   },
   '/api/chat': { POST: async req => chat((await req.json()) as ChatBody) },
+  // Chapter 5's tab: what the queue and SimAI's file list hold, and every way to change a file.
+  '/api/ch5': ch5Api(async () => ({ ...(await ch5.snapshot()), concurrency: worker5().concurrency })),
+  '/api/ch5/upload': { POST: ch5Api(async req => {
+    const form = await req.formData();
+    const files = await Promise.all(form.getAll('files').filter((f): f is File => typeof f !== 'string')
+      .map(async f => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
+    return { queued: await ch5.uploadBytes(files, await doclingUp()) };
+  }) },
+  '/api/ch5/seed': { POST: ch5Api(async req => {
+    const { set, count } = (await req.json()) as { set: 'simform' | 'legal'; count?: number };
+    const ocr = await doclingUp();
+    if (set === 'simform') return { queued: await ch5.uploadFiles(await listFiles(SIMFORM_DOCS), DOCS, { ocr }) };
+    return { queued: await ch5.uploadFiles((await noorsUpload()).slice(0, Math.max(1, Math.min(3000, Number(count) || 100))), LARGE, { ocr }) };
+  }) },
+  '/api/ch5/file': {
+    GET: ch5Api(async req => ({ text: await ch5.readText(new URL(req.url).searchParams.get('name') ?? '') })),
+    POST: ch5Api(async req => {
+      const { action, name, text } = (await req.json()) as { action: 'again' | 'edit' | 'duplicate' | 'delete'; name: string; text?: string };
+      if (action === 'again') return { queued: await ch5.queueAgain([name]) };
+      if (action === 'edit') return { queued: await ch5.editFile(name, String(text ?? '')) };
+      if (action === 'duplicate') return { queued: [await ch5.duplicateFile(name)] };
+      if (action === 'delete') { await ch5.deleteFile(name); return { queued: [name] }; }
+      throw new Error('Unknown action');
+    }),
+  },
+  '/api/ch5/workers': { POST: ch5Api(async req => {
+    const { concurrency, paused } = (await req.json()) as { concurrency?: number; paused?: boolean };
+    if (concurrency) worker5().concurrency = Math.max(1, Math.min(16, Math.round(concurrency)));
+    if (paused !== undefined) await ch5.setPaused(paused);
+    return { ok: true };
+  }) },
+  // Stop this app's worker first: a job finishing after the reset would write its file back into the list.
+  '/api/ch5/reset': { POST: ch5Api(async () => {
+    const w = ch5Worker; ch5Worker = null;
+    await w?.close(true);
+    await ch5.resetChapter();
+    return { ok: true };
+  }) },
   // The playground's store: how many chunks Qdrant holds, and a button to index Simform's files.
   '/api/index': {
     GET: async () => { try { return json({ chunks: await qdrant.count(), files: (await listFiles(SIMFORM_DOCS)).length }); } catch (e) { return fail(e, 503); } },

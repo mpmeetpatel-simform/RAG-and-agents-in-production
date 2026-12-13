@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Chat, useChat, type Hit } from './chat.tsx';
+import { useChat, type Chapter, type Hit } from './chat.tsx';
+import { Playground, PlaygroundPicker } from './playground.tsx';
 import { pad } from './features.ts';
 import { Setup } from './setup.tsx';
 import { CodeView, DbView, QueueView, type DbSnap, type QueueSnap } from './workbench.tsx';
@@ -42,7 +43,8 @@ function App() {
   const [presenting, setPresenting] = useState(false);
   const [fromEnd, setFromEnd] = useState(false); // Back in the slides lands on the previous page's last slide
   const [outputs, setOutputs] = useState<Record<string, Output>>({});
-  const chat = useChat();
+  const chats = { 4: useChat(4), 5: useChat(5) }; // one chat per Playground tab, each over its own chapter's data
+  const [playground, setPlayground] = useStored<Chapter>('playground', 4);
 
   const load = () => fetch('/api/course').then(r => r.json()).then(setCourse);
   useEffect(() => { load(); }, []);
@@ -108,6 +110,7 @@ function App() {
           {inModule ? (
             <div className="crumb"><span>{course.phases[mod.phase]!.name}</span><ChevronRight /><b>{pad(mod.n)} · {mod.title}</b></div>
           ) : <div className="crumb"><b>{({ map: 'Course map', playground: 'Playground', documents: 'Documents', setup: 'Setup' } as Record<string, string>)[view]}</b></div>}
+          {view === 'playground' && <PlaygroundPicker chapter={playground} onChange={setPlayground} />}
           {inModule && tabs.length > 1 && <div className="seg">{tabs.map(([v, name]) => <button key={v} className={v === view ? 'on' : ''} onClick={() => show(v)}>{name}</button>)}</div>}
           <div className="head-right">
             {here >= 0 && <>
@@ -125,7 +128,7 @@ function App() {
         {view === 'map' && <CourseMap course={course} progress={progress} onOpen={open} />}
         {view === 'learn' && <Learn key={mod.folder} lesson={mod} eyebrow={`Chapter ${pad(mod.n)} · ${course.phases[mod.phase]!.name}`} pager={pager} onDone={() => nextPage && goTo(nextPage)} active={!presenting} />}
         {!presenting && content}
-        {view === 'playground' && <Chat chat={chat} onSource={(hit, n) => setPanel({ kind: 'source', hit, n })} />}
+        {view === 'playground' && <Playground chapter={playground} chats={chats} onSource={(hit, n) => setPanel({ kind: 'source', hit, n })} />}
         {view === 'setup' && <Setup />}
       </main>
 
@@ -438,7 +441,7 @@ function Results({ current, level, showP95, showOrder, pager }: { current: numbe
   const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => { fetch('/api/scoreboard').then(r => r.json()).then(setRows); }, []);
   if (!rows) return null;
-  const num = (r: Row) => (/^\d+$/.test(r.module) ? Number(r.module) - 1 : null); // the file says chapter 5; the app counts from 0
+  const num = (r: Row) => (/^\d+$/.test(r.module) ? Number(r.module) - 1 : null); // the file says chapter 4; the app counts from 0
   const shown = rows.filter(r => num(r) === null || num(r)! <= level);
   const mine = shown.filter(r => num(r) === current), before = shown.filter(r => num(r) !== null && num(r)! < current).at(-1);
   const anyCorrect = shown.some(r => r.correct !== null);
@@ -492,8 +495,9 @@ function SidePanel({ panel, mod, doneCount, onClose, onSetup }: { panel: Panel; 
   }
   // What each chapter's code needs running (0 = chapter 01).
   const NEEDS: Record<number, [string, string][]> = {
-    1: [['nextWord', 'Small LLM'], ['chat', 'ChatGPT']], 2: [['chat', 'ChatGPT']], 3: [['embedder', 'Embedder']],
-    4: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
+    1: [['nextWord', 'Small LLM'], ['chat', 'ChatGPT']], 2: [['chat', 'ChatGPT']],
+    3: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
+    4: [['redis', 'Redis'], ['embedder', 'Embedder'], ['qdrant', 'Qdrant']],
   };
   const needs = NEEDS[mod.n] ?? [];
   return (

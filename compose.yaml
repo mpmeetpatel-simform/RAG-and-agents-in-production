@@ -2,7 +2,7 @@
 # Start and stop them on the app's Setup page.
 services:
   qdrant:
-    # The vector database for basic RAG (chapter 5): stores each chunk's vector and finds the nearest.
+    # The vector database for basic RAG (chapter 4): stores each chunk's vector and finds the nearest.
     image: docker.io/qdrant/qdrant:latest
     ports: ["6333:6333"]
     volumes: [qdrant_data:/qdrant/storage]
@@ -19,12 +19,12 @@ services:
     volumes: [pgdata:/var/lib/postgresql]
 
   redis:
-    # The job queue for background workers (kept for later chapters)
+    # The job queue for background workers (chapter 5): BullMQ keeps its queues here
     image: docker.io/library/redis:8-alpine
     ports: ["6379:6379"]
 
   docling:
-    # Better PDF parsing and OCR for scanned files (chapter 5). Start with: podman compose --profile docling up -d
+    # Better PDF parsing and OCR for scanned files (chapter 4). Start with: podman compose --profile docling up -d
     image: quay.io/docling-project/docling-serve-cpu:latest
     ports: ["5001:5001"]
     profiles: ["docling"]

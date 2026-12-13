@@ -1,4 +1,4 @@
-// Basic RAG (chapter 5), start to finish, with Qdrant as the store.
+// Basic RAG (chapter 4), start to finish, with Qdrant as the store.
 //   Once per file:   ① read → ② cut into chunks → ③ embed → store in Qdrant
 //   Every question:  embed it → ④ find the nearest chunks → ⑤ prompt with numbered sources → answer
 import { join, relative } from 'node:path';
@@ -14,9 +14,10 @@ export const K = 5; // chunks the model reads
 export type Hit = { id: number; path: string; title: string; heading: string; page: number | null; content: string; score: number };
 export type Indexed = { path: string; status: 'added' | 'skipped' | 'empty'; chunks: number; ms: number; warning?: string };
 
-/** Read, cut, embed and store one file. An unchanged file (same fingerprint) is skipped. */
-export async function indexFile(file: string, opts: { ocr?: boolean } = {}): Promise<Indexed> {
-  const started = performance.now(), path = relative(DOCS, file), hash = await fileHash(file);
+/** Read, cut, embed and store one file. An unchanged file (same fingerprint) is skipped.
+ *  `root` is the folder paths are stored relative to (data/docs; chapter 5's uploads live in data/large). */
+export async function indexFile(file: string, opts: { ocr?: boolean; root?: string } = {}): Promise<Indexed> {
+  const started = performance.now(), path = relative(opts.root ?? DOCS, file), hash = await fileHash(file);
   const ms = () => performance.now() - started;
   if ((await qdrant.exists()) && (await qdrant.hasFile(path, hash))) return { path, status: 'skipped', chunks: 0, ms: ms() };
   const doc = await parseFile(file, opts);                   // ① read: text + headings
@@ -39,10 +40,10 @@ export async function indexAll(opts: { ocr?: boolean; onFile?: (r: Indexed) => v
   return results;
 }
 
-/** ④ The K chunks nearest to the question. Pass `vector` if the question is embedded already. */
-export async function retrieve(question: string, k = K, vector?: number[]): Promise<Hit[]> {
+/** ④ The K chunks nearest to the question. Pass `vector` if the question is embedded already, `store` for another chapter's collection. */
+export async function retrieve(question: string, k = K, vector?: number[], store: qdrant.Store = qdrant.ch4): Promise<Hit[]> {
   const v = vector ?? (await embedQuery(question));
-  return (await qdrant.nearest(v, k)).map((p, i) => ({ id: i + 1, path: p.payload.path, title: p.payload.title, heading: p.payload.heading, page: p.payload.page, content: p.payload.content, score: p.score }));
+  return (await store.nearest(v, k)).map((p, i) => ({ id: i + 1, path: p.payload.path, title: p.payload.title, heading: p.payload.heading, page: p.payload.page, content: p.payload.content, score: p.score }));
 }
 
 export const doclingUp = () => fetch(`${process.env.DOCLING_URL ?? 'http://localhost:5001'}/health`, { signal: AbortSignal.timeout(1500) }).then(r => r.ok, () => false);
