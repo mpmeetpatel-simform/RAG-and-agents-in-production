@@ -30,7 +30,7 @@ window
 
 ## Bug 3: it answers from memory, and makes things up
 
-> **Pilot report:** Leo asked about days off. SimAI said **20**. The handbook says **25**.
+> **Pilot report:** Leo asked how many vacation days he gets. SimAI said **20**. The handbook says **25**.
 
 ```viz
 not-a-search
@@ -83,4 +83,4 @@ open-book
 simai 3
 ```
 
-Priya hands over HR's **60 files**: “Live in #ask-hr by Friday.” RAG's first step is **find the right page**, and Leo types “days off” while the handbook says “annual leave”. Matching letters won't find it.
+Priya hands over HR's **60 files**: “Live in #ask-hr by Friday.” RAG's first step is **find the right page**, and Leo types “vacation days” while the handbook says “annual leave”. Matching letters won't find it.

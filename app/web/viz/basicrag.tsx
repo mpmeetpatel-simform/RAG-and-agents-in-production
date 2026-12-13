@@ -110,7 +110,7 @@ export function RagFlow() {
   const label = (x: number, y: number, t: string, on: boolean) => <text x={x} y={y} fontSize={11} fill="var(--muted-foreground)" style={show(on)}>{t}</text>;
   return (
     <Walk say={say} at={at} onAt={setAt}
-      kinds={at <= 2 ? <><Kind k="computed" />Simform's real files, cut by the course's own chunker.</> : at === 8 ? <><Kind k="illustration" />the answer. Step 05 asks the real model.</> : SIM}>
+      kinds={at <= 2 ? <><Kind k="computed" />Simform's real files, cut by the course's own chunker.</> : at === 8 ? <><Kind k="illustration" />the answer. Playground → 4 asks the real model.</> : SIM}>
       <div style={{ display: 'flex', gap: 4, marginBottom: 6, flexWrap: 'wrap' }}>
         {STEPS.map((s, i) => <span key={i} className={`tok ${i === at ? 'on' : ''}`} style={{ fontSize: 11, padding: '1px 7px', opacity: i > at ? 0.35 : 1 }}>{s}</span>)}
         <span className="muted" style={{ fontSize: 11, alignSelf: 'center', marginLeft: 6 }}>{at <= 3 ? 'once, ahead of time' : 'every question, while Leo waits'}</span>
@@ -339,7 +339,7 @@ export function FindNearest() {
 // ================================================================ Why cosine: chunks come in every length
 // The stand-in model's raw counts, before it scales them to length 1: a longer chunk gets a longer arrow.
 // Each measure ranks all chunks for Leo's question; the slider makes one page longer (its counts × k, same direction).
-const LEO = 'How many days off do I get?', LEO_V = toyCounts(LEO);
+const LEO = 'How many vacation days do I get?', LEO_V = toyCounts(LEO);
 const RAW = ROWS.map(r => toyCounts(`${r.heading}\n${r.text}`));
 const HOLIDAYS = ROWS.find(r => r.heading.startsWith('Public Holidays'))!;
 const dotOf = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i]!, 0);
@@ -358,6 +358,7 @@ export function WhyCosine() {
     <><b>Distance</b> asks whose numbers are nearest. Short chunks have small numbers, so the <b>shortest</b> chunks win, not the leave page.</>,
     <><b>Dot product</b> adds up the overlap, so <b>longer means bigger</b>. Make the holidays page longer: a list of dates beats the leave page.</>,
     <><b>Cosine</b> looks only at the <b>direction</b>: what a chunk is about, not how long it is. Annual leave wins at any length.</>,
+    <>This picture uses <b>raw</b> counts. The real embedding model gives every vector <b>length 1</b>, and then all three pick the same chunks. Cosine is right <b>either way</b>, so SimAI uses it.</>,
   ];
   return (
     <Walk say={say} at={at} onAt={setAt}
@@ -431,7 +432,7 @@ export function PromptBlocks() {
   return (
     <Walk say={say} at={at} onAt={setAt}
       controls={at === 3 && <Seg value={q} onChange={setQ} options={[['leave', 'vacation days'], ['dog', 'dog']]} />}
-      kinds={<><Kind k="computed" />the 5 sources and the prompt size. <Kind k="illustration" />the answers. Steps 05–06 ask the real model.</>}>
+      kinds={<><Kind k="computed" />the 5 sources and the prompt size. <Kind k="illustration" />the answers. Playground → 4 asks the real model.</>}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) 40px minmax(0, 1fr)', gap: 10, alignItems: 'center' }}>
         <div style={{ display: 'grid', gap: 5, padding: 10, borderRadius: 10, border: '1px solid var(--foreground)' }}>
           <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}><b>PROMPT</b><span className="mono muted">~{size} tokens</span></span>

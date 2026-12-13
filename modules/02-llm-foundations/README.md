@@ -17,7 +17,7 @@ next-word
 ```
 
 - Read the text so far → give each word a **chance** → pick one → repeat.
-- It picks what **sounds likely**, not what's **true**. Remember that “20”.
+- It picks what **sounds likely**, not what's **true**: “20 days” sounds as fine as “25”. Chapter 3 comes back to this.
 
 ## It reads tokens, as numbers
 
@@ -60,7 +60,7 @@ training
 
 ## The whole loop
 
-**Every time Leo sends a message, this runs once per word of the reply:**
+**Every time Leo sends a message, this runs once for every token of the reply:**
 
 ```flow
 Leo's message | Tokens | Vectors | *Words look at each other | Chances for the next word | Pick one | ↻ Add it, again

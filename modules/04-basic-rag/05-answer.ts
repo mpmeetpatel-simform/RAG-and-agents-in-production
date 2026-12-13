@@ -6,7 +6,7 @@ import { answer, buildPrompt, SYSTEM } from '../../lib/answer.ts';
 import { needChat } from '../../lib/ai.ts';
 import { retrieve } from '../../lib/rag.ts';
 
-const question = process.argv.slice(2).join(' ') || 'How many days off do I get?';
+const question = process.argv.slice(2).join(' ') || 'How many vacation days do I get?';
 const hits = await retrieve(question);
 console.log('— the rules (system) —\n' + SYSTEM + '\n');
 console.log('— sources + question (user) —\n' + buildPrompt(question, hits) + '\n');

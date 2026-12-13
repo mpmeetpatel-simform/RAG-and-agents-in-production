@@ -13,7 +13,7 @@ import {
 import { Bar, Kind, Seg, Walk } from './kit.tsx';
 
 const fmt = (n: number) => n.toLocaleString('en');
-const QUESTION = 'How many days off do I get?';
+const QUESTION = 'How many vacation days do I get?';
 const Bubble = ({ children, dark }: { children: ReactNode; dark?: boolean }) =>
   <div className="doc" style={{ fontSize: 15, padding: '8px 12px', ...(dark ? { background: 'var(--foreground)', color: 'var(--background)' } : {}) }}>{children}</div>;
 function useEvery(on: boolean, ms: number, tick: () => void) {
@@ -31,7 +31,8 @@ export function NextWord() {
   useEvery(auto && !done, 420, () => setWritten(x => { const o = nextOptions(x); return o.length ? [...x, o[sample(o.map(y => y.p), Math.random)]!.word] : x; }));
   useEffect(() => { if (done) setAuto(false); }, [done]);
   const restart = () => { setAuto(false); setWritten([]); };
-  const wrote20 = written.includes('20');
+  // Wrong whenever it isn't Simform's “25 days”: a 20, or weeks instead of days.
+  const wrong = written.includes('20') || written.includes('weeks'), amount = written.find(w => /^\d+$/.test(w)), unit = written.find(w => w === 'days' || w === 'weeks');
   const say = [
     <>An LLM does <b>one</b> thing: read the text so far, and guess the <b>next word</b>. Every candidate gets a <b>chance</b>.</>,
     <>Your turn: <b>click</b> a word to add it. Then it guesses again, from the longer text.</>,
@@ -53,7 +54,7 @@ export function NextWord() {
               {!done && <span className="mono" style={{ opacity: 0.7 }}>{written.length ? ' ▍' : '▍'}</span>}</Bubble>
           </div>
           {done && <span className="rise" style={{ fontSize: 13 }}>
-            {at === 3 ? (wrote20 ? <>It wrote <b>20</b>. Simform gives <b>25</b>. It sounded right, so it wrote it.</> : <>This time it wrote 25. <b>Start over</b> and <b>Let it write</b> again: sometimes it writes 20.</>)
+            {at === 3 ? (wrong ? <>It wrote <b>{amount} {unit}</b>. Simform gives <b>25 days</b>. It sounded right, so it wrote it.</> : <>This time it wrote 25 days. <b>Start over</b> and <b>Let it write</b> again: sometimes it writes 20.</>)
               : <>Done: it reached a full stop. That whole answer was <b>{written.length}</b> guesses in a row.</>}
           </span>}
         </div>

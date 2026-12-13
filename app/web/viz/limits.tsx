@@ -111,7 +111,7 @@ export function NotASearch() {
         {Array.from({ length: 30 }, (_, k) => <rect key={k} x={251 + (k % 6) * 20} y={46 + Math.floor(k / 6) * 14} width={14} height={8} rx={2} fill="var(--foreground)" opacity={0.2 + ((k * 37) % 10) / 14} />)}
         <text x={310} y={146} textAnchor="middle" fontSize={12} fill="var(--foreground)">weights: only numbers</text>
         {at === 1 && <g className="rise">
-          <text x={310} y={20} textAnchor="middle" fontSize={13} fill="var(--foreground)">“How many days off?” →</text>
+          <text x={310} y={20} textAnchor="middle" fontSize={13} fill="var(--foreground)">“How many vacation days?” →</text>
           <path d="M392 80 H 462" stroke="var(--foreground)" markerEnd="url(#nas-a)" />
           <rect x={472} y={56} width={160} height={48} rx={8} fill="var(--foreground)" />
           <text x={552} y={77} textAnchor="middle" fontSize={13} fill="var(--background)">a likely answer</text>

@@ -54,7 +54,7 @@ const handbook = SIMFORM.find(d => d.title === 'Simform Employee Handbook 2026')
 const parental = UPDATES.find(d => d.title.startsWith('Parental Leave Policy'))!;
 
 export const PAGES = [
-  { question: 'How many days off do I get?', source: { title: 'Simform Employee Handbook 2026', heading: 'Employee Handbook › Annual leave', content: section(handbook, 'Annual leave') } },
+  { question: 'How many vacation days do I get?', source: { title: 'Simform Employee Handbook 2026', heading: 'Employee Handbook › Annual leave', content: section(handbook, 'Annual leave') } },
   { question: "We're having a baby in May. How long can I take off?", source: { title: parental.title, heading: `${parental.title} › How much leave`, content: section(parental.md!, 'How much leave') } },
   { question: "I'm ill. Do I need a doctor's note?", source: { title: 'Simform Employee Handbook 2026', heading: 'Employee Handbook › Sick leave', content: section(handbook, 'Sick leave') } },
 ];

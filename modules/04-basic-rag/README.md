@@ -2,7 +2,7 @@
 
 > By Friday, SimAI v1 answers “25 days [1]” from Simform's 60 files.
 
-Priya hands over the HR folder. Goal: **SimAI v1**, live in **#ask-hr**.
+Priya hands over HR's 60 files. Goal: **SimAI v1**, live in **#ask-hr**.
 
 **How do 60 files become “25 days [1]”?** Four steps: read, cut, find, answer.
 
@@ -45,7 +45,7 @@ cut-page
 
 ## ③ Find
 
-**Leo types “days off”. The handbook says “annual leave”. Which chunks answer him?**
+**Leo types “vacation days”. The handbook says “annual leave”. Which chunks answer him?**
 
 ```viz
 find-nearest
@@ -64,8 +64,8 @@ why-cosine
 ```
 
 - Chunks come in **every length**, and length isn't meaning.
-- **Distance** favours **short** chunks. **Dot product** favours **long** ones. **Cosine** ignores length: only **what it's about** counts.
-- So SimAI's Qdrant collection is set to `distance: 'Cosine'`.
+- On raw numbers, **distance** favours **short** chunks and **dot product** favours **long** ones. **Cosine** ignores length: only **what it's about** counts.
+- Our embedding model already scales every vector to **length 1**, so there all three agree. Cosine stays right even with a model that doesn't: SimAI's Qdrant collection is set to `distance: 'Cosine'`.
 
 ## ④ Answer
 
@@ -86,6 +86,7 @@ prompt-blocks
 - Leo: “How many vacation days do I get?” → **25 days [1]**. ✓
 - Priya clicks **[1]** and sees the handbook section. Now she trusts it.
 - Not in the files → **“I don't know”**. No more “20 days”.
+- Ask it yourself: **Playground → 4 · Basic RAG**.
 
 ## SimAI so far, and the next problem
 

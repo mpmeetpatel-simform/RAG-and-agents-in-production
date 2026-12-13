@@ -5,10 +5,10 @@
 **Simform all-hands.** The CTO, Arjun, announces **SimAI**: ask anything about Simform, get an answer with its source.
 
 - **Priya** (HR) goes first: her team answers leave questions 50 times a week.
-- **Leo** (Support) tests it: “How many days off do I get?”
+- **Leo** (Support) tests it: “How many vacation days do I get?”
 - **You** build it, starting from zero.
 
-**How can a computer know “days off” means “annual leave”?** The same way Amazon knows which laptop to show you.
+**How can a computer know “vacation days” means “annual leave”?** The same way Amazon knows which laptop to show you.
 
 ## The laptop shop
 
@@ -92,7 +92,7 @@ simai-pick
 ```
 
 - Make the pages longer or shorter, then try each measure. Which one always finds the leave page?
-- Whichever it is, it's how SimAI will find “annual leave” for “days off” (chapter 4).
+- Whichever it is, it's how SimAI will find “annual leave” for “vacation days” (chapter 4).
 
 ## SimAI so far, and the next problem
 

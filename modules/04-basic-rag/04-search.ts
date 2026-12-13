@@ -1,13 +1,13 @@
 // ④ Find the nearest
-// Leo asks “How many days off do I get?”. Turn it into numbers, and ask Qdrant for the 5 nearest chunks.
-// The handbook says “annual leave”, not “days off”: search by meaning still finds it.
+// Leo asks “How many vacation days do I get?”. Turn it into numbers, and ask Qdrant for the 5 nearest chunks.
+// The handbook says “annual leave”, not “vacation days”: search by meaning still finds it.
 //
 // Needs: step 3 first.
 import { embedQuery } from '../../lib/ai.ts';
 import * as qdrant from '../../lib/qdrant.ts';
 import { retrieve } from '../../lib/rag.ts';
 
-const question = process.argv.slice(2).join(' ') || 'How many days off do I get?';
+const question = process.argv.slice(2).join(' ') || 'How many vacation days do I get?';
 const vector = await embedQuery(question);
 console.log(`“${question}” → ${vector.length.toLocaleString('en')} numbers: [${vector.slice(0, 4).map(x => x.toFixed(3)).join(', ')}, …]\n`);
 console.log(`POST /collections/${qdrant.COLLECTION}/points/query`, JSON.stringify({ ...qdrant.searchRequest(vector, 5), query: '[the numbers above]' }), '\n');

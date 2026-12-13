@@ -5,7 +5,7 @@ import { SIMFORM } from '../../data/corpus.ts';
 import { encode, trainBpe } from '../../lib/tiny.ts';
 
 const text = SIMFORM.filter(d => d.md).map(d => d.md!.replace(/^#+ /gm, '')).join('\n'); // Simform's text, without markdown's # marks
-const question = process.argv.slice(2).join(' ') || 'How many days off do I get?';
+const question = process.argv.slice(2).join(' ') || 'How many vacation days do I get?';
 const show = (t: string) => `[${t.replace(/ /g, '·')}]`; // a space in front of a word belongs to its token: shown as ·
 
 // 1. Build the word list: common words become one token each, the rest stay in pieces.

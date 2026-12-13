@@ -3,7 +3,7 @@
 // Needs nothing: runs on Node alone. The chances are a hand-made toy; a real model scores every token it knows.
 import { joinWords, nextOptions, seeded, writeAnswer } from '../../lib/tiny.ts';
 
-console.log('Leo asks: “How many days off do I get?”\n');
+console.log('Leo asks: “How many vacation days do I get?”\n');
 
 // 1. One guess at a time: the chances for the next word, then the likeliest one.
 const written: string[] = [];
