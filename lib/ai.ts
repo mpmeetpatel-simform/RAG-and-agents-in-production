@@ -16,11 +16,9 @@ const env = process.env;
 // ================= Embeddings (local) =================
 
 export const EMBED_MODEL = env.EMBED_MODEL ?? 'qwen3-embedding-4b';
-export const EMBED_MODEL_SMALL = env.EMBED_MODEL_SMALL ?? 'qwen3-embedding-0.6b';
 
 const embedders: Record<string, string> = {
   [EMBED_MODEL]: env.EMBED_URL ?? 'http://localhost:8082/v1',
-  [EMBED_MODEL_SMALL]: env.EMBED_URL_SMALL ?? 'http://localhost:8083/v1',
 };
 
 export function embeddingModel(model: string) {

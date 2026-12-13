@@ -35,7 +35,7 @@ const PAGE = 10;
 type Opts = { pick?: string; text?: string; offset?: number };
 
 /** A llama-server: which model file, how much text at once, and (for embedders) a text to turn into numbers. */
-async function model(id: 'embedder' | 'embedderSmall' | 'nextWord' | 'reranker', text?: string): Promise<Live> {
+async function model(id: 'embedder' | 'nextWord' | 'reranker', text?: string): Promise<Live> {
   const base = MODEL_URLS[id].replace(/\/v1$/, '');
   const props = await get<{ model_path?: string; total_slots?: number; build_info?: string; default_generation_settings?: { n_ctx?: number } }>(`${base}/props`);
   const facts: [string, string][] = [
@@ -44,13 +44,13 @@ async function model(id: 'embedder' | 'embedderSmall' | 'nextWord' | 'reranker',
     ...(props.build_info ? [['llama.cpp', props.build_info] as [string, string]] : []),
   ];
   const tables: LiveTable[] = [];
-  const embeds = id === 'embedder' || id === 'embedderSmall';
+  const embeds = id === 'embedder';
   if (embeds && text) {
     const { data } = await get<{ data: { embedding: number[] }[] }>(`${MODEL_URLS[id]}/embeddings`, { method: 'POST', body: JSON.stringify({ input: [text] }) });
     const v = data[0]!.embedding;
     tables.push({ title: `“${short(text, 60)}” → ${num(v.length)} numbers`, columns: ['first 8', 'vector'], rows: [[round(v.slice(0, 8)).join(', '), { vector: round(v) }]] });
   }
-  return { facts, tables, tryText: embeds ? 'How many days off do I get?' : undefined };
+  return { facts, tables, tryText: embeds ? 'How many vacation days do I get?' : undefined };
 }
 
 /** Qdrant: its collections, the chunks themselves (text, file, and every number of the vector), and chunks per file. */
@@ -83,7 +83,7 @@ async function postgres({ pick, offset = 0 }: Opts): Promise<Live> {
   const ext = await sql`select extname, extversion from pg_extension where extname <> 'plpgsql' order by 1`;
   const { tables } = await dbSnapshot();
   const facts: [string, string][] = [['address', 'localhost:5433 · database rag'], ['Postgres', String(version)], ['extensions', ext.map((e: { extname: string; extversion: string }) => `${e.extname} ${e.extversion}`).join(', ') || 'none']];
-  const out: LiveTable[] = [{ title: `${tables.length} tables`, columns: ['table', 'rows', 'columns'], rows: tables.map(t => [t.name, num(t.rows), t.columns.map(c => c.name).join(', ')]) }];
+  const out: LiveTable[] = [{ title: tables.length === 1 ? "1 table" : `${tables.length} tables`, columns: ['table', 'rows', 'columns'], rows: tables.map(t => [t.name, num(t.rows), t.columns.map(c => c.name).join(', ')]) }];
   if (!tables.length) return { facts, tables: out };
   const name = pick && tables.some(t => t.name === pick) ? pick : (tables.find(t => t.rows > 0) ?? tables[0]!).name;
   const sample = await sampleRows(name, 99, { offset, limit: PAGE, full: true });
@@ -191,7 +191,7 @@ export type LiveId = ServiceId | keyof typeof BUILT_IN;
 
 export async function live(id: LiveId, opts: Opts = {}): Promise<Live> {
   switch (id) {
-    case 'embedder': case 'embedderSmall': case 'nextWord': case 'reranker': return model(id, opts.text);
+    case 'embedder': case 'nextWord': case 'reranker': return model(id, opts.text);
     case 'qdrant': return qdrant(opts);
     case 'postgres': return postgres(opts);
     case 'redis': return redis();

@@ -35,7 +35,7 @@ export function Setup() {
         if ((b.action === 'start') === s.ok) delete next[id];
         else if (Date.now() - b.since > 90_000) {
           delete next[id];
-          setErrors(e => ({ ...e, [id]: b.action === 'start' ? `Still not up after 90 s.${['embedder', 'embedderSmall', 'nextWord', 'reranker'].includes(id) ? ` See data/.logs/${id}.log` : ''}` : 'Still running.' }));
+          setErrors(e => ({ ...e, [id]: b.action === 'start' ? `Still not up after 90 s.${['embedder', 'nextWord', 'reranker'].includes(id) ? ` See data/.logs/${id}.log` : ''}` : 'Still running.' }));
         }
       }
       setBusy(next);

@@ -18,12 +18,6 @@ export async function listFiles(dir: string): Promise<string[]> {
 /** A fingerprint of the file's bytes. Same bytes = same hash, so unchanged files can be skipped. */
 export const fileHash = async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex');
 
-let permissions: Record<string, string[]> | undefined;
-const groupsFor = async (rel: string) => {
-  permissions ??= await readFile(join(DOCS, 'permissions.json'), 'utf8').then(JSON.parse).catch(() => ({}));
-  return permissions![rel] ?? [];
-};
-
 /** Chapter 9: once chunks have a context column, every chunk carries its title and section into the embedding. */
 export async function addContext(doc: Parsed, chunks: Chunk[]) {
   if (!(await hasColumn('chunks', 'context'))) return chunks;
@@ -41,7 +35,6 @@ export async function saveDocument(rel: string, hash: string, doc: Parsed, chunk
   const withTenant = await hasColumn('documents', 'tenant');
   const withVersions = await hasColumn('documents', 'version');
   const withContext = await hasColumn('chunks', 'context');
-  const groups = await groupsFor(rel);
   // Chapter 8: drop boilerplate (text that appears in many documents, like a page footer). It can't tell documents apart.
   if (await hasColumn('boilerplate', 'content')) {
     const skip = new Set((await sql`select content from boilerplate where content = any(${chunks.map(c => c.text)})`).map((r: { content: string }) => r.content));
@@ -58,12 +51,12 @@ export async function saveDocument(rel: string, hash: string, doc: Parsed, chunk
     } else await tx`delete from documents where path = ${rel}`;
 
     const row: Record<string, unknown> = { path: rel, title: doc.title, hash };
-    if (withTenant) Object.assign(row, { tenant, groups });
+    if (withTenant) Object.assign(row, { tenant });
     if (withVersions) Object.assign(row, { version, status: 'current' });
     const [{ id }] = await tx`insert into documents ${tx(row)} returning id`;
     const rows = chunks.map((c, n) => ({
       document_id: id, n, heading: c.heading, page: c.page ?? null, content: c.text, embedding: toVector(vectors[n]!),
-      ...(withTenant ? { tenant, groups } : {}),
+      ...(withTenant ? { tenant } : {}),
       ...(withContext ? { context: c.context ?? null } : {}),
     }));
     for (let i = 0; i < rows.length; i += 200) await tx`insert into chunks ${tx(rows.slice(i, i + 200))}`;

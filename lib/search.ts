@@ -1,6 +1,6 @@
 // Find the chunks that answer a question.
 //   dense   → chapter 4 (meaning)
-//   keyword → chapter 9 (exact words, BM25)
+//   keyword → chapter 9 (exact words, Postgres full-text search)
 //   hybrid  → chapter 9 (both, merged with RRF)
 //   rerank  → chapter 9 (hybrid, then a reranker reorders the top 20)
 import './env.ts';
@@ -9,13 +9,13 @@ import { changed, record, since } from './calls.ts';
 import { hasColumn, hasIndex, sql, toVector } from './db.ts';
 
 export type Hit = { id: number; path: string; title: string; heading: string; page: number | null; content: string; score: number; status?: string };
-export type Who = { tenant?: string; groups?: string[] };
-export type SearchOptions = Who & { k?: number; model?: string; latestOnly?: boolean; vector?: number[] }; // vector: the question, already embedded
+export type Who = { tenant?: string };
+export type SearchOptions = Who & { k?: number; latestOnly?: boolean; vector?: number[] }; // vector: the question, already embedded
 export type Mode = 'dense' | 'keyword' | 'hybrid' | 'rerank';
 
 /** Which optional columns exist yet (they arrive in chapters 5 and 7). */
 async function schema() {
-  return { tenant: await hasColumn('chunks', 'tenant'), groups: await hasColumn('chunks', 'groups'), status: await hasColumn('documents', 'status') };
+  return { tenant: await hasColumn('chunks', 'tenant'), status: await hasColumn('documents', 'status') };
 }
 type Schema = Awaited<ReturnType<typeof schema>>;
 
@@ -28,11 +28,10 @@ function builder(first: unknown) {
   return { params, param: (v: unknown) => { params.push(v); return `$${params.length}`; } };
 }
 
-/** Extra WHERE conditions for tenant, permissions and versions, but only once those columns exist. */
+/** Extra WHERE conditions for tenant and versions, but only once those columns exist. */
 function filters(o: SearchOptions, s: Schema, param: (v: unknown) => string) {
   const where: string[] = [];
   if (o.tenant && s.tenant) where.push(`c.tenant = ${param(o.tenant)}`);
-  if (o.groups && s.groups) where.push(`(cardinality(c.groups) = 0 or c.groups && ${param(o.groups)}::text[])`);
   if (o.latestOnly !== false && s.status) where.push(`d.status = 'current'`);
   return where;
 }
@@ -45,14 +44,13 @@ export const EF_SEARCH = 200;
  * (chapter 4's "Watch the query", the Try it inspector) is what runs.
  */
 export async function denseQuery(question: string, o: SearchOptions = {}) {
-  const small = !!o.model && o.model !== EMBED_MODEL; // chapter 8 compares a smaller model, stored in embedding_small
-  const vector = (!small && o.vector) || (await embedQuery(question, o.model ?? EMBED_MODEL));
+  const vector = o.vector ?? (await embedQuery(question, EMBED_MODEL));
   const s = await schema();
   // Chapter 8: pgvector's HNSW index takes up to 2,000 dimensions; ours has 2,560, so the index is built on a
   // half-precision copy (halfvec, up to 4,000). The query must use the same expression to use the index.
-  const indexed = !small && (await hasIndex('chunks_hnsw'));
+  const indexed = await hasIndex('chunks_hnsw');
   const { params, param } = builder(toVector(vector));
-  const distance = small ? 'c.embedding_small <=> $1::vector' : indexed ? 'c.embedding::halfvec(2560) <=> $1::halfvec(2560)' : 'c.embedding <=> $1::vector';
+  const distance = indexed ? 'c.embedding::halfvec(2560) <=> $1::halfvec(2560)' : 'c.embedding <=> $1::vector';
   const where = filters(o, s, param);
   const text = [
     `select ${columns(s)},`,
@@ -85,13 +83,16 @@ function noteSearch(how: string, text: string, settings: string[], params: unkno
   record({ kind: 'search', title: 'Searched Postgres', how, sql: text, settings, params: shown, rows: rows.map(r => ({ title: r.title, heading: r.heading, score: Number(r.score) })), ms: since(t) });
 }
 
-/** Exact words: BM25 ranking from ParadeDB's pg_search (index created in chapter 9). `|||` means "any of these words". */
+/** Exact words: Postgres's built-in full-text search. Words are reduced to their stems ("refunds" → "refund"),
+ *  a chunk matches if it has any of the question's words, and ts_rank_cd scores how often and how close together they appear. */
 export async function keywordQuery(question: string, o: SearchOptions = {}) {
   const s = await schema();
   const { params, param } = builder(question);
-  const where = ['(c.content ||| $1 or c.heading ||| $1)', ...filters(o, s, param)];
+  const doc = "to_tsvector('english', c.heading || ' ' || c.content)";
+  const words = "replace(plainto_tsquery('english', $1)::text, ' & ', ' | ')::tsquery"; // "any of these words", not "all of them"
+  const where = [`${doc} @@ ${words}`, ...filters(o, s, param)];
   const text = [
-    `select ${columns(s)}, pdb.score(c.id) as score`,
+    `select ${columns(s)}, ts_rank_cd(${doc}, ${words}) as score`,
     'from chunks c join documents d on d.id = c.document_id',
     `where ${where.join('\n  and ')}`,
     'order by score desc',
@@ -101,11 +102,10 @@ export async function keywordQuery(question: string, o: SearchOptions = {}) {
 }
 
 export async function keywordSearch(question: string, o: SearchOptions = {}): Promise<Hit[]> {
-  if (!(await hasIndex('chunks_bm25'))) throw new Error('No BM25 index yet. Run chapter 9 step 03 first.');
   const q = await keywordQuery(question, o);
   const t = performance.now();
   const rows = (await sql.unsafe(q.text, q.params)) as Hit[];
-  noteSearch('By exact words (BM25)', q.text, [], q.params, rows, t);
+  noteSearch('By exact words (full-text search)', q.text, [], q.params, rows, t);
   return rows;
 }
 

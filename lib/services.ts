@@ -18,7 +18,6 @@ const ROOT = join(import.meta.dirname, '..');
 const installed = (cmd: string) => (env.PATH ?? '').split(delimiter).some(dir => dir && existsSync(join(dir, cmd)));
 const MODELS_DIR = (env.MODELS_DIR ?? '~/.lmstudio/models').replace(/^~/, homedir());
 const EMBED_URL = env.EMBED_URL ?? 'http://localhost:8082/v1';
-const EMBED_URL_SMALL = env.EMBED_URL_SMALL ?? 'http://localhost:8083/v1';
 const RERANK_URL = env.RERANK_URL ?? 'http://localhost:8081';
 export const NEXT_URL = env.NEXT_URL ?? 'http://localhost:8084';
 const QDRANT_URL = env.QDRANT_URL ?? 'http://localhost:6333';
@@ -28,10 +27,6 @@ const MODELS = {
   embedder: {
     file: 'Qwen/Qwen3-Embedding-4B-GGUF/Qwen3-Embedding-4B-Q4_K_M.gguf', url: EMBED_URL,
     flags: ['--embeddings', '--pooling', 'last', '-c', '8192', '-ub', '8192'], // embeddings only; texts up to 8,192 tokens
-  },
-  embedderSmall: {
-    file: 'Qwen/Qwen3-Embedding-0.6B-GGUF/Qwen3-Embedding-0.6B-Q8_0.gguf', url: EMBED_URL_SMALL,
-    flags: ['--embeddings', '--pooling', 'last', '-c', '8192', '-ub', '8192'],
   },
   nextWord: {
     file: 'Qwen/Qwen3-0.6B-GGUF/Qwen3-0.6B-Q8_0.gguf', url: NEXT_URL,
@@ -143,10 +138,6 @@ export const SERVICES = {
       try { await redis.connect(); return (await redis.ping()) === 'PONG'; } catch { return false; } finally { redis.disconnect(); }
     },
     up: () => startContainer('redis', env.REDIS_URL ?? 'redis://localhost:6379'), down: () => stopContainer('redis'),
-  },
-  embedderSmall: {
-    name: 'Small embedder', what: 'Qwen3-Embedding-0.6B', group: 'Embedding models',
-    check: () => ping(`${EMBED_URL_SMALL}/models`), up: () => startModel('embedderSmall'), down: () => stopModel('embedderSmall'),
   },
   reranker: {
     name: 'Reranker', what: 'Qwen3-Reranker-0.6B · reorders results', group: 'Language models',

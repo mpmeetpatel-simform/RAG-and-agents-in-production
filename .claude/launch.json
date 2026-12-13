@@ -3,10 +3,9 @@
   "configurations": [
     {
       "name": "rag-lab",
-      "runtimeExecutable": "sh",
+      "runtimeExecutable": "pnpm",
       "runtimeArgs": [
-        "-c",
-        ". \"$HOME/.nvm/nvm.sh\" && exec node --watch app/server.ts"
+        "app"
       ],
       "port": 4000
     },
