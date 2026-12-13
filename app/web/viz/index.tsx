@@ -5,7 +5,7 @@ import { LookAround, NextWord, Tokens, Training } from './llm.tsx';
 import { Cutoff, Needs, NotASearch, OpenBook, Stateless, WindowViz } from './limits.tsx';
 import { SimAICard } from './simai.tsx';
 import { CutPage, FindNearest, PromptBlocks, RagFlow, ReadFiles, WhyCosine } from './basicrag.tsx';
-import { Crash, DayOfFiles, FileCases, FrozenUpload, NoorUpload, PipelineWorker, RedisKeys, Retries, UploadToday, Workers } from './queue.tsx';
+import { DayOfFiles, FileCases, JobBoard, NoorUpload, Workers } from './queue.tsx';
 
 export const VIZ: Record<string, ComponentType<{ arg?: string }>> = {
   // Every chapter: SimAI so far (```viz simai N```)
@@ -20,7 +20,7 @@ export const VIZ: Record<string, ComponentType<{ arg?: string }>> = {
   // 04 Basic RAG
   'rag-flow': RagFlow, 'read-files': ReadFiles, 'cut-page': CutPage, 'find-nearest': FindNearest, 'why-cosine': WhyCosine, 'prompt-blocks': PromptBlocks,
   // 05 Job queues
-  'day-of-files': DayOfFiles, 'file-cases': FileCases, 'upload-today': UploadToday, 'frozen-upload': FrozenUpload, 'pipeline-worker': PipelineWorker, 'redis-keys': RedisKeys, workers: Workers, retries: Retries, crash: Crash, 'noor-upload': NoorUpload,
+  'day-of-files': DayOfFiles, 'job-board': JobBoard, workers: Workers, 'file-cases': FileCases, 'noor-upload': NoorUpload,
 };
 /** Lesson HTML with visuals in it: plain HTML around, a live component where each ```viz``` block was. */
 export function splitViz(html: string): ({ html: string } | { viz: string; arg?: string })[] {
