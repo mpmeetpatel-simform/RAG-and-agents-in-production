@@ -1,5 +1,7 @@
 # The containers the course needs (the models run on your Mac with llama-server).
 # Start and stop them on the app's Setup page.
+# Fixed project name, so renaming the folder keeps the same database volume.
+name: rag-basics-to-production
 services:
   qdrant:
     # The vector database for basic RAG (chapter 4): stores each chunk's vector and finds the nearest.
@@ -8,15 +10,14 @@ services:
     volumes: [qdrant_data:/qdrant/storage]
 
   postgres:
-    # Kept for later chapters (not used by chapters 1–5).
-    # ParadeDB = plain Postgres + pgvector (vectors) + pg_search (BM25 keyword search)
-    image: docker.io/paradedb/paradedb:latest
+    # Chapter 6: plain PostgreSQL 19 with the pgvector extension (vectors in a column), and Row-Level Security.
+    image: docker.io/pgvector/pgvector:pg19
     ports: ["5433:5432"]
     environment:
       POSTGRES_USER: rag
       POSTGRES_PASSWORD: rag
       POSTGRES_DB: rag
-    volumes: [pgdata:/var/lib/postgresql]
+    volumes: [pgvector_data:/var/lib/postgresql]
 
   redis:
     # The job queue for background workers (chapter 5): BullMQ keeps its queues here
@@ -31,4 +32,4 @@ services:
 
 volumes:
   qdrant_data: {}
-  pgdata: {}
+  pgvector_data: {}

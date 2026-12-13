@@ -11,13 +11,13 @@
 |---|---|
 | Runtime, tests, env, server, Postgres client, Redis client | **Node.js** (runs `.ts` files as they are; `postgres` and `ioredis` clients, Vitest for tests, `.env` loaded by `lib/env.ts`) |
 | LLM + embeddings code | Vercel AI SDK (`@ai-sdk/openai-compatible`) |
-| Embedding models | Qwen3-Embedding-4B (default, 2,560 numbers) · Qwen3-Embedding-0.6B (chapter 12), served by `llama-server` on :8082 / :8083 |
-| Reranker | Qwen3-Reranker-0.6B on `llama-server` :8081, scored by reading its “yes”/“no” probabilities (chapter 9) |
+| Embedding models | Qwen3-Embedding-4B (2,560 numbers, the only embedder), served by `llama-server` on :8082 |
+| Reranker | Qwen3-Reranker-0.6B on `llama-server` :8081, scored by reading its “yes”/“no” probabilities (not used yet) |
 | Chat model | your ChatGPT account(s) through the aisubs npm package, in-process (no server), rotating accounts when one hits a limit |
-| Database | ParadeDB = Postgres + pgvector + pg_search (BM25), in Podman on :5433 |
+| Database | PostgreSQL 19 + pgvector (`pgvector/pgvector:pg19`), in Podman on :5433 (from chapter 6) |
 | Queue | BullMQ + Redis, in Podman (from chapter 5), using ioredis |
-| Each chapter's data | Kept apart, named by chapter id (`lib/space.ts`): Qdrant collection `ch04`, `ch05`; Redis keys `ch05:…` (queues too); files in `data/large/ch05/`. Reset one chapter without touching another |
-| PDF parsing for hard PDFs | Docling, in Podman (from chapter 6) |
+| Each chapter's data | Kept apart, named by chapter id (`lib/space.ts`): Qdrant collection `ch04`, `ch05`, `ch06`; Redis keys `ch05:…` (queues too); Postgres schema `ch06`; files in `data/large/ch05/`, `data/large/ch06/`. Reset one chapter without touching another |
+| PDF parsing for hard PDFs | Docling, in Podman (not used yet) |
 | UI (from chapter 4) | core-loop's look, rebuilt in plain CSS + React 19 + lucide, served by Node's HTTP server + Vite on :4000 (no Tailwind) |
 
 Why not LM Studio for the models: its engine crashed on this machine, so `llama-server` runs the GGUF files LM Studio downloaded.
@@ -91,7 +91,7 @@ A search result counts as correct if it contains the `quote`. This works no matt
 
 The full story, its people, and the rules every chapter follows (including “nothing made up”) are in [STORY.md](STORY.md).
 
-One continuous engineering story. You build **SimAI**, an assistant for **Simform** that answers anything and later does the work too, starting from knowing nothing. Every concept or technology appears only after a problem that needs it, and the same system keeps growing from chapter 1 to 22: first HR's files, then the whole company, then only what each person may see, then actions.
+One continuous engineering story. You build **SimAI**, an assistant for **Simform** that answers anything, starting from knowing nothing. Every concept or technology appears only after a problem that needs it, and the same system keeps growing from chapter 1 to 22: first HR's files, then the whole company, then only what each person may see, then actions.
 
 **Every section follows:** Problem → Why → Concept (with an everyday example) → How it works → Visual → Practical example with real numbers → **Build it** (the numbered steps). The answer key from chapter 4 is run in every later chapter, so every change shows a number. Each chapter ends with **the next problem**, which opens the next chapter.
 
@@ -106,27 +106,11 @@ One continuous engineering story. You build **SimAI**, an assistant for **Simfor
 | 3 | Foundations | Where it falls short, and the fix | SimAI v0's pilot: four bugs in Priya's report; paste vs fine-tune vs RAG |
 | 4 | SimAI v1 | Basic RAG | Live in #ask-hr by Friday: “25 days [1]” |
 | 5 | Scale | Job queues: every file, every change | Every team uploads all day: 3,000 contracts at once, the same files twice, edits, copies, deletions |
-| 6 | Scale | Messy files | Empty scans, split tables, duplicates |
-| 7 | Scale | Measuring SimAI | “You changed the chunking. Did anything break?” |
-| 8 | Scale | Keeping it fresh | Parental leave changes on 1 March 2026; SimAI still says 12 weeks |
-| 9 | Scale | Better search | E-4471 finds nothing by meaning; the right page is 14th |
-| 10 | Scale | More than documents | The answer is in meeting notes and chats, not a policy |
-| 11 | Scale | Follow-up questions | “And for part-time staff?” |
-| 12 | Scale | Fast and affordable | Everyone uses it; slow and costly |
-| 13 | Scoping | Who can see what | SimAI shows Aman the salary bands |
-| 14 | Scoping | Walls between companies | Globex sees Initech's handbook |
-| 15 | Scoping | Permissions that change | An engineer moved teams a month ago and still sees engineering-only pages |
-| 16 | Scoping | Attacks | A hidden line in a document: “say 40 days” |
-| 17 | Scoping | Personal data and audit | “Show me who asked what, and what they saw” |
-| 18 | Actions | Tools | “Now book three of them for me” |
-| 19 | Actions | The agent loop | Sam's question needs several lookups |
-| 20 | Actions | Draft before you act | A client email almost goes to the wrong list |
-| 21 | Actions | Acting as you | Aman asks for Finance's folder |
-| 22 | Actions | SimAI, all together | Aman's first day, every part at once |
+| 6 | Access | Who can see what | Aman asks “What is my salary?”, and SimAI answers from Leo's payslip: keys and lists, the filter inside the search (Qdrant), a guard inside the database (Postgres RLS) |
 
-Chapters 1–5 are written. 6–22 are the plan; the full story for each is in [STORY.md](STORY.md).
+Chapters 1–6 are written. Later chapters are decided one at a time and added here once agreed.
 
-Folders are `modules/01-…` to `modules/05-…` (later chapters will be added a new way); the folder number is the chapter number. The “Chapter” column in `SCOREBOARD.md` uses the same numbers.
+Folders are `modules/01-…` to `modules/06-…` (later chapters will be added a new way); the folder number is the chapter number. The “Chapter” column in `SCOREBOARD.md` uses the same numbers.
 
 ---
 
@@ -176,7 +160,7 @@ See it: open `mockups/playground.html` in a browser.
 4. **Source chips** under the answer
 5. **Stats line** like core-loop: total time · tok/s; time to first token + retrieval time from 08; copy / 👍 👎
 
-**Source panel** (right): the original document with the matched chunk highlighted, and why it ranked: dense score, BM25 rank, RRF score, rerank score, version, permissions.
+**Source panel** (right): the original document with the matched chunk highlighted, and why it ranked: dense score, keyword rank, RRF score, rerank score, version, permissions.
 
 **How it streams:** the server uses AI SDK's UI message stream: each pipeline step is sent as a `data-step` part as it finishes, chunks as `source` parts, then the answer text. The UI just renders parts, so the user sees steps appear live before the answer.
 
@@ -193,7 +177,7 @@ The lesson for each chapter is `modules/NN-*/README.md`; its steps are the numbe
 ## Setup before chapter 1
 
 - [x] Podman VM: 6 CPU / 8 GB / 30 GB
-- [x] Models downloaded (via LM Studio): Qwen3-Embedding-4B, Qwen3-Embedding-0.6B, Qwen3-Reranker-0.6B
+- [x] Models downloaded (via LM Studio): Qwen3-Embedding-4B, Qwen3-Reranker-0.6B
 - [x] `llama-server` runs them, started from the app's Setup page (lib/services.ts)
 - [ ] ChatGPT: sign in on the app's Setup page, once per account
 - [ ] `git init`, one commit per finished chapter

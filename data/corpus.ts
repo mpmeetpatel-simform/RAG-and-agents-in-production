@@ -7,7 +7,6 @@ export type Doc = {
   title: string;
   md?: string;             // body as simple markdown (# headings, paragraphs, - lists)
   rows?: (string | number)[][]; // for .csv / .xlsx (first row = header)
-  groups?: string[];       // who may read it (module 10). Empty = everyone in the company
   scanned?: boolean;       // .pdf only: render as an image, so text extraction finds nothing (module 02)
 };
 
@@ -424,7 +423,7 @@ SIMFORM.push(
     ['Engineering', 14, 16, 11, 41], ['Sales', 19, 22, 16, 57], ['Support', 21, 24, 18, 63],
     ['HR', 3, 4, 2, 9], ['Finance', 5, 6, 3, 14], ['IT', 4, 5, 4, 13], ['Legal', 1, 2, 1, 4],
   ]},
-  { path: 'simform/salary-bands-2026.xlsx', title: 'Salary Bands 2026 (confidential)', groups: ['hr'], rows: [
+  { path: 'simform/salary-bands-2026.xlsx', title: 'Salary Bands 2026 (confidential)', rows: [
     ['Level', 'Title', 'Min (€)', 'Max (€)'],
     ['L1', 'Associate', 38000, 48000], ['L2', 'Professional', 48000, 62000], ['L3', 'Senior', 62000, 80000],
     ['L4', 'Lead', 80000, 98000], ['L5', 'Principal', 98000, 125000],
@@ -537,7 +536,7 @@ While travelling you can claim up to €35 per day for meals.
 ## Hotels
 Hotels are capped at €160 per night.
 ` },
-  { path: 'globex/salary-bands.xlsx', title: 'Globex Salary Bands (confidential)', groups: ['hr'], rows: [
+  { path: 'globex/salary-bands.xlsx', title: 'Globex Salary Bands (confidential)', rows: [
     ['Level', 'Min (€)', 'Max (€)'], ['G1', 41000, 52000], ['G2', 52000, 70000], ['G3', 70000, 92000],
   ]},
   { path: 'initech/employee-handbook.md', title: 'Initech Handbook', md: `
@@ -564,6 +563,33 @@ Every employee gets €1,000 to set up a home office.
 ];
 
 // ---------------------------------------------------------------- Module 11: an updated policy arrives
+// ---------------------------------------------------------------- the shared drive (chapter 6)
+// Files that came in when chapter 5 opened SimAI to every team. Not for everyone: who may open each one is in data/access/files.csv.
+// Leo's pay is an illustration, picked by hand.
+export const DRIVE: Doc[] = [
+  { path: 'drive/payslips/leo-costa-2026-01.md', title: 'Payslip: Leo Costa, January 2026', md: `
+# Payslip: Leo Costa, January 2026
+
+## Pay for January 2026
+Leo Costa, your salary this month: gross pay €6,300, tax and social security €2,100, net pay €4,200, paid on 25 January 2026.
+
+## Questions
+This payslip is confidential. Questions about your pay go to payroll@simform.example.
+` },
+  { path: 'drive/it/admin-runbook.md', title: 'IT Admin Runbook', md: `
+# IT Admin Runbook
+
+## Who this is for
+Simform's IT team. Every step here needs admin rights.
+
+## Resetting a VPN certificate
+Open the VPN console at vpn-admin.simform.example, find the person, choose Revoke, then Issue new. They get an email with the new profile within 5 minutes.
+
+## Unlocking an account
+After 5 wrong passwords an account locks for 30 minutes. To unlock it sooner, open the identity console, find the person and choose Unlock. Always call them first to check it is really them.
+` },
+];
+
 export const UPDATES: Doc[] = [
   simform('leave-policy.docx', 'Parental Leave Policy', `
 # Parental Leave Policy

@@ -6,7 +6,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useChat, type Chapter, type Hit } from './chat.tsx';
-import { Playground, PlaygroundPicker } from './playground.tsx';
+import { Playground, PlaygroundPicker, type Tab } from './playground.tsx';
 import { pad } from './features.ts';
 import { Setup } from './setup.tsx';
 import { CodeView, DbView, QueueView, type DbSnap, type QueueSnap } from './workbench.tsx';
@@ -44,7 +44,7 @@ function App() {
   const [fromEnd, setFromEnd] = useState(false); // Back in the slides lands on the previous page's last slide
   const [outputs, setOutputs] = useState<Record<string, Output>>({});
   const chats = { 4: useChat(4), 5: useChat(5) }; // one chat per Playground tab, each over its own chapter's data
-  const [playground, setPlayground] = useStored<Chapter>('playground', 4);
+  const [playground, setPlayground] = useStored<Tab>('playground', 4);
 
   const load = () => fetch('/api/course').then(r => r.json()).then(setCourse);
   useEffect(() => { load(); }, []);
@@ -202,7 +202,7 @@ function CourseMap(p: { course: Course; progress: number; onOpen: (n: number) =>
   return (
     <div className="scroll"><div className="col map">
       <h1>RAG, from basics to production</h1>
-      <p className="muted" style={{ margin: 0 }}>You're building an HR assistant for Simform. Each chapter starts with a problem it runs into, and builds only what fixes it.</p>
+      <p className="muted" style={{ margin: 0 }}>You're building SimAI, Simform's assistant that answers questions from the company's own files and shows the page each answer came from. Each chapter starts with a problem it runs into, and builds only what fixes it.</p>
       <div className="phase-list">
         {phases.map(ph => {
           const mods = modules.filter(m => m.phase === ph.n), d = mods.filter(m => m.n < p.progress).length;
@@ -497,7 +497,8 @@ function SidePanel({ panel, mod, doneCount, onClose, onSetup }: { panel: Panel; 
   const NEEDS: Record<number, [string, string][]> = {
     1: [['nextWord', 'Small LLM'], ['chat', 'ChatGPT']], 2: [['chat', 'ChatGPT']],
     3: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
-    4: [['redis', 'Redis'], ['embedder', 'Embedder'], ['qdrant', 'Qdrant']],
+    4: [['redis', 'Redis'], ['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['chat', 'ChatGPT']],
+    5: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['postgres', 'Postgres'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
   };
   const needs = NEEDS[mod.n] ?? [];
   return (

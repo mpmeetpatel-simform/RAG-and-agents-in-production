@@ -10,15 +10,23 @@ import { join } from 'node:path';
 import { answer, judge } from './answer.ts';
 import { search, type Hit, type Mode } from './search.ts';
 
-/** `also`: other sentences that count as correct, e.g. the same fact in a newer version of the document. */
-export type Question = { q: string; answer: string; quote: string; also?: string[]; tenant: string; tags: string[] };
+/** `also`: other sentences that count as correct, e.g. the same fact in a newer version of the document.
+ *  Chapter 6: `as` = who is asking, `expect` = whether they may see the quote (found) or must not (hidden). */
+export type Question = { q: string; answer: string; quote: string; also?: string[]; tenant: string; tags: string[]; as?: string; expect?: 'found' | 'hidden' };
 export type Result = { question: Question; rank: number | null; ms: number; correct?: boolean };
 
 const ROOT = join(import.meta.dirname, '..');
 
 export async function loadQuestions(tenant: string | null = 'simform'): Promise<Question[]> {
   const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
-  return lines.map(l => JSON.parse(l) as Question).filter(q => !tenant || q.tenant === tenant);
+  // Rows asked as someone (chapter 6) are left out: chapter 6's own test runs them, as that person.
+  return lines.map(l => JSON.parse(l) as Question).filter(q => (!tenant || q.tenant === tenant) && !q.as);
+}
+
+/** Chapter 6's rows: each one asked as a person, with what they may (found) or must not (hidden) get. */
+export async function loadAccessQuestions(): Promise<Question[]> {
+  const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
+  return lines.map(l => JSON.parse(l) as Question).filter(q => q.as);
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[“”"]/g, '"').replace(/\s+/g, ' ');

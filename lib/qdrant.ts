@@ -11,7 +11,7 @@ import { CH4 } from './space.ts';
 export const QDRANT_URL = process.env.QDRANT_URL ?? 'http://localhost:6333';
 
 /** What Qdrant keeps next to each vector. */
-export type Payload = { path: string; title: string; heading: string; page: number | null; content: string; hash: string; n: number };
+export type Payload = { path: string; title: string; heading: string; page: number | null; content: string; hash: string; n: number; allowed?: string[] }; // allowed: chapter 6
 export type Point = { id: string; vector: number[]; payload: Payload };
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -28,8 +28,9 @@ export function pointId(path: string, n: number) {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
 }
 
-/** The search request: “the k points nearest to this vector, with their text”. */
-export const searchRequest = (vector: number[], k: number) => ({ query: vector, limit: k, with_payload: true });
+/** The search request: “the k points nearest to this vector, with their text”. A filter (chapter 6) travels with it:
+ *  Qdrant then only looks at the points that pass it. */
+export const searchRequest = (vector: number[], k: number, filter?: object) => ({ query: vector, limit: k, with_payload: true, ...(filter ? { filter } : {}) });
 
 /** One collection (like a table) and everything the course does with it. */
 export function collection(name: string) {
@@ -66,9 +67,23 @@ export function collection(name: string) {
     /** Chunks that cite file `from` now cite file `to` (a copy with the same bytes, still there). */
     renameContent: (hash: string, from: string, to: string) =>
       call('POST', `${at}/points/payload?wait=true`, { payload: { path: to }, filter: contentFilter(hash, from) }),
-    async nearest(vector: number[], k = 5) {
-      return (await call<{ points: { id: string; score: number; payload: Payload }[] }>('POST', `${at}/points/query`, searchRequest(vector, k))).points;
+    async nearest(vector: number[], k = 5, filter?: object) {
+      return (await call<{ points: { id: string; score: number; payload: Payload }[] }>('POST', `${at}/points/query`, searchRequest(vector, k, filter))).points;
     },
+    /** Every point, page by page. `vectors: false` reads only ids and payloads (quick). */
+    async all(vectors = true) {
+      if (!(await exists())) return [];
+      const points: Point[] = [];
+      let offset: string | number | null = null;
+      do {
+        const page: { points: Point[]; next_page_offset: string | number | null } = await call('POST', `${at}/points/scroll`, { limit: 256, offset, with_payload: true, with_vector: vectors });
+        points.push(...page.points);
+        offset = page.next_page_offset;
+      } while (offset !== null && offset !== undefined);
+      return points;
+    },
+    /** A keyword index on one payload field, so filters on it stay fast (chapter 6: `allowed`). */
+    index: (field: string) => call('PUT', `${at}/index?wait=true`, { field_name: field, field_schema: 'keyword' }),
     /** The whole collection, gone (a chapter's reset). */
     drop: async () => { if (await exists()) await call('DELETE', at); },
   };

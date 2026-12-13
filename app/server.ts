@@ -16,11 +16,14 @@ import { buildPrompt, SYSTEM } from '../lib/answer.ts';
 import { checkServices, control, freePort, SERVICES, type ServiceId } from '../lib/services.ts';
 import { sql } from '../lib/db.ts';
 import { round, type Call } from '../lib/calls.ts';
-import { search } from '../lib/search.ts';
 import * as qdrant from '../lib/qdrant.ts';
 import { SIMFORM_DOCS, doclingUp, indexAll, K, retrieve } from '../lib/rag.ts';
+import { pgCopy } from '../lib/pgcopy.ts';
 import { DOCS, listFiles } from '../lib/ingest.ts';
 import * as ch5 from '../lib/background.ts';
+import * as ch6 from '../lib/guard.ts';
+import { allowedFor, chapterFiles, keysOf, maySee, people, rules } from '../lib/access.ts';
+import { answer } from '../lib/answer.ts';
 import { LARGE, noorsUpload } from '../data/make-legal.ts';
 import { PHASES, readCourse, readModule, ROOT, stepPath } from './course.ts';
 import { dbSnapshot, queueSnapshot, sampleRows } from './inspect.ts';
@@ -71,14 +74,17 @@ async function scoreboard() {
 
 type ChatBody = {
   chapter?: 4 | 5; // whose SimAI answers: chapter 4's collection (ch04) or chapter 5's (ch05)
+  store?: 'qdrant' | 'postgres'; // where it searches: Qdrant, or the same chunks in Postgres + pgvector (lib/pgcopy.ts)
   question: string; history?: { role: 'user' | 'assistant'; content: string }[]; account?: string; model?: string;
   effort?: string; // reasoning effort, if the model offers it (low … max)
 };
 
 /** The playground: basic RAG (chapter 4). Embed the question, find the nearest chunks in Qdrant, prompt, answer.
  *  Each step is sent to the browser as it happens, with what it really did. Chapter 5's tab searches its own collection. */
+const copies = { 4: pgCopy(qdrant.ch4), 5: pgCopy(ch5.store) };
 function chat(body: ChatBody) {
-  const store = body.chapter === 5 ? ch5.store : qdrant.ch4;
+  const store = body.chapter === 5 ? ch5.store : qdrant.ch4, copy = copies[body.chapter === 5 ? 5 : 4];
+  const inPostgres = body.store === 'postgres';
   const stream = createUIMessageStream({
     async execute({ writer }) {
       const step = (id: string, data: Record<string, unknown>) => writer.write({ type: `data-step`, id, data: { id, ...data } } as never);
@@ -98,9 +104,15 @@ function chat(body: ChatBody) {
         const vector = await run('embed', ['Embedding the question', 'Embedded the question'], EMBED_MODEL,
           () => embedQuery(question), v => `${EMBED_MODEL} · ${v.length.toLocaleString('en')} numbers`);
         writer.write({ type: 'data-embedding', data: { model: EMBED_MODEL, vector: round(vector) } } as never);
-        const request = { ...qdrant.searchRequest(vector, K), query: `[the ${vector.length.toLocaleString('en')} numbers above]` };
-        writer.write({ type: 'data-query', data: { url: `POST ${qdrant.QDRANT_URL}/collections/${store.name}/points/query`, body: JSON.stringify(request, null, 2) } } as never);
-        const hits = await run('search', ['Searching Qdrant', 'Searched Qdrant'], `nearest ${K}`, () => retrieve(question, K, vector, store), h => `${h.length} nearest chunks`);
+        if (inPostgres) {
+          writer.write({ type: 'data-query', data: { store: 'postgres', url: `Postgres + pgvector · table ${copy.table} · $1 = the numbers above`, body: copy.searchSql() } } as never);
+        } else {
+          const request = { ...qdrant.searchRequest(vector, K), query: `[the ${vector.length.toLocaleString('en')} numbers above]` };
+          writer.write({ type: 'data-query', data: { store: 'qdrant', url: `POST ${qdrant.QDRANT_URL}/collections/${store.name}/points/query`, body: JSON.stringify(request, null, 2) } } as never);
+        }
+        const where = inPostgres ? 'Postgres' : 'Qdrant';
+        const hits = await run('search', [`Searching ${where}`, `Searched ${where}`], `nearest ${K}`,
+          () => (inPostgres ? copy.nearest(vector, K) : retrieve(question, K, vector, store)), h => `${h.length} nearest chunks`);
         writer.write({ type: 'data-sources', data: hits } as never);
 
         const user = buildPrompt(question, hits);
@@ -175,6 +187,26 @@ function getNetworkIP(): string | null {
 }
 
 // The API. Everything else (the page, its scripts and styles) comes from Vite, below.
+// ------------------------------------------------------------------ chapter 6's Playground tab and visuals
+// Its own data only: Qdrant collection ch06, Postgres schema ch06, embeddings cached in data/large/ch06/.
+type Ask6 = { store: 'qdrant' | 'postgres'; as: string | null; question: string; filter?: boolean; connectAs?: ch6.ConnectAs };
+const strip = (h: ch6.Found) => ({ path: h.path, heading: h.heading, content: h.content, allowed: h.allowed, score: h.score, title: h.title, page: h.page });
+
+async function search6(b: Ask6) {
+  const keys = keysOf(b.as);
+  if (!keys) return { keys: null }; // logged out: stopped before any search
+  const filter = b.filter !== false, vector = await embedQuery(b.question);
+  const hits = b.store === 'qdrant' ? await ch6.searchQdrant(vector, filter ? keys : null)
+    : await ch6.searchPostgres(vector, keys, { filter, as: b.connectAs ?? ch6.CHAT_USER });
+  // What was sent, built by the same code that sent it.
+  const sent = b.store === 'qdrant' ? ch6.qdrantSent(filter ? keys : null) : ch6.searchSql(filter, keys, b.connectAs ?? ch6.CHAT_USER);
+  // Teacher view: what the same search returns with no rules at all, minus what this person may see. Real SimAI never runs this.
+  const all = b.store === 'qdrant' ? await ch6.searchQdrant(vector, null) : await ch6.searchPostgres(vector, keys, { filter: false, as: 'rag' });
+  const seen = new Set(hits.map(h => `${h.path}#${h.heading}`));
+  const hidden = all.filter(h => !maySee(keys, h.allowed) && !seen.has(`${h.path}#${h.heading}`)).map(strip);
+  return { keys, sent, hits: hits.map(h => ({ ...strip(h), leak: !maySee(keys, h.allowed) })), hidden };
+}
+
 const api = router({
   '/api/course': async () => { const modules = await readCourse(); return json({ phases: PHASES.filter(ph => modules.some(m => m.phase === ph.n)), modules }); },
   '/api/modules/:folder': async req => { try { return json(await readModule(req.params.folder)); } catch (e) { return fail(e, 404); } },
@@ -274,6 +306,28 @@ const api = router({
     await ch5.resetChapter();
     return { ok: true };
   }) },
+  '/api/ch6': async () => {
+    const all = chapterFiles();
+    const special = all.filter(p => !allowedFor(p).includes('role:employee')).map(path => ({ path, allowed: allowedFor(path) }));
+    return json({ people: people(), rules: rules(), special, others: all.length - special.length, counts: await ch6.counts() });
+  },
+  '/api/ch6/index': { POST: async req => { const { store } = await req.json(); try { return json({ chunks: store === 'postgres' ? await ch6.fillPostgres() : await ch6.fillQdrant() }); } catch (e) { return fail(e, 503); } } },
+  '/api/ch6/reset': { POST: async req => { const { store } = await req.json(); try { await ch6.reset(store); return json({ ok: true }); } catch (e) { return fail(e, 503); } } },
+  '/api/ch6/search': { POST: async req => { try { return json(await search6((await req.json()) as Ask6)); } catch (e) { return fail(e, 503); } } },
+  // `as`: who is asking (SimAI v3 knows). Left out, SimAI doesn't know who asks, like v2.
+  '/api/ch6/answer': { POST: async req => { const { question, hits, as } = await req.json(); try { return json({ text: await answer(String(question), hits, people().find(p => p.id === as)) }); } catch (e) { return fail(e, 503); } } },
+  // The lesson's “where does the check go?” visual: the same question, as Aman, checked four ways.
+  '/api/ch6/compare': { POST: async req => {
+    const { question, as = 'aman' } = await req.json();
+    try {
+      const keys = keysOf(as)!, vector = await embedQuery(String(question));
+      const nearest = await ch6.searchQdrant(vector, null), inside = await ch6.searchQdrant(vector, keys);
+      const guard = await ch6.searchPostgres(vector, keys, { filter: false }).catch(() => null);
+      const admin = await ch6.searchPostgres(vector, keys, { filter: false, as: 'rag' }).catch(() => null);
+      const ranked = await ch6.searchQdrant(vector, null, 10); // the closest 10, nothing removed: to show the order
+      return json({ keys, nearest: nearest.map(strip), inside: inside.map(strip), guard: guard?.map(strip) ?? null, admin: admin?.map(strip) ?? null, ranked: ranked.map(strip) });
+    } catch (e) { return fail(e, 503); }
+  } },
   // The playground's store: how many chunks Qdrant holds, and a button to index Simform's files.
   '/api/index': {
     GET: async () => { try { return json({ chunks: await qdrant.count(), files: (await listFiles(SIMFORM_DOCS)).length }); } catch (e) { return fail(e, 503); } },

@@ -6,6 +6,7 @@ import { Cutoff, Needs, NotASearch, OpenBook, Stateless, WindowViz } from './lim
 import { SimAICard } from './simai.tsx';
 import { CutPage, FindNearest, PromptBlocks, RagFlow, ReadFiles, WhyCosine } from './basicrag.tsx';
 import { DayOfFiles, FileCases, JobBoard, NoorUpload, Workers } from './queue.tsx';
+import { ForgotFilter, Keycards, Leak, MeerasTest, OnePrompt, PostgresHow, QdrantHow, RlsHow, WhereToCheck } from './access.tsx';
 
 export const VIZ: Record<string, ComponentType<{ arg?: string }>> = {
   // Every chapter: SimAI so far (```viz simai N```)
@@ -21,6 +22,8 @@ export const VIZ: Record<string, ComponentType<{ arg?: string }>> = {
   'rag-flow': RagFlow, 'read-files': ReadFiles, 'cut-page': CutPage, 'find-nearest': FindNearest, 'why-cosine': WhyCosine, 'prompt-blocks': PromptBlocks,
   // 05 Job queues
   'day-of-files': DayOfFiles, 'job-board': JobBoard, workers: Workers, 'file-cases': FileCases, 'noor-upload': NoorUpload,
+  // 06 Who can see what
+  leak: Leak, 'one-prompt': OnePrompt, keycards: Keycards, 'where-to-check': WhereToCheck, 'forgot-filter': ForgotFilter, 'meeras-test': MeerasTest, 'qdrant-how': QdrantHow, 'postgres-how': PostgresHow, 'rls-how': RlsHow,
 };
 /** Lesson HTML with visuals in it: plain HTML around, a live component where each ```viz``` block was. */
 export function splitViz(html: string): ({ html: string } | { viz: string; arg?: string })[] {

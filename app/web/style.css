@@ -251,6 +251,8 @@ textarea::placeholder { color: var(--muted-foreground); }
 .slide h2 { font-size: 40px; letter-spacing: -.02em; margin: 0 0 24px; }
 .slide p, .slide li { font-size: 24px; line-height: 1.5; color: var(--muted-foreground); }
 .slide b { color: var(--foreground); font-weight: 600; }
+/* Inside a visual, bold keeps its box's colour: on a dark (inverted) card, the foreground colour made it invisible. */
+.slide .figure b { color: inherit; }
 .slide .diagram { background: none; padding: 0; justify-content: flex-start; }
 .slide .node { font-size: 20px; padding: 14px 20px; }
 .slide .node small { font-size: 14px; }
@@ -311,6 +313,7 @@ svg.lucide { width: 14px; height: 14px; stroke-width: 1.75; flex: none; }
 .side-foot { display: flex; flex-direction: column; gap: 2px; padding-top: 6px; border-top: 1px solid var(--border); }
 .pop.models { width: 340px; max-height: 360px; overflow-y: auto; left: 40px; }
 .pop.modes { left: 200px; }
+.pop.stores { left: 260px; width: 360px; }
 .pop.tenants { bottom: auto; top: 40px; left: 4px; }
 .composer-wrap { position: relative; }
 
@@ -638,3 +641,20 @@ pre.sql-box { margin: 4px 0; padding: 8px 10px; background: var(--code); border:
 .frow .acts svg { width: 14px; height: 14px; }
 .fedit { display: grid; gap: 8px; padding: 4px 8px 12px 26px; }
 .fedit textarea { height: 220px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; resize: vertical; }
+
+/* ---------- Playground: chapter 6's tab (log in as someone; two stores side by side) ---------- */
+.pg6 { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; font-size: 13px; }
+.pg6-top { display: grid; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.pg6-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pg6 .input { height: 32px; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--foreground); padding: 0 10px; font: inherit; outline: 0; }
+.pg6 .input:focus { border-color: var(--border-strong); }
+.pg6-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px; align-items: start; }
+.pg6-panel { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+.pg6-step { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
+.pg6-step .n { font: 500 11px "JetBrains Mono", monospace; color: var(--muted-foreground); padding-top: 2px; }
+.pg6-step > div { display: grid; gap: 6px; min-width: 0; }
+.pg6-step pre { margin: 0; font-size: 11.5px; white-space: pre-wrap; }
+.pg6 .tok { font: 11.5px "JetBrains Mono", monospace; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
+.pg6-hit { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; font-size: 12.5px; }
+.pg6-hit > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg6-hit > span:last-child { font-size: 11px; }

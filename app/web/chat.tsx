@@ -1,6 +1,7 @@
 // The playground's chat: basic RAG (chapter 4). Ask Simform's documents; every answer shows how it was found:
-// the question's vector, the Qdrant search, the prompt, the model call. Each chapter's tab has its own chat,
-// over its own collection (ch04, ch05).
+// the question's vector, the search, the prompt, the model call. Each chapter's tab has its own chat,
+// over its own collection (ch04, ch05). The store menu picks where it searches: Qdrant, or the same chunks
+// in Postgres + pgvector (lib/pgcopy.ts).
 import { ArrowUp, Binary, Bot, Brain, Check, ChevronDown, ChevronRight, Database, File, ListTree, LoaderCircle, Search, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { highlight } from './highlight.ts';
@@ -11,7 +12,7 @@ export type Hit = { id: number; path: string; title: string; heading: string; pa
 type StepData = { id: string; label: string; detail?: string; ms?: number; state: 'running' | 'done'; hidden?: boolean };
 type Inside = {
   embedding?: { model: string; vector: number[] };
-  query?: { url: string; body: string };                                    // the Qdrant search request, as sent
+  query?: { store: Store; url: string; body: string };                      // the search request, as sent
   prompt?: { system: string; history: { role: string; content: string }[]; user: string };
   usage?: { model: string; account: string; effort: string; input: number; output: number; reasoning: number; firstMs: number | null; ms: number };
   thinking?: string;                                                        // the thinking text, exactly as the provider streams it ('' = it thinks, no text yet)
@@ -21,22 +22,28 @@ type Inside = {
 type Message =
   | { role: 'user'; text: string }
   | ({ role: 'assistant'; text: string; steps: Record<string, StepData>; sources: Hit[]; error?: string; done: boolean } & Inside);
-type Settings = { account: string; model: string; effort: string };
+type Store = 'qdrant' | 'postgres';
+type Settings = { account: string; model: string; effort: string; store: Store };
+/** Where the chat can search. Both hold the same chunks and vectors. */
+const STORES: [Store, string, string][] = [
+  ['qdrant', 'Qdrant', 'a vector database: what chapters 4 and 5 build'],
+  ['postgres', 'Postgres + pgvector', 'a SQL database with vectors added: the same chunks, copied from Qdrant'],
+];
 type ModelInfo = { id: string; name: string; contextWindow: number | null; efforts: string[] };
 type Details = { default: string; accounts: { account: string; models: ModelInfo[] }[] };
 type Usage = { account: string; plan: string | null; meters: { id: string; label: string; unit: string; percentUsed?: number; remaining?: number; resetAt?: number }[] }[];
 
 /** Leo's questions, from the story: each one shows something basic RAG does. Chapter 5's: whatever was uploaded, Noor's contracts too. */
 const EXAMPLES: Record<Chapter, string[]> = {
-  4: ['How many days off do I get?', 'We’re having a baby in May. How long can I take?', 'When do I need a doctor’s note?', 'Can I bring my dog to the office?'],
-  5: ['Who supplies Simform’s laptops, and how fast?', 'What is the notice period with Oakpoint Media?', 'How many days off do I get?'],
+  4: ['How many vacation days do I get?', 'We’re having a baby in May. How long can I take?', 'When do I need a doctor’s note?', 'Can I bring my dog to the office?'],
+  5: ['Who supplies Simform’s laptops, and how fast?', 'What does Oakpoint Media supply to Simform?', 'How many vacation days do I get?'],
 };
 export type Chapter = 4 | 5;
 
 /** Chat state lives in App, so switching pages doesn't lose the conversation. */
 export function useChat(chapter: Chapter = 4) {
   const [messages, setMessages] = useState<Message[]>([]);
-  const [settings, setSettings] = useState<Settings>({ account: '', model: '', effort: '' });
+  const [settings, setSettings] = useState<Settings>({ account: '', model: '', effort: '', store: 'qdrant' });
   const [busy, setBusy] = useState(false);
 
   async function send(question: string) {
@@ -141,7 +148,7 @@ function IndexCard({ store, onDone }: { store: { chunks: number; files: number }
 
 export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit, n: number) => void }) {
   const [input, setInput] = useState('');
-  const [pop, setPop] = useState<'' | 'models' | 'effort'>('');
+  const [pop, setPop] = useState<'' | 'models' | 'effort' | 'store'>('');
   const [models, setModels] = useState<Details | { error: string } | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [status, setStatus] = useState<Record<string, boolean>>({});
@@ -167,7 +174,8 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
   const modelLabel = s.model || `Auto (${details?.default ?? '…'})`;
   const efforts = chosen?.efforts ?? [];
   const fmtK = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
-  const dots: [string, string][] = [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ...(chat.chapter === 5 ? [['redis', 'Redis'] as [string, string]] : []), ['chat', 'ChatGPT']];
+  const dots: [string, string][] = [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ...(s.store === 'postgres' ? [['postgres', 'Postgres'] as [string, string]] : []),
+    ...(chat.chapter === 5 ? [['redis', 'Redis'] as [string, string]] : []), ['chat', 'ChatGPT']];
 
   return (
     <>
@@ -214,13 +222,17 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
           {['', ...efforts].map(e => <div key={e} className="opt" onClick={() => { setSettings({ ...s, effort: e }); setPop(''); }}>
             <span className="name">{e || 'Default'}<span className="id mono">{e === '' ? "the model's own choice" : e === 'low' ? 'fastest' : e === 'max' || e === 'xhigh' ? 'slowest, most careful' : ''}</span></span>{s.effort === e && <span className="end"><Check /></span>}</div>)}
         </div>}
+        {pop === 'store' && <div className="pop open stores"><div className="group">Where SimAI searches</div>
+          {STORES.map(([id, name, what]) => <div key={id} className="opt" onClick={() => { setSettings({ ...s, store: id }); setPop(''); }}>
+            <span className="tile"><Database /></span><span className="name">{name}<span className="id mono">{what}</span></span>{s.store === id && <span className="end"><Check /></span>}</div>)}
+        </div>}
         <div className="composer">
           <textarea placeholder="Ask Simform's documents…" value={input} onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} />
           <div className="toolbar">
             <button className="chip" onClick={() => setPop(pop === 'models' ? '' : 'models')}><span className="brandtile">G</span>{modelLabel}<ChevronDown /></button>
             {efforts.length > 0 && <button className="chip" onClick={() => setPop(pop === 'effort' ? '' : 'effort')}>Effort: {s.effort || 'default'}</button>}
-            <span className="chip" style={{ cursor: 'default' }} title="The model reads the 5 nearest chunks"><Database />Qdrant ch0{chat.chapter} · reads 5 chunks</span>
+            <button className="chip" onClick={() => setPop(pop === 'store' ? '' : 'store')}><Database />{STORES.find(([id]) => id === s.store)![1]}<ChevronDown /></button>
             <div className="right">
               {chat.messages.length > 0 && <button className="btn ghost xs muted" onClick={chat.clear}>New chat</button>}
               <button className="send" onClick={submit} disabled={chat.busy}>{chat.busy ? <LoaderCircle className="spin" /> : <ArrowUp />}</button>
@@ -279,7 +291,7 @@ function Timeline({ msg, open, onToggle, onSource }: { msg: Extract<Message, { r
 
 const chars = (t: string) => t.length.toLocaleString('en');
 
-/** What one stage of an answer really did: the vector, the Qdrant request, the prompt, the model call. */
+/** What one stage of an answer really did: the vector, the search request, the prompt, the model call. */
 function StepDetail({ id, msg }: { id: string; msg: Extract<Message, { role: 'assistant' }> }) {
   if (id === 'thinking' && msg.thinking !== undefined) return <div className="tl-detail think-detail">{msg.thinking.trim() ? <Thought text={msg.thinking} /> : <span className="muted">{msg.thinkingNow && !msg.done ? 'The model is thinking…' : 'The model thought, but the provider sent no text of it.'}</span>}
     <span className="muted">Shown exactly as the provider streamed it. Some send all of the thinking, some a summary, some nothing.{msg.usage?.reasoning ? ` The provider counted ${msg.usage.reasoning.toLocaleString('en')} thinking tokens.` : ''}</span></div>;
@@ -289,8 +301,8 @@ function StepDetail({ id, msg }: { id: string; msg: Extract<Message, { role: 'as
   </div>;
   if (id === 'search' && msg.query) return <div className="tl-detail">
     <div className="lbl">{msg.query.url}</div>
-    <pre className="sql-box" dangerouslySetInnerHTML={{ __html: highlight(msg.query.body, 'json') }} />
-    <span className="muted">Qdrant compares the question's vector with every chunk's (cosine) and sends back the {msg.sources.length} nearest, best first:</span>
+    <pre className="sql-box" dangerouslySetInnerHTML={{ __html: highlight(msg.query.body, msg.query.store === 'postgres' ? 'sql' : 'json') }} />
+    <span className="muted">{msg.query.store === 'postgres' ? 'Postgres' : 'Qdrant'} compares the question's vector with every chunk's (cosine) and sends back the {msg.sources.length} nearest, best first:</span>
   </div>;
   if (id === 'prompt' && msg.prompt) return <div className="tl-detail">
     <div className="lbl">system · {chars(msg.prompt.system)} characters</div>

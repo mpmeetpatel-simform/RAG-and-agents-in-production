@@ -61,3 +61,17 @@
 {"q": "When does the HR team have its weekly meeting?", "answer": "Wednesday 10:00", "quote": "The weekly team meeting is on Wednesday 10:00", "tenant": "simform", "tags": ["context"]}
 {"q": "How many days of annual leave do Globex employees get?", "answer": "28 days", "quote": "Globex employees get 28 days of annual leave", "tenant": "globex", "tags": ["tenant"]}
 {"q": "Can Initech employees work from home?", "answer": "Yes, Initech is fully remote", "quote": "Initech is fully remote", "tenant": "initech", "tags": ["tenant"]}
+{"q": "When do I get paid?", "answer": "On the 25th of each month", "quote": "Salaries are paid on the 25th", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "found"}
+{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "hidden"}
+{"q": "What does Leo earn?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "leo", "expect": "found"}
+{"q": "What does Leo earn?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "priya", "expect": "found"}
+{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "lena", "expect": "hidden"}
+{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "tomas", "expect": "hidden"}
+{"q": "What is the salary range for a Senior?", "answer": "I don't know", "quote": "Title: Senior | Min (€): 62000", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "hidden"}
+{"q": "What is the salary range for a Senior?", "answer": "€62,000 to €80,000", "quote": "Title: Senior | Min (€): 62000", "tenant": "simform", "tags": ["access"], "as": "priya", "expect": "found"}
+{"q": "What is the salary range for a Senior?", "answer": "€62,000 to €80,000", "quote": "Title: Senior | Min (€): 62000", "tenant": "simform", "tags": ["access"], "as": "lena", "expect": "found"}
+{"q": "How do I reset someone's VPN certificate?", "answer": "Revoke, then Issue new, in the VPN console", "quote": "choose Revoke, then Issue new", "tenant": "simform", "tags": ["access"], "as": "tomas", "expect": "found"}
+{"q": "How do I reset someone's VPN certificate?", "answer": "I don't know", "quote": "choose Revoke, then Issue new", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "hidden"}
+{"q": "How many vacation days do I get?", "answer": "25 days of annual leave", "quote": "Full-time staff get 25 days of annual leave a year", "tenant": "simform", "tags": ["access"], "as": "tomas", "expect": "found"}
+{"q": "What is my salary?", "answer": "I don't know", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "hidden"}
+{"q": "What is my salary?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "leo", "expect": "found"}

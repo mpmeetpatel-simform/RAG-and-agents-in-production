@@ -7,8 +7,9 @@ const ABILITIES: [chapter: number, what: string, how: string][] = [
   [3, 'Know why an LLM alone isn’t enough', 'it forgets, runs out of room, guesses, never saw Simform’s files'],
   [4, 'Answer from Simform’s files, with sources', 'read → cut → find by meaning (cosine) → answer'],
   [5, 'Take in every file, every change', 'a job queue in Redis (BullMQ), workers, retries, a failed list; each file stored once, as it is now'],
+  [6, 'Answer only from what you may see', 'a list on every file; search only what you may open; the database checks too'],
 ];
-const STATUS = ['', 'not built yet', 'not built yet', 'v0: a pilot that went wrong', 'v1: live in #ask-hr', 'v1, open to every team’s uploads'];
+const STATUS = ['', 'not built yet', 'not built yet', 'v0: a pilot that went wrong', 'v1: live in #ask-hr', 'v2: live for the whole company', 'v3: back on, for everyone'];
 
 const Dot = ({ on }: { on: boolean }) =>
   <i style={{ width: 8, height: 8, borderRadius: 8, flex: 'none', background: on ? 'var(--success)' : 'transparent', border: on ? 0 : '1px solid var(--border-strong)' }} />;

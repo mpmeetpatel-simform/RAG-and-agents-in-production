@@ -2,14 +2,18 @@
 //   4 · Basic RAG     the chat over collection ch04, filled by chapter 4's loop
 //   5 · Job queues    upload anything; workers index it in the background (queue ch05:index, collection ch05);
 //                     change, copy or delete files and watch what the worker does; the chat answers from ch05
+//   6 · Who can see what   log in as someone; Qdrant and Postgres answer side by side, filter and guard on or off (pg6.tsx)
 import { Copy, Pencil, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Chat, type Chapter, type Hit, type useChat } from './chat.tsx';
 import { Range, Seg } from './viz/kit.tsx';
+import { AccessPlayground } from './pg6.tsx';
 
 type Chats = Record<Chapter, ReturnType<typeof useChat>>;
+export type Tab = Chapter | 6;
 
-export function Playground({ chapter, chats, onSource }: { chapter: Chapter; chats: Chats; onSource: (hit: Hit, n: number) => void }) {
+export function Playground({ chapter, chats, onSource }: { chapter: Tab; chats: Chats; onSource: (hit: Hit, n: number) => void }) {
+  if (chapter === 6) return <AccessPlayground />;
   if (chapter === 4) return <Chat key={4} chat={chats[4]} onSource={onSource} />;
   return (
     <div className="pg5">
@@ -19,9 +23,9 @@ export function Playground({ chapter, chats, onSource }: { chapter: Chapter; cha
   );
 }
 
-export const PLAYGROUNDS: [string, string][] = [['4', '4 · Basic RAG'], ['5', '5 · Job queues']];
-export const PlaygroundPicker = ({ chapter, onChange }: { chapter: Chapter; onChange: (c: Chapter) => void }) =>
-  <Seg value={String(chapter)} options={PLAYGROUNDS} onChange={v => onChange(Number(v) as Chapter)} />;
+export const PLAYGROUNDS: [string, string][] = [['4', '4 · Basic RAG'], ['5', '5 · Job queues'], ['6', '6 · Who can see what']];
+export const PlaygroundPicker = ({ chapter, onChange }: { chapter: Tab; onChange: (c: Tab) => void }) =>
+  <Seg value={String(chapter)} options={PLAYGROUNDS} onChange={v => onChange(Number(v) as Tab)} />;
 
 // ------------------------------------------------------------------ chapter 5: the files and the queue
 
@@ -35,6 +39,7 @@ type Snap = {
 
 const base = (p: string) => p.split('/').pop()!;
 const RED = 'oklch(0.6 0.2 25)';
+const many = (n: number | undefined, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 /** What the worker last did with a file, in a few words, and the colour of its dot. */
 function outcome(r: Row): [string, string] {
   if (r.job) return [`${r.deleting ? 'deleted · ' : ''}${{ waiting: 'waiting in the queue', running: 'a worker has it', retrying: 'failed once, will retry' }[r.job]}`,
@@ -42,13 +47,13 @@ function outcome(r: Row): [string, string] {
   const l = r.last;
   if (!l) return ['stored, no job yet', 'var(--muted)'];
   switch (l.case) {
-    case 'new': return [`new · ${l.embedded} chunks embedded`, 'var(--success)'];
+    case 'new': return [`new · ${many(l.embedded, 'chunk', 'chunks')} embedded`, 'var(--success)'];
     case 'version': return [`new version · ${l.embedded} embedded${l.dropped ? ', old chunks dropped' : ''}`, 'var(--success)'];
     case 'copy': return [`copy of ${base(l.copyOf ?? '')} · not embedded`, 'var(--success)'];
     case 'same': return ['unchanged · nothing to do', 'var(--success)'];
     case 'deleted': return [l.dropped === false ? 'deleted · chunks kept, a copy has them' : l.dropped ? 'deleted · chunks removed' : 'deleted', 'var(--muted)'];
     case 'empty': return ['no text found · nothing embedded', 'var(--warning)'];
-    case 'failed': return [`failed · ${l.reason} · ${l.tries} tries`, RED];
+    case 'failed': return [`failed · ${l.reason} · ${many(l.tries, 'try', 'tries')}`, RED];
   }
 }
 
