@@ -19,4 +19,4 @@ for (const payLines of [1, 4, 8]) {
   for (const m of MEASURES) console.log(`  ${MEASURE_NAME[m].padEnd(12)} picks ${pick(QUESTION.v, items, m).best.name}${m === RIGHT.simai ? '   ✓ use this' : ''}`);
 }
 console.log(`\ncosine(question, leave page) = ${cosine(QUESTION.v, pages()[0]!.v).toFixed(3)} at any length.`);
-console.log(`\nReal models learn these numbers from text: ${REAL_SIZE.toLocaleString('en')} per word, and none has a name. Chapter 2 opens one.`);
+console.log(`\nReal models learn these numbers from text: ${REAL_SIZE.toLocaleString('en')} per word, and none has a name. Chapter 3 uses them to find pages.`);

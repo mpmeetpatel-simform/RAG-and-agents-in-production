@@ -1,29 +1,32 @@
 // Every lesson visual by name. A lesson uses one with a ```viz name``` block in its README.
 import type { ComponentType } from 'react';
-import { LaptopCosine, LaptopDistance, LaptopDot, LaptopShop, SimAIPick, WhichOne, WordMap } from './vectors.tsx';
-import { LookAround, NextWord, Tokens, Training } from './llm.tsx';
-import { Cutoff, Needs, NotASearch, OpenBook, Stateless, WindowViz } from './limits.tsx';
+import { LaptopCosine, LaptopDistance, LaptopDot, LaptopShop, SimAIPick, TheGoal, VectorAnatomy, WhichOne, WordMap } from './vectors.tsx';
+import { Cutoff, NextWord, OpenBook, WindowViz } from './llm.tsx';
 import { SimAICard } from './simai.tsx';
 import { CutPage, FindNearest, PromptBlocks, RagFlow, ReadFiles, WhyCosine } from './basicrag.tsx';
-import { DayOfFiles, FileCases, JobBoard, NoorUpload, Workers } from './queue.tsx';
+import { FileCases, NoorUpload } from './queue.tsx';
+import { AgentCode, AgenticRag, SamsAgent, SamsQuestion, TheLoop, WebAgent } from './agents.tsx';
+import { BreakIt, DateCache, HarnessCode, TheCheck, ToolDown } from './harness.tsx';
 import { ForgotFilter, Keycards, Leak, MeerasTest, OnePrompt, PostgresHow, QdrantHow, RlsHow, WhereToCheck } from './access.tsx';
 
 export const VIZ: Record<string, ComponentType<{ arg?: string }>> = {
   // Every chapter: SimAI so far (```viz simai N```)
   simai: SimAICard,
   // 01 Vectors: how computers compare things
-  'laptop-shop': LaptopShop, 'laptop-dot': LaptopDot, 'laptop-cosine': LaptopCosine, 'laptop-distance': LaptopDistance,
+  'the-goal': TheGoal, 'vector-anatomy': VectorAnatomy, 'laptop-shop': LaptopShop, 'laptop-dot': LaptopDot, 'laptop-cosine': LaptopCosine, 'laptop-distance': LaptopDistance,
   'which-one': WhichOne, 'word-map': WordMap, 'simai-pick': SimAIPick,
-  // 02 How an LLM works
-  'next-word': NextWord, tokens: Tokens, 'look-around': LookAround, training: Training,
-  // 03 Where it falls short, and the fix
-  stateless: Stateless, window: WindowViz, 'not-a-search': NotASearch, cutoff: Cutoff, needs: Needs, 'open-book': OpenBook,
-  // 04 Basic RAG
+  // 02 An LLM, and what it gets wrong
+  'next-word': NextWord, cutoff: Cutoff, window: WindowViz, 'open-book': OpenBook,
+  // 03 Basic RAG
   'rag-flow': RagFlow, 'read-files': ReadFiles, 'cut-page': CutPage, 'find-nearest': FindNearest, 'why-cosine': WhyCosine, 'prompt-blocks': PromptBlocks,
-  // 05 Job queues
-  'day-of-files': DayOfFiles, 'job-board': JobBoard, workers: Workers, 'file-cases': FileCases, 'noor-upload': NoorUpload,
-  // 06 Who can see what
+  // 04 Job queues
+  'file-cases': FileCases, 'noor-upload': NoorUpload,
+  // 05 Who can see what
   leak: Leak, 'one-prompt': OnePrompt, keycards: Keycards, 'where-to-check': WhereToCheck, 'forgot-filter': ForgotFilter, 'meeras-test': MeerasTest, 'qdrant-how': QdrantHow, 'postgres-how': PostgresHow, 'rls-how': RlsHow,
+  // 06 Agents
+  'sams-question': SamsQuestion, 'the-loop': TheLoop, 'web-agent': WebAgent, 'agentic-rag': AgenticRag, 'agent-code': AgentCode, 'sams-agent': SamsAgent,
+  // 07 Harness engineering
+  'tool-down': ToolDown, 'harness-code': HarnessCode, 'the-check': TheCheck, 'date-cache': DateCache, 'break-it': BreakIt,
 };
 /** Lesson HTML with visuals in it: plain HTML around, a live component where each ```viz``` block was. */
 export function splitViz(html: string): ({ html: string } | { viz: string; arg?: string })[] {

@@ -1,15 +1,16 @@
 // SimAI, the assistant the course builds (STORY.md). Its card closes every chapter: what SimAI can do so far
-// (```viz simai 3``` = after chapter 3).
+// (```viz simai 2``` = after chapter 2).
 
 const ABILITIES: [chapter: number, what: string, how: string][] = [
   [1, 'Turn words into numbers', 'vectors, and cosine to compare them'],
-  [2, 'Write a reply', 'an LLM, one word at a time'],
-  [3, 'Know why an LLM alone isn’t enough', 'it forgets, runs out of room, guesses, never saw Simform’s files'],
-  [4, 'Answer from Simform’s files, with sources', 'read → cut → find by meaning (cosine) → answer'],
-  [5, 'Take in every file, every change', 'a job queue in Redis (BullMQ), workers, retries, a failed list; each file stored once, as it is now'],
-  [6, 'Answer only from what you may see', 'a list on every file; search only what you may open; the database checks too'],
+  [2, 'Write a reply, and know when it’s guessing', 'an LLM: one likely word at a time, from what it read, only so much at once'],
+  [3, 'Answer from Simform’s files, with sources', 'read → cut → find by meaning (cosine) → answer'],
+  [4, 'Take in every file, every change', 'a job queue in Redis (BullMQ), workers, retries, a failed list; each file stored once, as it is now'],
+  [5, 'Answer only from what you may see', 'a list on every file; search only what you may open; the database checks too'],
+  [6, 'Look things up step by step', 'an agent: the LLM picks each search, as the person asking, until it can answer'],
+  [7, 'Say “I can’t check” instead of guessing', 'a harness: tools tried twice, every answer checked against what came back, today’s date last so the cache holds'],
 ];
-const STATUS = ['', 'not built yet', 'not built yet', 'v0: a pilot that went wrong', 'v1: live in #ask-hr', 'v2: live for the whole company', 'v3: back on, for everyone'];
+const STATUS = ['', 'not built yet', 'v0: a pilot that went wrong', 'v1: live in #ask-hr', 'v2: live for the whole company', 'v3: back on, for everyone', 'v4: answers that need several lookups', 'v5: the same agent, with a harness'];
 
 const Dot = ({ on }: { on: boolean }) =>
   <i style={{ width: 8, height: 8, borderRadius: 8, flex: 'none', background: on ? 'var(--success)' : 'transparent', border: on ? 0 : '1px solid var(--border-strong)' }} />;

@@ -1,6 +1,6 @@
-// The playground's chat: basic RAG (chapter 4). Ask Simform's documents; every answer shows how it was found:
+// The playground's chat: basic RAG (chapter 3). Ask Simform's documents; every answer shows how it was found:
 // the question's vector, the search, the prompt, the model call. Each chapter's tab has its own chat,
-// over its own collection (ch04, ch05). The store menu picks where it searches: Qdrant, or the same chunks
+// over its own collection (ch03, ch04). The store menu picks where it searches: Qdrant, or the same chunks
 // in Postgres + pgvector (lib/pgcopy.ts).
 import { ArrowUp, Binary, Bot, Brain, Check, ChevronDown, ChevronRight, Database, File, ListTree, LoaderCircle, Search, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -26,22 +26,22 @@ type Store = 'qdrant' | 'postgres';
 type Settings = { account: string; model: string; effort: string; store: Store };
 /** Where the chat can search. Both hold the same chunks and vectors. */
 const STORES: [Store, string, string][] = [
-  ['qdrant', 'Qdrant', 'a vector database: what chapters 4 and 5 build'],
+  ['qdrant', 'Qdrant', 'a vector database: what chapters 3 and 4 build'],
   ['postgres', 'Postgres + pgvector', 'a SQL database with vectors added: the same chunks, copied from Qdrant'],
 ];
 type ModelInfo = { id: string; name: string; contextWindow: number | null; efforts: string[] };
 type Details = { default: string; accounts: { account: string; models: ModelInfo[] }[] };
 type Usage = { account: string; plan: string | null; meters: { id: string; label: string; unit: string; percentUsed?: number; remaining?: number; resetAt?: number }[] }[];
 
-/** Leo's questions, from the story: each one shows something basic RAG does. Chapter 5's: whatever was uploaded, Noor's contracts too. */
+/** Leo's questions, from the story: each one shows something basic RAG does. Chapter 4's: whatever was uploaded, Noor's contracts too. */
 const EXAMPLES: Record<Chapter, string[]> = {
-  4: ['How many vacation days do I get?', 'We’re having a baby in May. How long can I take?', 'When do I need a doctor’s note?', 'Can I bring my dog to the office?'],
-  5: ['Who supplies Simform’s laptops, and how fast?', 'What does Oakpoint Media supply to Simform?', 'How many vacation days do I get?'],
+  3: ['How many vacation days do I get?', 'We’re having a baby in May. How long can I take?', 'When do I need a doctor’s note?', 'Can I bring my dog to the office?'],
+  4: ['Who supplies Simform’s laptops, and how fast?', 'What does Oakpoint Media supply to Simform?', 'How many vacation days do I get?'],
 };
-export type Chapter = 4 | 5;
+export type Chapter = 3 | 4;
 
 /** Chat state lives in App, so switching pages doesn't lose the conversation. */
-export function useChat(chapter: Chapter = 4) {
+export function useChat(chapter: Chapter = 3) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [settings, setSettings] = useState<Settings>({ account: '', model: '', effort: '', store: 'qdrant' });
   const [busy, setBusy] = useState(false);
@@ -153,17 +153,17 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
   const [usage, setUsage] = useState<Usage | null>(null);
   const [status, setStatus] = useState<Record<string, boolean>>({});
   const [store, setStore] = useState<{ chunks: number; files: number } | { error: string } | null>(null);
-  const [closed, setClosed] = useState<number[]>([]); // timelines the user folded away; all start open
+  const [opened, setOpened] = useState<number[]>([]); // timelines the user opened; all start closed
   const bottom = useRef<HTMLDivElement>(null);
   const { settings: s, setSettings } = chat;
-  const loadStore = chat.chapter === 5
-    ? () => fetch('/api/ch5').then(r => r.json()).then(d => setStore(d.error ? { error: d.error } : { chunks: d.chunks ?? 0, files: d.names }), () => setStore({ error: 'unreachable' }))
+  const loadStore = chat.chapter === 4
+    ? () => fetch('/api/ch4').then(r => r.json()).then(d => setStore(d.error ? { error: d.error } : { chunks: d.chunks ?? 0, files: d.names }), () => setStore({ error: 'unreachable' }))
     : () => fetch('/api/index').then(r => r.json()).then(setStore, () => setStore({ error: 'unreachable' }));
 
   useEffect(() => { fetch('/api/status').then(r => r.json()).then(setStatus); fetch('/api/models/details').then(r => r.json()).then(setModels); loadStore(); }, []);
   // The account's limits, read again after every answer.
-  // Chapter 5's store changes while workers run: read its size again every few seconds.
-  useEffect(() => { if (chat.chapter !== 5) return; const t = setInterval(loadStore, 3000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Chapter 4's store changes while workers run: read its size again every few seconds.
+  useEffect(() => { if (chat.chapter !== 4) return; const t = setInterval(loadStore, 3000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!chat.busy) fetch('/api/usage').then(r => r.json()).then(u => !u.error && setUsage(u), () => {}); }, [chat.busy]);
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [chat.messages]);
   useEffect(() => { const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest?.('.pop, .chip')) setPop(''); }; addEventListener('click', close); return () => removeEventListener('click', close); }, []);
@@ -175,14 +175,14 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
   const efforts = chosen?.efforts ?? [];
   const fmtK = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
   const dots: [string, string][] = [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ...(s.store === 'postgres' ? [['postgres', 'Postgres'] as [string, string]] : []),
-    ...(chat.chapter === 5 ? [['redis', 'Redis'] as [string, string]] : []), ['chat', 'ChatGPT']];
+    ...(chat.chapter === 4 ? [['redis', 'Redis'] as [string, string]] : []), ['chat', 'ChatGPT']];
 
   return (
     <>
       <div className="scroll"><div className="col chat-col">
         {chat.messages.length === 0 && (
           <div className="empty">
-            <p>{chat.chapter === 5 ? 'Ask what chapter 5’s SimAI holds: whatever was uploaded on the left. Delete or change a file, then ask again.' : 'Ask Simform’s documents, the way Leo would. Every answer shows how it was found.'}</p>
+            <p>{chat.chapter === 4 ? 'Ask what chapter 4’s SimAI holds: whatever was uploaded on the left. Delete or change a file, then ask again.' : 'Ask Simform’s documents, the way Leo would. Every answer shows how it was found.'}</p>
             <div className="examples" style={{ justifyContent: 'center' }}>
               {EXAMPLES[chat.chapter].map(q => <button key={q} className="btn outline xs" disabled={chat.busy} onClick={() => chat.send(q)}>{q}</button>)}
             </div>
@@ -191,7 +191,7 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
         {chat.messages.map((m, i) => m.role === 'user'
           ? <div key={i} className="user-bubble"><div>{m.text}</div></div>
           : <div key={i}>
-              {Object.values(m.steps).some(x => !x.hidden) && <Timeline msg={m} open={!closed.includes(i)} onToggle={() => setClosed(closed.includes(i) ? closed.filter(x => x !== i) : [...closed, i])} onSource={onSource} />}
+              {Object.values(m.steps).some(x => !x.hidden) && <Timeline msg={m} open={opened.includes(i)} onToggle={() => setOpened(opened.includes(i) ? opened.filter(x => x !== i) : [...opened, i])} onSource={onSource} />}
               {m.error
                 ? <p className="err">{m.error}</p>
                 : <div className={`answer ${m.done ? '' : 'typing'}`}><AnswerText text={m.text} onCite={n => m.sources[n - 1] && onSource(m.sources[n - 1]!, n)} /></div>}
@@ -205,7 +205,7 @@ export function Chat({ chat, onSource }: { chat: ChatState; onSource: (hit: Hit,
       </div></div>
 
       <div className="col composer-wrap">
-        {chat.chapter === 4 && <IndexCard store={store} onDone={loadStore} />}
+        {chat.chapter === 3 && <IndexCard store={store} onDone={loadStore} />}
         {pop === 'models' && <div className="pop open models">
           <div className="opt" onClick={() => { setSettings({ ...s, account: '', model: '' }); setPop(''); }}>
             <span className="tile"><Sparkles /></span><span className="name">Auto<span className="id mono">first mini model, rotate accounts</span></span>{!s.model && <span className="end"><Check /></span>}</div>
@@ -259,24 +259,26 @@ function Timeline({ msg, open, onToggle, onSource }: { msg: Extract<Message, { r
   const steps = thought ? (at < 0 ? [...real, thought] : [...real.slice(0, at), thought, ...real.slice(at)]) : real;
   const docs = new Set(msg.sources.map(h => h.path)).size;
   const running = steps.find(s => s.state === 'running');
-  const [folded, setFolded] = useState<string[]>([]); // every stage starts unfolded: everything visible
-  const fold = (id: string) => setFolded(f => (f.includes(id) ? f.filter(x => x !== id) : [...f, id]));
+  const [shown, setShown] = useState<string[]>([]); // stages the user opened; every stage starts closed
+  // While the model thinks, its thinking shows live; once it's done it folds away again (unless the reader opened it).
+  const isOpen = open || now, isShown = (id: string) => shown.includes(id) || (id === 'thinking' && now);
+  const fold = (id: string) => setShown(f => (f.includes(id) ? f.filter(x => x !== id) : [...f, id]));
   const icon = (id: string) => (id === 'thinking' ? <Brain /> : id === 'search' ? <Search /> : id === 'embed' ? <Binary /> : id === 'answer' ? <Bot /> : <ListTree />);
   return (
     <>
       <button className="tl-head" onClick={onToggle}>
         {running ? <LoaderCircle className="spin" /> : <ListTree />}
         {running ? `${running.label}…` : `Found in ${docs} document${docs === 1 ? '' : 's'}`}<span className="muted">· {steps.length} steps · behind the scenes</span>
-        <span className="end mono">{msg.steps.total?.ms ? `${(msg.steps.total.ms / 1000).toFixed(2)}s ` : ''}{open ? <ChevronDown /> : <ChevronRight />}</span>
+        <span className="end mono">{msg.steps.total?.ms ? `${(msg.steps.total.ms / 1000).toFixed(2)}s ` : ''}{isOpen ? <ChevronDown /> : <ChevronRight />}</span>
       </button>
-      {open && <div className="tl-body">
+      {isOpen && <div className="tl-body">
         {steps.map(s => <div key={s.id}>
           <button className="step" onClick={() => fold(s.id)}>
             {s.state === 'running' ? <LoaderCircle className="spin" /> : icon(s.id)}<span className="verb">{s.label}</span><span className="mono muted">{s.detail}</span>
-            <span className="end mono">{s.ms !== undefined ? `${Math.round(s.ms)} ms` : ''}{folded.includes(s.id) ? <ChevronRight /> : <ChevronDown />}</span>
+            <span className="end mono">{s.ms !== undefined ? `${Math.round(s.ms)} ms` : ''}{isShown(s.id) ? <ChevronDown /> : <ChevronRight />}</span>
           </button>
-          {!folded.includes(s.id) && <StepDetail id={s.id} msg={msg} />}
-          {s.id === 'search' && !folded.includes(s.id) && msg.sources.length > 0 && <div className="chunks">
+          {isShown(s.id) && <StepDetail id={s.id} msg={msg} />}
+          {s.id === 'search' && isShown(s.id) && msg.sources.length > 0 && <div className="chunks">
             {msg.sources.map((h, n) => <div key={`${n}-${h.id}`} className="chunk" onClick={() => onSource(h, n + 1)}>
               <span className="n">{n + 1}</span>
               <div><span className="doc">{h.path.split('/').pop()}</span><div className="path">{h.heading}{h.page ? ` · p.${h.page}` : ''}</div></div>

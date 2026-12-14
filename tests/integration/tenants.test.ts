@@ -1,4 +1,4 @@
-// Tenant test: nobody sees another company's chunks. (Who may see what inside Simform is chapter 6: lib/access.ts.)
+// Tenant test: nobody sees another company's chunks. (Who may see what inside Simform is chapter 5: lib/access.ts.)
 import { describe, expect, test } from 'vitest';
 import { hasColumn } from '../../lib/db.ts';
 import { search } from '../../lib/search.ts';

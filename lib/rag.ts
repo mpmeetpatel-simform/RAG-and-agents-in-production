@@ -1,4 +1,4 @@
-// Basic RAG (chapter 4), start to finish, with Qdrant as the store.
+// Basic RAG (chapter 3), start to finish, with Qdrant as the store.
 //   Once per file:   ① read → ② cut into chunks → ③ embed → store in Qdrant
 //   Every question:  embed it → ④ find the nearest chunks → ⑤ prompt with numbered sources → answer
 import { join, relative } from 'node:path';
@@ -15,7 +15,7 @@ export type Hit = { id: number; path: string; title: string; heading: string; pa
 export type Indexed = { path: string; status: 'added' | 'skipped' | 'empty'; chunks: number; ms: number; warning?: string };
 
 /** Read, cut, embed and store one file. An unchanged file (same fingerprint) is skipped.
- *  `root` is the folder paths are stored relative to (data/docs; chapter 5's uploads live in data/large). */
+ *  `root` is the folder paths are stored relative to (data/docs; chapter 4's uploads live in data/large). */
 export async function indexFile(file: string, opts: { ocr?: boolean; root?: string } = {}): Promise<Indexed> {
   const started = performance.now(), path = relative(opts.root ?? DOCS, file), hash = await fileHash(file);
   const ms = () => performance.now() - started;
@@ -41,7 +41,7 @@ export async function indexAll(opts: { ocr?: boolean; onFile?: (r: Indexed) => v
 }
 
 /** ④ The K chunks nearest to the question. Pass `vector` if the question is embedded already, `store` for another chapter's collection. */
-export async function retrieve(question: string, k = K, vector?: number[], store: qdrant.Store = qdrant.ch4): Promise<Hit[]> {
+export async function retrieve(question: string, k = K, vector?: number[], store: qdrant.Store = qdrant.ch3): Promise<Hit[]> {
   const v = vector ?? (await embedQuery(question));
   return (await store.nearest(v, k)).map((p, i) => ({ id: i + 1, path: p.payload.path, title: p.payload.title, heading: p.payload.heading, page: p.payload.page, content: p.payload.content, score: p.score }));
 }

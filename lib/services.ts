@@ -139,6 +139,7 @@ export const SERVICES = {
     },
     up: () => startContainer('redis', env.REDIS_URL ?? 'redis://localhost:6379'), down: () => stopContainer('redis'),
   },
+  search: { name: 'TinyFish', what: 'web search · the tool of chapter 6’s web agent', group: 'Web search', check: async () => !!process.env.TINYFISH_API_KEY?.trim() },
   reranker: {
     name: 'Reranker', what: 'Qwen3-Reranker-0.6B · reorders results', group: 'Language models',
     check: () => ping(`${RERANK_URL}/health`), up: () => startModel('reranker'), down: () => stopModel('reranker'),

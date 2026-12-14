@@ -1,8 +1,8 @@
 // Find the chunks that answer a question.
-//   dense   → chapter 4 (meaning)
-//   keyword → chapter 9 (exact words, Postgres full-text search)
-//   hybrid  → chapter 9 (both, merged with RRF)
-//   rerank  → chapter 9 (hybrid, then a reranker reorders the top 20)
+//   dense   → chapter 3 (meaning)
+//   keyword → chapter 8 (exact words, Postgres full-text search)
+//   hybrid  → chapter 8 (both, merged with RRF)
+//   rerank  → chapter 8 (hybrid, then a reranker reorders the top 20)
 import './env.ts';
 import { EMBED_MODEL, embedQuery } from './ai.ts';
 import { changed, record, since } from './calls.ts';
@@ -13,7 +13,7 @@ export type Who = { tenant?: string };
 export type SearchOptions = Who & { k?: number; latestOnly?: boolean; vector?: number[] }; // vector: the question, already embedded
 export type Mode = 'dense' | 'keyword' | 'hybrid' | 'rerank';
 
-/** Which optional columns exist yet (they arrive in chapters 5 and 7). */
+/** Which optional columns exist yet (they arrive in chapters 4 and 6). */
 async function schema() {
   return { tenant: await hasColumn('chunks', 'tenant'), status: await hasColumn('documents', 'status') };
 }
@@ -41,12 +41,12 @@ export const EF_SEARCH = 200;
 
 /**
  * The exact SQL dense search sends, with $1, $2… for the values. Built as text once, so what the app shows
- * (chapter 4's "Watch the query", the Try it inspector) is what runs.
+ * (chapter 3's "Watch the query", the Try it inspector) is what runs.
  */
 export async function denseQuery(question: string, o: SearchOptions = {}) {
   const vector = o.vector ?? (await embedQuery(question, EMBED_MODEL));
   const s = await schema();
-  // Chapter 8: pgvector's HNSW index takes up to 2,000 dimensions; ours has 2,560, so the index is built on a
+  // Chapter 7: pgvector's HNSW index takes up to 2,000 dimensions; ours has 2,560, so the index is built on a
   // half-precision copy (halfvec, up to 4,000). The query must use the same expression to use the index.
   const indexed = await hasIndex('chunks_hnsw');
   const { params, param } = builder(toVector(vector));
@@ -60,8 +60,8 @@ export async function denseQuery(question: string, o: SearchOptions = {}) {
     `order by ${distance}`,
     `limit ${param(o.k ?? 5)}`,
   ].join('\n');
-  // Chapter 6: with a filter, HNSW may find too few matching chunks. Iterative scan keeps looking until it has enough.
-  // Chapter 8 measured it: a shortlist of 200 scores the same as exact search on the answer key, for ~0.5 ms more.
+  // Chapter 5: with a filter, HNSW may find too few matching chunks. Iterative scan keeps looking until it has enough.
+  // Chapter 7 measured it: a shortlist of 200 scores the same as exact search on the answer key, for ~0.5 ms more.
   const settings = indexed ? [`set local hnsw.ef_search = ${EF_SEARCH}`, ...(o.tenant && s.tenant ? ['set local hnsw.iterative_scan = strict_order'] : [])] : [];
   return { text, params, settings, vector };
 }
@@ -189,7 +189,7 @@ export async function search(question: string, mode: Mode, o: SearchOptions & { 
   if (mode === 'dense') return denseSearch(question, o);
   if (mode === 'keyword') return keywordSearch(question, o);
   if (mode === 'hybrid') return hybridSearch(question, o);
-  // Chapter 9 measured it: 10 candidates already score as well as 50 on our answer key; 20 leaves a margin.
+  // Chapter 8 measured it: 10 candidates already score as well as 50 on our answer key; 20 leaves a margin.
   const candidates = await hybridSearch(question, { ...o, k: o.candidates ?? RERANK_CANDIDATES });
   return rerank(question, candidates, o.k ?? 5);
 }

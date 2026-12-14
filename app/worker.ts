@@ -1,4 +1,4 @@
-// `pnpm worker` (node app/worker.ts): index workers (chapter 5) that keep running and wait for jobs.
+// `pnpm worker` (node app/worker.ts): index workers (chapter 4) that keep running and wait for jobs.
 // Start as many as you like, in more terminals or on more machines: they all take jobs from the same queue in Redis.
 import { startIndexWorkers } from '../lib/background.ts';
 

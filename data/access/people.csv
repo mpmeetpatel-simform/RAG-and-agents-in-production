@@ -1,6 +1,7 @@
-id,name,team,keys
-aman,Aman Joshi,Engineering,user:aman role:employee
-leo,Leo Costa,Support,user:leo role:employee
-priya,Priya Shah,HR,user:priya role:employee role:hr
-lena,Lena Vogel,Finance,user:lena role:employee role:finance
-tomas,Tomás Ruiz,IT,user:tomas role:employee role:admin
+id,name,team,keys,chapter
+aman,Aman Joshi,Engineering,user:aman role:employee,5
+leo,Leo Costa,Support,user:leo role:employee,5
+priya,Priya Shah,HR,user:priya role:employee role:hr,5
+lena,Lena Vogel,Finance,user:lena role:employee role:finance,5
+tomas,Tomás Ruiz,IT,user:tomas role:employee role:admin,5
+sam,Sam Okafor,Engineering,user:sam role:employee role:manager,6

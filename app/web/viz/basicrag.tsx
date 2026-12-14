@@ -1,4 +1,4 @@
-// Chapter 4: basic RAG as pictures. Files → chunks → dots on a meaning map → the question's nearest dots → prompt → answer.
+// Chapter 3: basic RAG as pictures. Files → chunks → dots on a meaning map → the question's nearest dots → prompt → answer.
 // Offline: Simform's real files (data/corpus.ts), the real chunker (lib/chunk.ts) and the real prompt rules (lib/prompt.ts).
 // Dots come from a stand-in embedding model with readable rules (toyembed.ts); the map draws its 32 numbers in 2-D.
 // Nearest = highest cosine on all 32 numbers, computed. The model's answers are illustrations.
@@ -329,7 +329,7 @@ export function FindNearest() {
           {hits.slice(0, 5).map(({ r, s }, i) => <div key={r.id} className="rise" style={{ display: 'grid', gridTemplateColumns: '16px minmax(0, 1fr) 60px 32px', gap: 8, alignItems: 'center', fontSize: 12.5, animationDelay: `${i * 50}ms` }}>
             <span className="mono">{i + 1}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: i ? 400 : 600 }} title={r.text}>{where(r.heading)}</span>
             <div className="bar"><i style={{ width: `${s * 100}%` }} /></div><span className="mono">{s.toFixed(2)}</span></div>)}
-          {q === 'code' && <span style={{ fontSize: 12.5 }}>✗ The fix is <b>#{rightAt + 1}</b>. Error codes all look alike to meaning. Chapter 9 fixes this.</span>}
+          {q === 'code' && <span style={{ fontSize: 12.5 }}>✗ The fix is <b>#{rightAt + 1}</b>. Error codes all look alike to meaning. Chapter 8 fixes this.</span>}
         </div>
       </div>
     </Walk>

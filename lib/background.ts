@@ -1,8 +1,8 @@
-// Job queues (chapter 5): every file, every change, in the background.
+// Job queues (chapter 4): every file, every change, in the background.
 //
 //   upload / edit / copy / delete → [ “index” queue, kept in Redis by BullMQ ] → workers: syncFile(name)
 //
-// An upload stores the file in chapter 5's folder, then adds a job. A job doesn't carry the file: it names it, and the
+// An upload stores the file in chapter 4's folder, then adds a job. A job doesn't carry the file: it names it, and the
 // worker looks at the file as it is when the job's turn comes. Then one question decides the work, using SimAI's
 // file list (name → fingerprint, kept in Redis):
 //
@@ -15,7 +15,7 @@
 // Chunks belong to the content (one set per fingerprint), so a copy is stored once.
 // A job that throws is tried again (after 1 s, then 2 s); after 3 tries it lands in the failed list with its reason.
 //
-// Everything here is chapter 5's own (lib/space.ts): Qdrant collection “ch05”, Redis keys “ch05:…”, files in data/large/ch05/.
+// Everything here is chapter 4's own (lib/space.ts): Qdrant collection “ch04”, Redis keys “ch04:…”, files in data/large/ch04/.
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join, normalize, relative, sep } from 'node:path';
@@ -28,13 +28,13 @@ import { parseFile } from './parse.ts';
 import * as qdrant from './qdrant.ts';
 import { makeQueue, makeWorker } from './queue.ts';
 import { connectRedis } from './redis.ts';
-import { CH5 } from './space.ts';
+import { CH4 } from './space.ts';
 
-export { CH5 };
-export const store = qdrant.collection(CH5.collection);
+export { CH4 };
+export const store = qdrant.collection(CH4.collection);
 
-/** Every file chapter 5's SimAI was given lives here; a file's name is its path inside. */
-export const FILES_DIR = join(CH5.dir, 'files');
+/** Every file chapter 4's SimAI was given lives here; a file's name is its path inside. */
+export const FILES_DIR = join(CH4.dir, 'files');
 const fileOf = (name: string) => join(FILES_DIR, name);
 /** A name from outside (the browser): a plain relative path, never “..”. */
 export function safeName(name: string) {
@@ -45,7 +45,7 @@ export function safeName(name: string) {
 
 export type FileJob = { path: string; ocr: boolean };
 export const QUEUE = 'index';
-export const indexQueue = makeQueue<FileJob>(QUEUE, CH5.id);           // Redis keys ch05:index:…
+export const indexQueue = makeQueue<FileJob>(QUEUE, CH4.id);           // Redis keys ch04:index:…
 
 /** Try a failing job 3 times, waiting 1 s, then 2 s. Keep finished jobs for an hour, so progress can be read back. */
 export const JOB_OPTS = {
@@ -122,10 +122,10 @@ export async function readText(name: string) {
 // ------------------------------------------------------------------ SimAI's file list, in Redis
 
 const redis = connectRedis();
-const FILES = CH5.key('files');                          // hash: file name → fingerprint
-const NAMES = (hash: string) => CH5.key(`names:${hash}`); // set: the file names with these bytes
-const LAST = CH5.key('last');                            // hash: file name → what the worker last did with it
-const CLAIM = (hash: string) => CH5.key(`embedding:${hash}`); // “a worker is embedding these bytes right now”
+const FILES = CH4.key('files');                          // hash: file name → fingerprint
+const NAMES = (hash: string) => CH4.key(`names:${hash}`); // set: the file names with these bytes
+const LAST = CH4.key('last');                            // hash: file name → what the worker last did with it
+const CLAIM = (hash: string) => CH4.key(`embedding:${hash}`); // “a worker is embedding these bytes right now”
 
 /** Every file SimAI holds, with its fingerprint. */
 export const fileList = async () => new Map(Object.entries(await redis.hgetall(FILES)));
@@ -156,7 +156,7 @@ export async function syncFile({ path, ocr }: FileJob): Promise<Synced> {
   else try {
     if (copyOf) result = { path, case: 'copy', embedded: 0, ms: 0, copyOf };  // bytes seen before: no embedding
     else {
-      const doc = await parseFile(file, { ocr });                // chapter 4's four steps: read,
+      const doc = await parseFile(file, { ocr });                // chapter 3's four steps: read,
       const chunks = chunk(doc);                                 // cut,
       if (chunks.length) {
         const vectors = await embed(chunks.map(toEmbed));        // embed,
@@ -200,7 +200,7 @@ export function startIndexWorkers(opts: { concurrency?: number; onDone?: (r: Syn
         await redis.hset(LAST, job.data.path, JSON.stringify({ path: job.data.path, case: 'failed', reason: (e as Error).message, tries: job.attemptsMade + 1, at: Date.now() }));
       throw e;
     }
-  }, { prefix: CH5.id, concurrency: opts.concurrency ?? 2 });
+  }, { prefix: CH4.id, concurrency: opts.concurrency ?? 2 });
   worker.on('completed', (_, r) => opts.onDone?.(r));
   worker.on('failed', (job, err) => job && opts.onFail?.(job, err, job.attemptsMade >= (job.opts.attempts ?? 1)));
   worker.on('error', () => {}); // a lost Redis connection: BullMQ reconnects by itself
@@ -256,11 +256,11 @@ export async function snapshot() {
 /** Pause or resume every worker (the queue itself is paused, in Redis). */
 export const setPaused = (paused: boolean) => (paused ? indexQueue.pause() : indexQueue.resume());
 
-/** Start chapter 5 again: no jobs, no chunks, no file list, no files. Touches nothing of another chapter. */
+/** Start chapter 4 again: no jobs, no chunks, no file list, no files. Touches nothing of another chapter. */
 export async function resetChapter() {
   await indexQueue.obliterate({ force: true });
   await store.drop();
-  const keys = await redis.keys(`${CH5.id}:*`);
+  const keys = await redis.keys(`${CH4.id}:*`);
   for (let i = 0; i < keys.length; i += 500) await redis.del(...keys.slice(i, i + 500));
   await rm(FILES_DIR, { recursive: true, force: true });
 }

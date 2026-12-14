@@ -1,8 +1,8 @@
-// Chapter 3: what goes wrong when you put an LLM behind a chat. Pure TypeScript over Simform's texts, no model:
+// Chapter 2: what goes wrong when you put an LLM behind a chat. Pure TypeScript over Simform's texts, no model:
 // the step files print it and the visuals show it, from the same code.
 import { SIMFORM, UPDATES } from '../data/corpus.ts';
 
-/** Rough token count: about 4 characters per token for English (step 06 of chapter 2 checks it on a real tokenizer). */
+/** Rough token count: about 4 characters per token for English (close enough for sizing, with no model). */
 export const estimate = (text: string) => Math.ceil(text.length / 4);
 
 // ---------------------------------------------------------------- Stateless: the app sends the chat, every time

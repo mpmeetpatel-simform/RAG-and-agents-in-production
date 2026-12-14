@@ -423,6 +423,9 @@ svg.lucide { width: 14px; height: 14px; stroke-width: 1.75; flex: none; }
 .present-body { flex: 1; display: flex; min-height: 0; }
 .present-page { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .present-page .pager { display: none; }
+.try-it { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--border); }
+.try-it > span { color: var(--muted-foreground); font-size: 14px; margin-right: 4px; }
+.try-it + .pager { margin-top: 18px; }
 .slide .quiz-q { font-size: 26px; }
 .slide .quiz-a, .slide .quiz-a p { font-size: 22px; }
 
@@ -611,9 +614,9 @@ pre.sql-box { margin: 4px 0; padding: 8px 10px; background: var(--code); border:
 .vec-cell .vec { display: grid; gap: 2px; }
 .vec-cell .vec > span { font-size: 10.5px; white-space: nowrap; }
 
-/* ---------- Playground: chapter 5's tab (files and the queue on the left, its chat on the right) ---------- */
-.pg5 { flex: 1; display: flex; min-height: 0; }
-.pg5-chat { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+/* ---------- Playground: chapter 4's tab (files and the queue on the left, its chat on the right) ---------- */
+.pg4 { flex: 1; display: flex; min-height: 0; }
+.pg4-chat { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 .files-pane { width: 440px; flex: none; border-right: 1px solid var(--border); overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
 .files-pane .fbox { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
 .files-pane .frow-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -642,19 +645,23 @@ pre.sql-box { margin: 4px 0; padding: 8px 10px; background: var(--code); border:
 .fedit { display: grid; gap: 8px; padding: 4px 8px 12px 26px; }
 .fedit textarea { height: 220px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; resize: vertical; }
 
-/* ---------- Playground: chapter 6's tab (log in as someone; two stores side by side) ---------- */
-.pg6 { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; font-size: 13px; }
-.pg6-top { display: grid; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-.pg6-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.pg6 .input { height: 32px; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--foreground); padding: 0 10px; font: inherit; outline: 0; }
-.pg6 .input:focus { border-color: var(--border-strong); }
-.pg6-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px; align-items: start; }
-.pg6-panel { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
-.pg6-step { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
-.pg6-step .n { font: 500 11px "JetBrains Mono", monospace; color: var(--muted-foreground); padding-top: 2px; }
-.pg6-step > div { display: grid; gap: 6px; min-width: 0; }
-.pg6-step pre { margin: 0; font-size: 11.5px; white-space: pre-wrap; }
-.pg6 .tok { font: 11.5px "JetBrains Mono", monospace; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
-.pg6-hit { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; font-size: 12.5px; }
-.pg6-hit > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg6-hit > span:last-child { font-size: 11px; }
+/* ---------- Playground: chapter 5's tab (log in as someone; two stores side by side) ---------- */
+.pg5 { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; font-size: 13px; }
+.pg5-top { display: grid; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.pg5-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pg5 .input { height: 32px; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--foreground); padding: 0 10px; font: inherit; outline: 0; }
+.pg5 .input:focus { border-color: var(--border-strong); }
+.pg5-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px; align-items: start; }
+.pg5-panel { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+.pg5-step { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
+.pg5-step .n { font: 500 11px "JetBrains Mono", monospace; color: var(--muted-foreground); padding-top: 2px; }
+.pg5-step > div { display: grid; gap: 6px; min-width: 0; }
+.pg5-step pre { margin: 0; font-size: 11.5px; white-space: pre-wrap; }
+.pg5 .tok { font: 11.5px "JetBrains Mono", monospace; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
+.pg5-hit { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; font-size: 12.5px; }
+.pg5-hit > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg5-hit > span:last-child { font-size: 11px; }
+
+/* Plain links (search results, setup notes): the text's own colour, underlined, so they read on any background. */
+a:not(.btn) { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 2px; }
+a:not(.btn):hover { text-decoration-color: currentColor; }

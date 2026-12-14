@@ -8,7 +8,8 @@ import {
   cosine, distance, dot, GAMER_PRO, LAPTOP_AXES, LAPTOP_SHORT, length, MEASURE_ASKS, MEASURE_NAME, MEASURES, mix, nearest, pages, PEOPLE, pick,
   QUESTION, QUIZ, rank, RIGHT, SHELF_A, SHELF_C, shelfB, SHOP, WORD_AXES, WORDS, YOU, type Item, type Measure, type Person,
 } from '../../../lib/vectors.ts';
-import { Kind, Seg } from './kit.tsx';
+import { SIMFORM } from '../../../data/corpus.ts';
+import { Kind, Seg, Walk } from './kit.tsx';
 
 const n1 = (n: number) => String(+n.toFixed(1));
 const fmt = (by: Measure, s: number, unit = '') =>
@@ -234,6 +235,110 @@ const LOOKS_AT: Record<Measure | 'none', string> = {
   distance: 'Distance: the gap between the two tips.',
 };
 
+// ================================================================ 0 · The goal: Leo's words are not the handbook's words
+const LEO_ASKS = 'How many vacation days do I get?';
+const HANDBOOK_SAYS = 'Full-time staff get 25 days of annual leave a year.';
+// Live: how many of Simform's files contain the word Leo used.
+const WITH_VACATION = SIMFORM.filter(d => `${d.title} ${d.md ?? ''} ${JSON.stringify(d.rows ?? '')}`.toLowerCase().includes('vacation')).length;
+/** A sentence with one phrase in bold and underlined. */
+const Mark = ({ text, word }: { text: string; word: string }) => {
+  const i = text.indexOf(word);
+  return <>{text.slice(0, i)}<b style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{word}</b>{text.slice(i + word.length)}</>;
+};
+
+export function TheGoal() {
+  const [by, setBy] = useState<'word' | 'meaning'>('word');
+  return (
+    <div className="figure">
+      <div className="stage" style={{ display: 'grid', gap: 14 }}>
+        <div style={{ display: 'grid', gap: 4 }}>
+          <span className="muted" style={{ fontSize: 12 }}>Leo asks</span>
+          <span style={{ justifySelf: 'start', padding: '8px 14px', borderRadius: 18, background: 'var(--foreground)', color: 'var(--background)', fontSize: 15 }}>
+            <Mark text={LEO_ASKS} word="vacation" />
+          </span>
+        </div>
+        <div style={{ display: 'grid', gap: 6 }}>
+          <span className="muted" style={{ fontSize: 12 }}>SimAI searches Simform's {SIMFORM.length} files:</span>
+          <Seg value={by} options={[['word', 'By the word'], ['meaning', 'By the meaning']]} onChange={setBy} />
+        </div>
+        {by === 'word'
+          ? <div key="word" className="rise" style={{ display: 'grid', gap: 4, padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border-strong)' }}>
+            <span>Files with the word “vacation”: <b className="mono">{WITH_VACATION} of {SIMFORM.length}</b></span>
+            <span className="muted">✗ No answer. The handbook never says “vacation”.</span>
+          </div>
+          : <div key="meaning" className="rise" style={{ display: 'grid', gap: 4, padding: '12px 14px', borderRadius: 10, border: '1.5px solid var(--foreground)' }}>
+            <span className="muted" style={{ fontSize: 12 }}>Employee Handbook 2026 › Annual leave</span>
+            <span>“<Mark text={HANDBOOK_SAYS} word="annual leave" />”</span>
+            <span>✓ <b>25 days.</b> <span className="muted">Different words, same meaning. This is what SimAI must do.</span></span>
+          </div>}
+      </div>
+      <div className="cap"><Kind k="computed" />the word count, over Simform's real files. <Kind k="illustration" />search by meaning: what we build, by chapter 3.</div>
+    </div>
+  );
+}
+
+// ================================================================ 0 · What a vector looks like: an arrow with a length and a direction
+const lengthOf = (v: number[]) => Math.hypot(...v);
+const angleOf = (v: number[]) => Math.round(deg(Math.atan2(v[1]!, v[0]!)));
+
+export function VectorAnatomy() {
+  const [at, setAtRaw] = useState(0), [v, setV] = useState([8, 6]);
+  const setAt = (i: number) => { setAtRaw(i); setV(i === 4 ? [4, 3] : [8, 6]); };
+  const [ox, oy] = P([0, 0]), [x, y] = P(v), len = lengthOf(v), ang = angleOf(v);
+  const say = [
+    <>Computers can't read meaning, only <b>numbers</b>. A <b>vector</b> is just a list of numbers: <b className="mono">[{v.join(', ')}]</b>. Here x = <b>{v[0]}</b>, y = <b>{v[1]}</b>.</>,
+    <>Draw it as an <b>arrow</b> from (0, 0): {v[0]} along x, {v[1]} up y.</>,
+    <><b>Magnitude</b> = the arrow's <b>length</b>. √(x² + y²) = √({v[0]}² + {v[1]}²) = <b>{n1(len)}</b>.</>,
+    <><b>Direction</b> = where the arrow <b>points</b>: its angle from the x-axis, <b>{ang}°</b>.</>,
+    <>Halve the numbers: <b className="mono">[4, 3]</b>. <b>Same direction</b> ({ang}°), half the length ({n1(len)}).</>,
+  ];
+  // the arc for the angle, from the x-axis up to the arrow
+  const r = 14, t = Math.atan2(oy - y, x - ox), arc = `M${ox + r} ${oy} A ${r} ${r} 0 0 0 ${ox + r * Math.cos(t)} ${oy - r * Math.sin(t)}`;
+  const [gx, gy] = P([8, 6]), [tx, ty] = [ox + (r + 6) * Math.cos(t / 2), oy - (r + 6) * Math.sin(t / 2)];
+  // the length label sits beside the middle of the arrow, on its upper-left side
+  const L = Math.hypot(x - ox, y - oy) || 1, mx = (ox + x) / 2 - ((y - oy) / L) * -6.5, my = (oy + y) / 2 + ((x - ox) / L) * -6.5;
+  return (
+    <Walk say={say} at={at} onAt={setAt}
+      controls={<div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, width: '100%' }}>
+        <Slider label="x" value={v[0]!} min={0} max={10} onChange={n => setV([n, v[1]!])} />
+        <Slider label="y" value={v[1]!} min={0} max={10} onChange={n => setV([v[0]!, n])} />
+      </div>}
+      kinds={<><Kind k="computed" />length and angle, live. Move x and y: the length and the direction change.</>}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 20, alignItems: 'center' }}>
+        <svg viewBox="0 0 100 100" role="img" aria-label={`The vector [${v.join(', ')}] as an arrow`} style={{ maxHeight: 460, overflow: 'visible' }}>
+          <Grid x="x" y="y" />
+          {at === 0 && <g>
+            <line x1={x} y1={y} x2={x} y2={oy} stroke="var(--foreground)" strokeWidth={0.5} strokeDasharray="1.2 1" />
+            <line x1={x} y1={y} x2={ox} y2={y} stroke="var(--foreground)" strokeWidth={0.5} strokeDasharray="1.2 1" />
+            <text x={x} y={oy + 6} fontSize={3.6} fontWeight={700} textAnchor="middle" fill="var(--foreground)">{v[0]}</text>
+            <text x={ox - 2} y={y + 1.2} fontSize={3.6} fontWeight={700} textAnchor="end" fill="var(--foreground)">{v[1]}</text>
+            <circle cx={x} cy={y} r={1.3} fill="var(--foreground)" />
+          </g>}
+          {at === 4 && <Arrow x0={ox} y0={oy} x={gx} y={gy} w={0.8} color="var(--muted-foreground)" opacity={0.5} />}
+          {at >= 1 && <Arrow x0={ox} y0={oy} x={x} y={y} w={at === 2 ? 2 : 1.3} />}
+          {at >= 3 && len > 0 && <g>
+            <path d={`${arc} L${ox} ${oy} Z`} fill="var(--foreground)" opacity={0.12} />
+            <path d={arc} fill="none" stroke="var(--foreground)" strokeWidth={0.7} />
+            <text x={tx} y={ty + 1.2} fontSize={3.4} fontWeight={700} textAnchor="middle" fill="var(--foreground)" {...HALO}>{ang}°</text>
+          </g>}
+          {(at === 2 || at === 4) && len > 0 && <text x={mx} y={my} fontSize={3.6} fontWeight={700} textAnchor="middle" fill="var(--foreground)" {...HALO}>length {n1(len)}</text>}
+        </svg>
+        <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
+          <div><span className="muted" style={{ fontSize: 12 }}>The numbers</span><div className="mono" style={{ fontSize: 22, fontWeight: 600 }}>[{v.join(', ')}]</div></div>
+          <div style={{ opacity: at >= 2 ? 1 : 0.3, transition: 'opacity .3s' }}>
+            <span className="muted" style={{ fontSize: 12 }}>Magnitude (length)</span>
+            <div style={{ fontSize: 20, fontWeight: 600 }}>{at >= 2 ? `length ${n1(len)}` : '?'}</div>
+          </div>
+          <div style={{ opacity: at >= 3 ? 1 : 0.3, transition: 'opacity .3s' }}>
+            <span className="muted" style={{ fontSize: 12 }}>Direction (angle)</span>
+            <div style={{ fontSize: 20, fontWeight: 600 }}>{at >= 3 ? `${ang}°` : '?'}</div>
+          </div>
+        </div>
+      </div>
+    </Walk>
+  );
+}
+
 // ================================================================ The laptop shop: three shoppers, three ways to compare
 const LAPTOP_KINDS = <><Kind k="illustration" />laptop scores picked by hand. <Kind k="computed" />every product, sum and gap, live.</>;
 const Vec = ({ v }: { v: number[] }) => <span className="mono">[{v.map(n1).join(', ')}]</span>;
@@ -279,21 +384,27 @@ const Shopper = ({ p, children }: { p: Person; children?: ReactNode }) =>
     <span style={{ display: 'grid' }}><b>Person {p.id} · {p.short}</b><span style={{ fontStyle: 'italic' }}>“{p.wants}”</span>{children}</span>
   </div>;
 
-/** The answer for this person: which measure, its real-world question, and what the wrong measure would have picked. */
-function Answer({ p, ask, shelf, why, wrong }: { p: Person; ask: number[]; shelf: Item[]; why: ReactNode; wrong: ReactNode }) {
+/** The answer for this person, held back until the walk gets there: step 3 names the measure, step 4 what the wrong one picks. */
+function Answer({ p, ask, shelf, at, why, wrong }: { p: Person; ask: number[]; shelf: Item[]; at: number; why: ReactNode; wrong: ReactNode }) {
   const { best, tie } = pick(ask, shelf, p.contrast);
   return <>
-    <Card strong>
+    {at >= 3 && <Card strong>
       <b style={{ fontSize: 16 }}>Person {p.id} needs {the(p.measure)}</b>
       <span>“{p.question}”</span>
       <span style={{ opacity: 0.85 }}>{why}</span>
-    </Card>
-    <Card>
+    </Card>}
+    {at >= 4 && <Card>
       <span><span className="muted">With {the(p.contrast)} instead: </span><b>{tie ? `a tie, ${best.name} = ${tie.name}` : `${best.name} (${fmt(p.contrast, best.score)})`}</b></span>
       <span className="muted" style={{ fontSize: 13 }}>✗ {wrong}</span>
-    </Card>
+    </Card>}
   </>;
 }
+
+/** The shelf for a walk: as it stands (no scores) at step 0, scored in shelf order at step 1, best first from step 2. */
+const walkShelf = (shelf: Item[], ranked: (Item & { score: number })[], at: number) =>
+  at >= 2 ? ranked : shelf.map(l => ranked.find(x => x.name === l.name)!);
+/** A score that isn't worked out yet. */
+const Hidden = () => <b className="mono muted" style={{ fontSize: 18 }}>?</b>;
 
 // ---------------------------------------------------------------- 0 · The shop: every laptop is a vector, and three people walk in
 export function LaptopShop() {
@@ -322,11 +433,18 @@ export function LaptopShop() {
 
 // ---------------------------------------------------------------- 1 · Person A strongly likes something → dot product
 export function LaptopDot() {
-  const p = person('A'), [wish, setWish] = useState(YOU);
-  const r = rank(wish, SHELF_A, 'dot'), max = Math.max(...r.map(x => x.score), 1);
+  const p = person('A'), [wish, setWish] = useState(YOU), [at, setAt] = useState(0);
+  const r = rank(wish, SHELF_A, 'dot'), max = Math.max(...r.map(x => x.score), 1), score = (n: string) => n1(r.find(x => x.name === n)!.score);
+  const say = [
+    <>Person A wants <b>more</b>: more gaming power is always better. Gamer Pro or Gamer Lite? Same balance, different strength.</>,
+    <>Multiply feature by feature, then add up: Gamer Pro <b>{score('Gamer Pro')}</b>, Gamer Lite <b>{score('Gamer Lite')}</b>.</>,
+    <><b>Bigger = stronger match.</b> Same balance, but Gamer Pro has twice the power, so it scores twice as high.</>,
+    <>That's the <b>dot product</b>: <b>scoring</b>. More = better.</>,
+    <>Cosine would call them a <b>tie</b>: it sees only the pattern, not the strength.</>,
+  ];
   return (
-    <div className="figure">
-      <div className="stage" style={{ display: 'grid', gap: 16 }}>
+    <Walk say={say} at={at} onAt={setAt} kinds={LAPTOP_KINDS}>
+      <div style={{ display: 'grid', gap: 16 }}>
         <Shopper p={p} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 22, alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: 12 }}>
@@ -335,22 +453,22 @@ export function LaptopDot() {
             <Bars v={wish} />
           </div>
           <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-            <span className="muted">Multiply feature by feature, then add up. Bigger = stronger match:</span>
-            {r.map((l, k) => (
+            {walkShelf(SHELF_A, r, at).map((l, k) => (
               <Card key={l.name}>
-                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{k + 1}. {l.name} {k === 0 ? '✓' : ''}</b><Vec v={l.v} /></span>
-                <span className="mono" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{wish.map((y, i) => `${y}×${n1(l.v[i]!)}`).join(' + ')} = <b style={{ fontSize: 18 }}>{n1(l.score)}</b></span>
-                <Fill w={l.score / max} h={8} />
+                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{at >= 2 ? `${k + 1}. ` : ''}{l.name} {at >= 2 && k === 0 ? '✓' : ''}</b><Vec v={l.v} /></span>
+                {at >= 1
+                  ? <span className="mono" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{wish.map((y, i) => `${y}×${n1(l.v[i]!)}`).join(' + ')} = <b style={{ fontSize: 18 }}>{n1(l.score)}</b></span>
+                  : <Hidden />}
+                {at >= 1 && <Fill w={l.score / max} h={8} />}
               </Card>
             ))}
-            <Answer p={p} ask={wish} shelf={SHELF_A}
+            <Answer p={p} ask={wish} shelf={SHELF_A} at={at}
               why={<>Gamer Lite has the same balance as Gamer Pro, but only half the power. Person A wants <b>more</b>, and only the dot product counts “more”.</>}
               wrong="Cosine only sees the pattern, so it can't tell the strong laptop from the weak one." />
           </div>
         </div>
       </div>
-      <div className="cap">{LAPTOP_KINDS}</div>
-    </div>
+    </Walk>
   );
 }
 
@@ -362,47 +480,67 @@ const MixBar = ({ v }: { v: number[] }) =>
     {mix(v).map((x, i) => <div key={i} title={`${LAPTOP_SHORT[i]} ${x}%`} style={{ width: `${x}%`, background: SHADES[i], transition: 'width .25s', color: i ? 'var(--foreground)' : 'var(--background)', fontSize: 11, display: 'grid', placeItems: 'center', overflow: 'hidden', whiteSpace: 'nowrap' }}>{x >= 12 ? `${x}%` : ''}</div>)}
   </div>;
 export function LaptopCosine() {
-  const p = person('B'), [size, setSize] = useState(0.5);
-  const shelf = shelfB(size), r = rank(GAMER_PRO.v, shelf, 'cosine');
+  const p = person('B'), [size, setSize] = useState(0.5), [at, setAt] = useState(0);
+  const shelf = shelfB(size), r = rank(GAMER_PRO.v, shelf, 'cosine'), lite = shelf[0]!;
+  const say = [
+    <>Person B likes the Gamer Pro <b className="mono">[10, 8, 2]</b> and wants laptops <b>like it</b>. Which of these three is most alike?</>,
+    <>Look at the <b>pattern</b>: each feature's share of the laptop. Gamer Lite <b className="mono">[{lite.v.map(n1).join(', ')}]</b> is smaller, but has the same shares.</>,
+    <><b>Cosine</b> compares the pattern: <b>1</b> = the same pattern. Gamer Lite scores 1, at any size: move the slider.</>,
+    <>That's <b>cosine</b>: <b>comparing direction</b>. The same pattern, whatever the size.</>,
+    <>The dot product would pick <b>Maxed-out</b> <b className="mono">[10, 10, 10]</b>, just because its numbers are bigger.</>,
+  ];
   return (
-    <div className="figure">
-      <div className="stage" style={{ display: 'grid', gap: 16 }}>
+    <Walk say={say} at={at} onAt={setAt} kinds={LAPTOP_KINDS}>
+      <div style={{ display: 'grid', gap: 16 }}>
         <Shopper p={p}><span className="muted" style={{ fontSize: 13 }}>Looking at: Gamer Pro <Vec v={GAMER_PRO.v} /></span></Shopper>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 22, alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: 12 }}>
-            <span className="muted">The pattern: each feature's share of the laptop.</span>
-            {[GAMER_PRO, ...shelf].map(l => <div key={l.name} style={{ display: 'grid', gridTemplateColumns: '84px 1fr', gap: 8, alignItems: 'center' }}><b style={{ fontSize: 13 }}>{l.name}</b><MixBar v={l.v} /></div>)}
-            <span className="muted" style={{ fontSize: 12, display: 'flex', gap: 12, flexWrap: 'wrap' }}>{LAPTOP_SHORT.map((f, i) =>
-              <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: SHADES[i] }} />{f}</span>)}</span>
-            <Slider label="Gamer Lite's size, compared with Gamer Pro" value={size} min={0.1} max={1} step={0.1} onChange={setSize} show={v => `× ${v}`} />
-            <span className="muted" style={{ fontSize: 12 }}>Gamer Lite = <Vec v={shelf[0]!.v} />: smaller numbers, the same shares.</span>
+            {at >= 1 ? <>
+              <span className="muted">The pattern: each feature's share of the laptop.</span>
+              {[GAMER_PRO, ...shelf].map(l => <div key={l.name} className="rise" style={{ display: 'grid', gridTemplateColumns: '84px 1fr', gap: 8, alignItems: 'center' }}><b style={{ fontSize: 13 }}>{l.name}</b><MixBar v={l.v} /></div>)}
+              <span className="muted" style={{ fontSize: 12, display: 'flex', gap: 12, flexWrap: 'wrap' }}>{LAPTOP_SHORT.map((f, i) =>
+                <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><i style={{ width: 10, height: 10, borderRadius: 2, background: SHADES[i] }} />{f}</span>)}</span>
+            </> : <>
+              <span className="muted">The Gamer Pro, as three scores:</span>
+              <Bars v={GAMER_PRO.v} />
+            </>}
+            {at >= 2 && <>
+              <Slider label="Gamer Lite's size, compared with Gamer Pro" value={size} min={0.1} max={1} step={0.1} onChange={setSize} show={v => `× ${v}`} />
+              <span className="muted" style={{ fontSize: 12 }}>Gamer Lite = <Vec v={lite.v} />: smaller numbers, the same shares.</span>
+            </>}
           </div>
           <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-            <span className="muted">Cosine with the Gamer Pro (1 = the same pattern):</span>
-            {r.map((l, k) => (
+            {at >= 2 && <span className="muted">Cosine with the Gamer Pro (1 = the same pattern):</span>}
+            {walkShelf(shelf, r, at).map((l, k) => (
               <Card key={l.name}>
-                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{k + 1}. {l.name} {k === 0 ? '✓' : ''} <Vec v={l.v} /></b><b className="mono" style={{ fontSize: 18 }}>{l.score.toFixed(3)}</b></span>
-                <Fill w={l.score} h={8} />
+                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{at >= 2 ? `${k + 1}. ` : ''}{l.name} {at >= 2 && k === 0 ? '✓' : ''} <Vec v={l.v} /></b>{at >= 2 ? <b className="mono" style={{ fontSize: 18 }}>{l.score.toFixed(3)}</b> : <Hidden />}</span>
+                {at >= 2 && <Fill w={l.score} h={8} />}
               </Card>
             ))}
-            <Answer p={p} ask={GAMER_PRO.v} shelf={shelf}
+            <Answer p={p} ask={GAMER_PRO.v} shelf={shelf} at={at}
               why={<>Gamer Lite points the same way as the Gamer Pro: cosine = 1 at any size. Cosine compares the <b>pattern</b>, not how big the numbers are.</>}
               wrong="The dot product picks the biggest numbers, not the most alike. Maxed-out is a different kind of laptop." />
           </div>
         </div>
       </div>
-      <div className="cap">{LAPTOP_KINDS}</div>
-    </div>
+    </Walk>
   );
 }
 
 // ---------------------------------------------------------------- 3 · Person C wants exactly this → distance
 export function LaptopDistance() {
-  const p = person('C'), [wish, setWish] = useState(YOU);
+  const p = person('C'), [wish, setWish] = useState(YOU), [at, setAt] = useState(0);
   const r = rank(wish, SHELF_C, 'distance'), max = Math.max(...r.map(x => x.score), 1);
+  const say = [
+    <>Person C wants <b>exactly</b> <b className="mono">[{wish.join(', ')}]</b>: not more, not less. Which laptop is closest?</>,
+    <>Gap on each feature, squared, added up, square-rooted: the straight-line <b>distance</b>.</>,
+    <><b>Smaller = closer.</b> {r[0]!.name} is <b>{n1(r[0]!.score)}</b> away{r[0]!.score === 0 ? ': exactly what was asked for' : ''}.</>,
+    <>That's <b>distance</b>: <b>measuring closeness</b>. 0 means exactly what was asked for.</>,
+    <>The dot product would pick <b>Maxed-out</b>: more of everything scores higher. For Person C, too much is a miss too.</>,
+  ];
   return (
-    <div className="figure">
-      <div className="stage" style={{ display: 'grid', gap: 16 }}>
+    <Walk say={say} at={at} onAt={setAt} kinds={LAPTOP_KINDS}>
+      <div style={{ display: 'grid', gap: 16 }}>
         <Shopper p={p} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 22, alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: 12 }}>
@@ -411,22 +549,22 @@ export function LaptopDistance() {
             <Bars v={wish} />
           </div>
           <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
-            <span className="muted">Gap on each feature, squared, added up, square-rooted. Smaller = closer:</span>
-            {r.map((l, k) => (
+            {walkShelf(SHELF_C, r, at).map((l, k) => (
               <Card key={l.name}>
-                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{k + 1}. {l.name} {k === 0 ? '✓' : ''}</b><Vec v={l.v} /></span>
-                <span className="mono" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>√({l.v.map((x, i) => `${n1(Math.abs(x - wish[i]!))}²`).join(' + ')}) = <b style={{ fontSize: 18 }}>{l.score.toFixed(2)}</b></span>
-                <Fill w={1 - l.score / (max * 1.15)} h={8} />
+                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><b>{at >= 2 ? `${k + 1}. ` : ''}{l.name} {at >= 2 && k === 0 ? '✓' : ''}</b><Vec v={l.v} /></span>
+                {at >= 1
+                  ? <span className="mono" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>√({l.v.map((x, i) => `${n1(Math.abs(x - wish[i]!))}²`).join(' + ')}) = <b style={{ fontSize: 18 }}>{l.score.toFixed(2)}</b></span>
+                  : <Hidden />}
+                {at >= 1 && <Fill w={1 - l.score / (max * 1.15)} h={8} />}
               </Card>
             ))}
-            <Answer p={p} ask={wish} shelf={SHELF_C}
+            <Answer p={p} ask={wish} shelf={SHELF_C} at={at}
               why={<>Person C doesn't want more or less, just <b>this</b>. Distance 0 = exactly what they asked for.</>}
               wrong="More of everything scores higher, even lightweight that Person C didn't ask for. Too much is a miss too." />
           </div>
         </div>
       </div>
-      <div className="cap">{LAPTOP_KINDS}</div>
-    </div>
+    </Walk>
   );
 }
 

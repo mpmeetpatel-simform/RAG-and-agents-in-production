@@ -1,8 +1,8 @@
-// The Playground's second store for chapters 4 and 5: Postgres + pgvector, holding the same chunks and vectors
-// as the chapter's Qdrant collection, in table chNN.chunks (ch04.chunks, ch05.chunks).
+// The Playground's second store for chapters 3 and 4: Postgres + pgvector, holding the same chunks and vectors
+// as the chapter's Qdrant collection, in table chNN.chunks (ch03.chunks, ch04.chunks).
 // They're copied from Qdrant, so nothing is embedded twice and both stores answer from exactly the same data.
 // Before each search the copy is checked against Qdrant (ids, files, fingerprints) and made again if anything changed:
-// chapter 5's uploads, edits and deletes show up in Postgres too.
+// chapter 4's uploads, edits and deletes show up in Postgres too.
 import { sql, toVector } from './db.ts';
 import { K, type Hit } from './rag.ts';
 import type { Store } from './qdrant.ts';
@@ -15,7 +15,7 @@ order by embedding <=> $1::vector                -- nearest first
 limit ${k};`;
 
 export function pgCopy(store: Store) {
-  const schema = store.name, table = `${schema}.chunks`; // ch04.chunks
+  const schema = store.name, table = `${schema}.chunks`; // ch03.chunks
   let copied: string | null = null;                       // what the copy was made from, last time
   let busy: Promise<void> | null = null;                  // one copy at a time
 

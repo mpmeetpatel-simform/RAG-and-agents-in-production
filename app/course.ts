@@ -14,9 +14,10 @@ export const PHASES = [
   { n: 1, name: 'SimAI v1', desc: 'Basic RAG over HR’s files: read, cut, find, answer with sources' },
   { n: 2, name: 'Scale', desc: 'SimAI for the whole company: thousands of files, indexed in the background' },
   { n: 3, name: 'Access', desc: 'SimAI v3: answers only from what the person asking may see' },
+  { n: 4, name: 'Agents', desc: 'SimAI v4–v5: an LLM that picks its own searches, and the code around it that keeps it honest' },
 ];
 // Which phase each chapter belongs to (index 0 = chapter 1).
-const PHASE_OF = [0, 0, 0, 1, 2, 3];
+const PHASE_OF = [0, 0, 1, 2, 3, 4, 4];
 
 // input: what the script reads from the command line, with its default (shown as a labelled box).
 // manual: why this step waits for a press of Run (slow, or it changes data). Other steps run as soon as they're opened.
@@ -24,6 +25,8 @@ export type Step = { file: string; title: string; why: string; kind: 'run' | 're
 export type Part = { title: string; html: string };
 export type Module = {
   n: number; folder: string; phase: number; title: string; lede: string;
+  /** The cover's own heading (a `### ` line before the first section): the chapter's problem. The title then sits above it. */
+  heading?: string;
   intro: string; parts: Part[]; next: string | null; steps: Step[];
 };
 
@@ -52,11 +55,12 @@ function parseReadme(md: string) {
   const [head = '', ...sections] = md.split(/^## /m);
   const title = head.match(/^# (.+)$/m)?.[1]?.trim() ?? '';
   const lede = head.match(/^> (.+)$/m)?.[1]?.trim() ?? '';
-  const intro = head.replace(/^# .+$/m, '').replace(/^> .+$/m, '').trim();
+  const heading = head.match(/^### (.+)$/m)?.[1]?.trim();
+  const intro = head.replace(/^# .+$/m, '').replace(/^> .+$/m, '').replace(/^### .+$/m, '').trim();
   const all = sections.map(s => { const [first = '', ...rest] = s.split('\n'); return { title: first.trim(), body: rest.join('\n').trim() }; });
   const nextPart = all.find(p => /next problem/i.test(p.title));
   return {
-    title, lede: html(lede).replace(/^<p>|<\/p>\s*$/g, ''), intro: toHtml(intro),
+    title, heading, lede: html(lede).replace(/^<p>|<\/p>\s*$/g, ''), intro: toHtml(intro),
     // The next problem is the chapter's last slide too: the story's hook into the next chapter.
     parts: all.map(p => ({ title: p.title, html: toHtml(p.body) })),
     next: nextPart ? html(nextPart.body.replace(/```viz[\s\S]*?```/g, '').trim()).replace(/^<p>|<\/p>\s*$/g, '') : null,
@@ -73,8 +77,8 @@ async function readStep(folder: string, file: string): Promise<Step> {
   const arg = text.match(/const (\w+) = .*?process\.argv(?:\[2\]|\.slice\(2\)\.join\(' '\))\s*(?:\?\?|\|\|)\s*'?([^'\)\n]+)'?/);
   const input = arg ? { label: ({ question: 'Your question', limit: 'How many questions', count: 'How many files' } as Record<string, string>)[arg[1]!] ?? 'File', value: arg[2]! } : undefined;
   return { file, title: comments[0] ?? file, why: comments[1] ?? '', kind: file.endsWith('.ts') ? 'run' : 'read', input, manual,
-    // Postgres arrives after chapter 5 (Qdrant and Redis until then): before that, the shared code that could reach it is never called.
-    uses: [...await usesOf(join(MODULES, folder, file))].filter(u => u !== 'db' || Number(folder.slice(0, 2)) > 5) };
+    // Postgres arrives after chapter 4 (Qdrant and Redis until then): before that, the shared code that could reach it is never called.
+    uses: [...await usesOf(join(MODULES, folder, file))].filter(u => u !== 'db' || Number(folder.slice(0, 2)) > 4) };
 }
 
 /** Does a file reach Postgres or the queues, directly or through the shared lib/ code it imports? */

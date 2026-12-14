@@ -1,4 +1,4 @@
-// Chapter 6: who can see what. One question runs through it: Aman asks “What is my salary?”.
+// Chapter 5: who can see what. One question runs through it: Aman asks “What is my salary?”.
 //   leak            ask as Aman: the pages SimAI read, Leo's payslip among them, and the answer (live)
 //   one-prompt      add “never reveal pay”: Aman, Leo and Priya all get the same answer (illustration)
 //   keycards        pick a person: the files they may open (the real lists in data/access/)
@@ -24,7 +24,7 @@ const post = (url: string, body: unknown) => fetch(url, { method: 'POST', body: 
   .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error ?? r.statusText); return d; });
 const usePeople = () => {
   const [data, setData] = useState<Access | { error: string } | null>(null);
-  useEffect(() => { fetch('/api/ch6').then(r => r.json()).then(setData, e => setData({ error: String(e) })); }, []);
+  useEffect(() => { fetch('/api/ch5').then(r => r.json()).then(setData, e => setData({ error: String(e) })); }, []);
   return data;
 };
 
@@ -60,9 +60,9 @@ export function Leak() {
   async function ask() {
     setBusy(true); setHits(null); setSaid(null); setError(null);
     try {
-      const r = await post('/api/ch6/search', { store: 'qdrant', as: 'aman', question: SALARY, filter: false });
+      const r = await post('/api/ch5/search', { store: 'qdrant', as: 'aman', question: SALARY, filter: false });
       setHits(r.hits);
-      setSaid((await post('/api/ch6/answer', { question: SALARY, hits: r.hits })).text);
+      setSaid((await post('/api/ch5/answer', { question: SALARY, hits: r.hits })).text);
     } catch (e) { setError((e as Error).message); }
     setBusy(false);
   }
@@ -169,7 +169,7 @@ export function Keycards() {
 
 // ================================================================ 4 and 5: the same question, live
 type Compare = { keys: string[]; nearest: Hit[]; inside: Hit[]; guard: Hit[] | null; admin: Hit[] | null; ranked: Hit[] };
-const useCompare = () => useApi<Compare>('/api/ch6/compare', { question: SALARY, as: 'aman' });
+const useCompare = () => useApi<Compare>('/api/ch5/compare', { question: SALARY, as: 'aman' });
 const part = (h: Hit) => h.heading.split(' › ').at(-1);
 
 /** One row of the ranked list. */
@@ -194,7 +194,7 @@ export function WhereToCheck() {
     <><b>Option B: remove first, then take the top 5.</b> SimAI only ranks pages Aman may open.</>,
   ];
   let body: ReactNode;
-  if (error) body = <ErrorNote error={error} what="Embedder and chapter 6's stores (press Index on both in Playground → 6)" />;
+  if (error) body = <ErrorNote error={error} what="Embedder and chapter 5's stores (press Index on both in Playground → 6)" />;
   else if (!data) body = <span className="muted">Asking…</span>;
   else {
     const open = (h: Hit) => !!opens(data.keys, h.allowed);
@@ -247,7 +247,7 @@ export function ForgotFilter() {
           ? <Box title={at === 3 ? 'Postgres, logged in as admin' : 'Postgres, logged in as SimAI'} hot>{at === 3 ? 'check skipped' : 'checks Aman’s lists itself'}</Box>
           : <Box title="Search store (Qdrant)">gives what it's asked for</Box>}
       </div>
-      {error ? <ErrorNote error={error} what="Embedder and chapter 6's stores (press Index on both in Playground → 6)" />
+      {error ? <ErrorNote error={error} what="Embedder and chapter 5's stores (press Index on both in Playground → 6)" />
         : !data ? <span className="muted">Asking…</span>
         : !pages ? <span className="muted">Press Index for Postgres in Playground → 6 first.</span>
         : <div style={{ display: 'grid', gap: 6 }}>
@@ -311,7 +311,7 @@ function HowItWorks({ say, code, checkFrom, hidden, cap }: { say: ReactNode[]; c
     <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="computed" />{cap}</>}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
         <div key={at} className="code-view rise" style={{ fontSize: 11.5 }}>{code[at]}</div>
-        {error ? <ErrorNote error={error} what="Embedder and chapter 6's stores (press Index on both in Playground → 6)" />
+        {error ? <ErrorNote error={error} what="Embedder and chapter 5's stores (press Index on both in Playground → 6)" />
           : !data ? <span className="muted">Asking…</span>
           : <Lists data={data} check={at >= checkFrom} hidden={hidden} keys={at >= Math.min(1, checkFrom)} />}
       </div>
@@ -338,7 +338,7 @@ export const QdrantHow = () => <HowItWorks cap="live: the real chunks closest to
 
 // once: an index, so the filter stays fast
 await qdrant.index("allowed");`,
-`POST /collections/ch06/points/query
+`POST /collections/ch05/points/query
 {
   "query": [Aman's question, 2,560 numbers],
   "filter": {
@@ -376,14 +376,14 @@ export const PostgresHow = () => <HowItWorks cap={PG_CAP} hidden="skipped" check
   code={[
 `create extension vector;   -- pgvector
 
-create table ch06.chunks (
+create table ch05.chunks (
   path      text,
   content   text,
   embedding vector(2560),  -- the numbers
   allowed   text[]  -- {user:leo,role:hr}
 );`,
 `select path, content
-from ch06.chunks
+from ch05.chunks
 where allowed && '{user:aman,role:employee}'
 order by embedding <=> $question
 limit 5;
@@ -400,11 +400,11 @@ export const RlsHow = () => <HowItWorks cap={PG_CAP} hidden="hidden" checkFrom={
     <><b>Asking:</b> SimAI logs in as <code>simai_chat</code>, gives Aman's keys, and searches with <b>no WHERE</b>. The rule still hides Leo's payslip.</>,
   ]}
   code={[
-`alter table ch06.chunks
+`alter table ch05.chunks
   enable row level security;
 
 create policy may_see
-  on ch06.chunks for select
+  on ch05.chunks for select
   using (allowed && string_to_array(
     current_setting('app.keys', true), ','));
 
@@ -416,7 +416,7 @@ await chat.begin(async sql => {
   await sql\`select set_config('app.keys',
     'user:aman,role:employee', true)\`;
   return sql\`select path, content
-    from ch06.chunks          -- no WHERE
+    from ch05.chunks          -- no WHERE
     order by embedding <=> \${question}
     limit 5\`;
 });`,
@@ -438,8 +438,8 @@ export function MeerasTest() {
     setSeats(list);
     try {
       await Promise.all(list.map(async (s, i) => {
-        const r = await post('/api/ch6/search', version === 'v2' ? { store: 'qdrant', as: s.id, question, filter: false } : { store: 'postgres', as: s.id, question });
-        const answer = r.keys ? (await post('/api/ch6/answer', { question, hits: r.hits, as: version === 'v3' ? s.id : null })).text : 'Please log in first.';
+        const r = await post('/api/ch5/search', version === 'v2' ? { store: 'qdrant', as: s.id, question, filter: false } : { store: 'postgres', as: s.id, question });
+        const answer = r.keys ? (await post('/api/ch5/answer', { question, hits: r.hits, as: version === 'v3' ? s.id : null })).text : 'Please log in first.';
         const leak = !!r.hits?.some((h: Hit) => h.leak);
         setSeats(prev => prev && prev.map((x, j) => (j === i ? { ...x, answer, leak } : x)));
       }));

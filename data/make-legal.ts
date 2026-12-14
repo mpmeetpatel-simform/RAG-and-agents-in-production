@@ -1,4 +1,4 @@
-// Noor's upload (chapter 5): the 3,000 contracts Legal uploads at once. Generated, so the repo stays small;
+// Noor's upload (chapter 4): the 3,000 contracts Legal uploads at once. Generated, so the repo stays small;
 // same seed = same files for every student. Like a real archive: 3 are broken PDFs (a cut-off export), and 30 are
 // the same contract saved twice, under a second name (“contract-0099 (1).md”, byte for byte the same).
 //   node data/make-legal.ts            writes data/large/simform/legal/contract-0001.md … contract-2970.html, and the 30 copies

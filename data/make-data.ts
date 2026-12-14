@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { Document, HeadingLevel, Packer, Paragraph } from 'docx';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import * as XLSX from 'xlsx';
-import { SIMFORM, OTHERS, DRIVE, UPDATES, type Doc } from './corpus.ts';
+import { SIMFORM, OTHERS, DRIVE, TEAM, UPDATES, type Doc } from './corpus.ts';
 
 type Block = { kind: 'h1' | 'h2' | 'p' | 'li'; text: string };
 const blocks = (md: string): Block[] => md.trim().split('\n').filter(l => l.trim()).map(l =>
@@ -109,9 +109,9 @@ async function write(doc: Doc, root: string) {
 const docsDir = join(import.meta.dirname, 'docs'), updatesDir = join(import.meta.dirname, 'updates');
 await rm(docsDir, { recursive: true, force: true });
 await rm(updatesDir, { recursive: true, force: true });
-for (const d of [...SIMFORM, ...OTHERS, ...DRIVE]) await write(d, docsDir);
+for (const d of [...SIMFORM, ...OTHERS, ...DRIVE, ...TEAM]) await write(d, docsDir);
 for (const d of UPDATES) await write(d, updatesDir);
 
 await rm(join(import.meta.dirname, '.cache'), { recursive: true, force: true });
 
-console.log(`wrote ${SIMFORM.length} Simform docs, ${OTHERS.length} Globex/Initech docs, ${DRIVE.length} shared-drive docs, ${UPDATES.length} update(s)`);
+console.log(`wrote ${SIMFORM.length} Simform docs, ${OTHERS.length} Globex/Initech docs, ${DRIVE.length} shared-drive docs, ${TEAM.length} Engineering/PeopleHub docs, ${UPDATES.length} update(s)`);

@@ -125,7 +125,7 @@ async function chat(): Promise<Live> {
   return { facts: [['accounts', accounts.map(a => `${a.name}${a.signedIn ? '' : ' (signed out)'}`).join(', ') || 'none'], ...(chosen ? [['answers with', chosen] as [string, string]] : [])], tables: tables.filter(t => t.rows.length) };
 }
 
-/** BullMQ: the job queues (stored in Redis), under each chapter's prefix: chapter 5's “index” is ch05:index. Any other queue in Redis shows up too. */
+/** BullMQ: the job queues (stored in Redis), under each chapter's prefix: chapter 4's “index” is ch04:index. Any other queue in Redis shows up too. */
 const queues = new Map<string, Queue>();
 async function bullmq(): Promise<Live> {
   const r = connectRedis({ lazyConnect: true, connectTimeout: 1500, retryStrategy: () => null, maxRetriesPerRequest: 0 });
@@ -143,7 +143,7 @@ async function bullmq(): Promise<Live> {
       jobs.push([name, String(j.id ?? '').slice(0, 10), await j.getState(), String(j.attemptsMade), j.timestamp ? new Date(j.timestamp).toLocaleTimeString('en-GB') : '–', j.failedReason ?? null, JSON.stringify(j.data)]);
   }
   return {
-    facts: [['stored in', 'Redis, localhost:6379 (keys <chapter>:<queue>:…, like ch05:index:wait)'], ['code', 'lib/queue.ts, lib/background.ts'], ['queues', names.join(', ') || 'none yet']],
+    facts: [['stored in', 'Redis, localhost:6379 (keys <chapter>:<queue>:…, like ch04:index:wait)'], ['code', 'lib/queue.ts, lib/background.ts'], ['queues', names.join(', ') || 'none yet']],
     tables: [
       { title: 'queues', columns: ['queue', 'waiting', 'running', 'retrying', 'done', 'failed', 'workers'], rows },
       { title: 'recent jobs', columns: ['queue', 'id', 'state', 'attempts', 'added', 'error', 'data'], rows: jobs },
@@ -200,5 +200,6 @@ export async function live(id: LiveId, opts: Opts = {}): Promise<Live> {
     case 'readers': return readers(opts);
     case 'api': return api();
     case 'bullmq': return bullmq();
+    case 'search': return { facts: [['Key', process.env.TINYFISH_API_KEY?.trim() ? 'saved in .env' : 'none']], tables: [] };
   }
 }

@@ -3,3 +3,5 @@ drive/payslips/leo-costa-2026-01.md,user:leo role:hr
 simform/salary-bands-2026.xlsx,role:hr role:finance
 drive/it/admin-runbook.md,role:admin
 simform/*,role:employee
+engineering/*,role:employee
+peoplehub/*,role:manager role:hr

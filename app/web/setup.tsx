@@ -9,7 +9,7 @@ type Cell = string | null | { vector: number[] } | { list: string[] };
 type Table = { title: string; columns: string[]; rows: Cell[][]; page?: { offset: number; size: number; total: number } };
 type Live = { facts: [string, string][]; tables: Table[]; pick?: { label: string; options: string[]; value: string }; link?: { label: string; url: string }; tryText?: string };
 
-const SECTIONS = ['Databases', 'Job queue', 'Embedding models', 'Language models', 'Parsing', 'API'];
+const SECTIONS = ['Databases', 'Job queue', 'Embedding models', 'Language models', 'Web search', 'Parsing', 'API'];
 
 export function Setup() {
   const [services, setServices] = useState<Service[] | null>(null);
@@ -72,7 +72,7 @@ export function Setup() {
           <div className="plabel" style={{ marginTop: 20 }}>{group}</div>
           <div className="frame" style={{ margin: 0 }}>
             {list.map(s => {
-              const b = busy[s.id], isOpen = open === s.id, canOpen = s.ok || s.id === 'chat';
+              const b = busy[s.id], isOpen = open === s.id, canOpen = s.ok || s.id === 'chat' || s.id === 'search';
               return <div key={s.id} className="svc">
                 <div className="svc-row">
                   <span className={`dot ${s.ok ? '' : 'warn'}`} title={s.ok ? 'running' : 'not running'} />
@@ -81,13 +81,15 @@ export function Setup() {
                   </button>
                   {s.builtIn ? <span className="mono muted" style={{ fontSize: 12 }}>{s.note}</span>
                     : s.id === 'chat' ? <span className="mono muted" style={{ fontSize: 12 }}>{s.ok ? 'signed in' : 'sign in inside'}</span>
+                    : s.id === 'search' ? <span className="mono muted" style={{ fontSize: 12 }}>{s.ok ? 'key saved' : 'paste a key inside'}</span>
                     : b ? <button className="btn ghost sm" disabled><LoaderCircle className="spin" />{b.action === 'start' ? 'Starting' : 'Stopping'}</button>
                     : s.ok ? <button className="btn ghost sm muted" onClick={() => control(s, 'stop')}><Square />Stop</button>
                     : <button className="btn default sm" onClick={() => control(s, 'start')}><Play />Start</button>}
                 </div>
                 {errors[s.id] && <div className="err" style={{ whiteSpace: 'pre-wrap', fontSize: 12, padding: '0 14px 10px 40px' }}>{errors[s.id]}</div>}
                 {isOpen && s.id === 'chat' && <div className="inside"><Accounts accounts={accounts} onChange={load} /></div>}
-                {isOpen && s.ok && <LiveView id={s.id} />}
+                {isOpen && s.id === 'search' && <div className="inside"><SearchKey saved={s.ok} onChange={load} /></div>}
+                {isOpen && s.ok && s.id !== 'search' && <LiveView id={s.id} />}
               </div>;
             })}
           </div>
@@ -224,5 +226,28 @@ function Accounts({ accounts, onChange }: { accounts: Account[] | null; onChange
       {pending && <p className="muted" style={{ fontSize: 12 }}>Finish signing in on the ChatGPT tab. If no tab opened, <a href={pending.url} target="_blank" rel="noreferrer">open it here</a>.</p>}
       {error && <p className="err" style={{ fontSize: 12 }}>{error}</p>}
     </>
+  );
+}
+
+/** TinyFish's key: pasted once, saved into .env as TINYFISH_API_KEY. Free keys at agent.tinyfish.ai/api-keys. */
+function SearchKey({ saved, onChange }: { saved: boolean; onChange: () => void }) {
+  const [key, setKey] = useState('');
+  const [note, setNote] = useState('');
+  async function save() {
+    const res = await fetch('/api/ch6/key', { method: 'POST', body: JSON.stringify({ key }) });
+    const d = await res.json();
+    setNote(res.ok ? 'Saved in .env.' : d.error);
+    if (res.ok) { setKey(''); onChange(); }
+  }
+  return (
+    <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
+      <span className="muted">{saved ? 'A key is saved. Paste another to replace it.' : 'Chapter 6’s web agent searches the web with TinyFish. The free plan allows 30 searches a minute.'}{' '}
+        <a href="https://agent.tinyfish.ai/api-keys" target="_blank" rel="noreferrer">Get a key <ExternalLink size={11} /></a></span>
+      <form style={{ display: 'flex', gap: 6 }} onSubmit={e => { e.preventDefault(); save(); }}>
+        <input className="input" type="password" placeholder="TinyFish API key" value={key} onChange={e => setKey(e.target.value)} style={{ flex: 1 }} autoComplete="off" />
+        <button className="btn default sm" type="submit" disabled={!key.trim()}>Save</button>
+      </form>
+      {note && <span className="muted">{note}</span>}
+    </div>
   );
 }

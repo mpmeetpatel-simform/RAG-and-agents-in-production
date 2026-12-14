@@ -8,18 +8,18 @@ export type Table = { name: string; rows: number; rls: boolean; columns: Column[
 
 const KIND: Record<string, string> = { hnsw: 'Fast vector search (HNSW) on', ivfflat: 'Fast vector search (IVFFlat) on', btree: 'Fast lookup by', gin: 'Fast lookup by' };
 
-// The database grows as the course goes on. A step shows it as it is at that step's module, so chapter 4 sees
+// The database grows as the course goes on. A step shows it as it is at that step's module, so chapter 3 sees
 // the 2 tables it made, not the columns that later chapters add.
 const ADDED_IN: Record<string, number> = {
-  ingest_files: 6, boilerplate: 9, traces: 11, quarantine: 11,
-  'chunks.tenant': 7, 'chunks.groups': 7, 'chunks.rls': 7, 'chunks.context': 10,
-  'documents.tenant': 7, 'documents.groups': 7, 'documents.version': 6, 'documents.status': 6,
-  chunks_hnsw: 9, chunks_ivf: 9, chunks_tenant: 7, documents_path_version: 6, documents_one_current: 6, chunks_fts: 10,
+  ingest_files: 5, boilerplate: 8, traces: 10, quarantine: 10,
+  'chunks.tenant': 6, 'chunks.groups': 6, 'chunks.rls': 6, 'chunks.context': 9,
+  'documents.tenant': 6, 'documents.groups': 6, 'documents.version': 5, 'documents.status': 5,
+  chunks_hnsw: 8, chunks_ivf: 8, chunks_tenant: 6, documents_path_version: 5, documents_one_current: 5, chunks_fts: 9,
 };
 const at = (upto: number, name: string) => (ADDED_IN[name] ?? 0) <= upto;
 
-/** The course's own tables, in every schema: chapter 6 keeps its tables in schema ch06 (lib/space.ts).
- *  A table outside public is named with its schema: “ch06.chunks”. `ref` is the name, quoted, ready for SQL. */
+/** The course's own tables, in every schema: chapter 5 keeps its tables in schema ch05 (lib/space.ts).
+ *  A table outside public is named with its schema: “ch05.chunks”. `ref` is the name, quoted, ready for SQL. */
 async function userTables(): Promise<{ oid: number; name: string; ref: string; rls: boolean }[]> {
   const rows = await sql`
     select c.oid::int as oid, n.nspname as schema, c.relname as table, c.relrowsecurity as rls
@@ -94,7 +94,7 @@ export async function sampleRows(table: string, upto = 99, o: { offset?: number;
   return { columns, rows: rows.map((r: Record<string, unknown>) => columns.map(c => show(r[c]))) };
 }
 
-// BullMQ keeps each queue under <prefix>:<name>:… keys (chapter 5's: ch05:index:…): lists for waiting and running jobs, sorted sets for the rest.
+// BullMQ keeps each queue under <prefix>:<name>:… keys (chapter 4's: ch04:index:…): lists for waiting and running jobs, sorted sets for the rest.
 let redis: Redis | null = null;
 export async function queueSnapshot() {
   redis ??= connectRedis();

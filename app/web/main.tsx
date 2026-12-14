@@ -6,7 +6,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useChat, type Chapter, type Hit } from './chat.tsx';
-import { Playground, PlaygroundPicker, type Tab } from './playground.tsx';
+import { Playground, PlaygroundPicker, playgroundsOf, type Tab } from './playground.tsx';
 import { pad } from './features.ts';
 import { Setup } from './setup.tsx';
 import { CodeView, DbView, QueueView, type DbSnap, type QueueSnap } from './workbench.tsx';
@@ -16,7 +16,7 @@ import { beatsOf, Viz, type Beat } from './viz/index.tsx';
 // ---------- Types (same shape as app/course.ts) ----------
 export type Step = { file: string; title: string; why: string; kind: 'run' | 'read'; input?: { label: string; value: string }; manual?: string; uses: ('db' | 'queue')[] };
 export type Module = {
-  n: number; folder: string; phase: number; title: string; lede: string; intro: string;
+  n: number; folder: string; phase: number; title: string; heading?: string; lede: string; intro: string;
   parts: { title: string; html: string }[]; next: string | null; steps: Step[];
 };
 type Phase = { n: number; name: string; desc: string };
@@ -43,7 +43,7 @@ function App() {
   const [presenting, setPresenting] = useState(false);
   const [fromEnd, setFromEnd] = useState(false); // Back in the slides lands on the previous page's last slide
   const [outputs, setOutputs] = useState<Record<string, Output>>({});
-  const chats = { 4: useChat(4), 5: useChat(5) }; // one chat per Playground tab, each over its own chapter's data
+  const chats = { 3: useChat(3), 4: useChat(4) }; // one chat per Playground tab, each over its own chapter's data
   const [playground, setPlayground] = useStored<Tab>('playground', 4);
 
   const load = () => fetch('/api/course').then(r => r.json()).then(setCourse);
@@ -100,6 +100,13 @@ function App() {
         onCode={(file, text) => setPanel({ kind: 'code', file, text })} />)
     : view === 'results' ? <Results current={current} level={level} showP95 showOrder pager={pager} />
     : null;
+  // The end of a chapter's lesson and slides: a way into the Playground tab(s) that chapter built.
+  const tryIt = (n: number) => {
+    const tabs = playgroundsOf(n + 1); // n counts from 0, chapter numbers from 1
+    return tabs.length > 0 && <div className="try-it"><span>Try it yourself</span>{tabs.map(([tab, name]) => (
+      <button key={tab} className="btn default sm" onClick={() => { setPlayground(tab); setPresenting(false); setPanel(null); setView('playground'); }}><MessageSquare />Playground · {name}</button>
+    ))}</div>;
+  };
   const sidePanel = panel && <SidePanel panel={panel} mod={mod} doneCount={done[mod.folder] ?? 0} onClose={() => setPanel(null)} onSetup={() => { setPanel(null); setPresenting(false); setView('setup'); }} />;
 
   return (
@@ -126,7 +133,7 @@ function App() {
         </div>
 
         {view === 'map' && <CourseMap course={course} progress={progress} onOpen={open} />}
-        {view === 'learn' && <Learn key={mod.folder} lesson={mod} eyebrow={`Chapter ${pad(mod.n)} · ${course.phases[mod.phase]!.name}`} pager={pager} onDone={() => nextPage && goTo(nextPage)} active={!presenting} />}
+        {view === 'learn' && <Learn key={mod.folder} lesson={mod} eyebrow={`Chapter ${pad(mod.n)} · ${course.phases[mod.phase]!.name}`} pager={pager} tryIt={tryIt(mod.n)} onDone={() => nextPage && goTo(nextPage)} active={!presenting} />}
         {!presenting && content}
         {view === 'playground' && <Playground chapter={playground} chats={chats} onSource={(hit, n) => setPanel({ kind: 'source', hit, n })} />}
         {view === 'setup' && <Setup />}
@@ -136,7 +143,7 @@ function App() {
       {presenting && at >= 0 && (() => {
         const pg = lessons[at]!;
         const m = mods[pg.n]!;
-        return <Present key={at} lesson={m} content={content} aside={sidePanel} fromEnd={fromEnd}
+        return <Present key={at} lesson={m} content={content} aside={sidePanel} fromEnd={fromEnd} tryIt={tryIt(m.n)}
           eyebrow={`Chapter ${pad(pg.n)}`}
           title={`${pad(m.n)} · ${m.title}`}
           onClose={() => setPresenting(false)}
@@ -294,12 +301,12 @@ function Pager({ prev, next, onPrev, onNext }: { prev?: string; next?: string; o
   );
 }
 
-function Learn({ lesson: mod, eyebrow, pager, onDone, active }: { lesson: Module; eyebrow: string; pager: ReactNode; onDone: () => void; active: boolean }) {
+function Learn({ lesson: mod, eyebrow, pager, tryIt, onDone, active }: { lesson: Module; eyebrow: string; pager: ReactNode; tryIt: ReactNode; onDone: () => void; active: boolean }) {
   // One beat at a time: each section's explanation first, then its visual to play with.
   const intro = beatsOf(mod.intro);
   const parts = [
-    <section key="intro"><div className="eyebrow">{eyebrow}</div><h1>{mod.title}</h1>{mod.lede && <Html className="lede" html={mod.lede} />}{!intro[0]!.viz && <BeatView beat={intro[0]!} mod={mod} />}</section>,
-    ...intro.filter((b, i) => i > 0 || b.viz).map((b, i) => <section key={`intro-${i}`}><BeatView beat={b} mod={mod} /></section>),
+    <section key="intro"><div className="eyebrow">{mod.heading ? `${eyebrow} · ${mod.title}` : eyebrow}</div><h1>{mod.heading ?? mod.title}</h1>{mod.lede && <Html className="lede" html={mod.lede} />}<BeatView beat={intro[0]!} mod={mod} /></section>,
+    ...intro.slice(1).map((b, i) => <section key={`intro-${i}`}><BeatView beat={b} mod={mod} /></section>),
     ...mod.parts.flatMap(part => beatsOf(part.html).map((b, i) => <section key={`${part.title}-${i}`}>{i === 0 && <h2>{part.title}</h2>}<BeatView beat={b} mod={mod} /></section>)),
   ];
   const [shown, setShown] = useState(1);
@@ -322,7 +329,7 @@ function Learn({ lesson: mod, eyebrow, pager, onDone, active }: { lesson: Module
           <span className="progress">{parts.map((_, i) => <i key={i} className={i < shown ? 'on' : ''} />)}</span>
           <button className="btn ghost xs skip muted" onClick={() => setShown(parts.length)}>Show all</button>
         </div>
-      ) : pager}
+      ) : <>{tryIt}{pager}</>}
     </article></div>
   );
 }
@@ -441,7 +448,7 @@ function Results({ current, level, showP95, showOrder, pager }: { current: numbe
   const [rows, setRows] = useState<Row[] | null>(null);
   useEffect(() => { fetch('/api/scoreboard').then(r => r.json()).then(setRows); }, []);
   if (!rows) return null;
-  const num = (r: Row) => (/^\d+$/.test(r.module) ? Number(r.module) - 1 : null); // the file says chapter 4; the app counts from 0
+  const num = (r: Row) => (/^\d+$/.test(r.module) ? Number(r.module) - 1 : null); // the file says chapter 3; the app counts from 0
   const shown = rows.filter(r => num(r) === null || num(r)! <= level);
   const mine = shown.filter(r => num(r) === current), before = shown.filter(r => num(r) !== null && num(r)! < current).at(-1);
   const anyCorrect = shown.some(r => r.correct !== null);
@@ -495,10 +502,10 @@ function SidePanel({ panel, mod, doneCount, onClose, onSetup }: { panel: Panel; 
   }
   // What each chapter's code needs running (0 = chapter 01).
   const NEEDS: Record<number, [string, string][]> = {
-    1: [['nextWord', 'Small LLM'], ['chat', 'ChatGPT']], 2: [['chat', 'ChatGPT']],
-    3: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
-    4: [['redis', 'Redis'], ['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['chat', 'ChatGPT']],
-    5: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['postgres', 'Postgres'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
+    1: [['nextWord', 'Small LLM'], ['chat', 'ChatGPT']],
+    2: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
+    3: [['redis', 'Redis'], ['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['chat', 'ChatGPT']],
+    4: [['embedder', 'Embedder'], ['qdrant', 'Qdrant'], ['postgres', 'Postgres'], ['docling', 'Docling'], ['chat', 'ChatGPT']],
   };
   const needs = NEEDS[mod.n] ?? [];
   return (
@@ -541,8 +548,8 @@ function Fit({ children }: { children: ReactNode }) {
   );
 }
 
-function Present({ lesson, content, aside, title, eyebrow, fromEnd, onClose, onPrev, onNext, prevLabel, nextLabel }: {
-  lesson?: Module; content?: ReactNode; aside?: ReactNode; title: string; eyebrow: string; fromEnd: boolean;
+function Present({ lesson, content, aside, tryIt, title, eyebrow, fromEnd, onClose, onPrev, onNext, prevLabel, nextLabel }: {
+  lesson?: Module; content?: ReactNode; aside?: ReactNode; tryIt?: ReactNode; title: string; eyebrow: string; fromEnd: boolean;
   onClose: () => void; onPrev?: () => void; onNext?: () => void; prevLabel?: string; nextLabel?: string;
 }) {
   // Exactly what the page shows: a lesson's beats (theory, then each Try it visual) one per slide;
@@ -551,8 +558,9 @@ function Present({ lesson, content, aside, title, eyebrow, fromEnd, onClose, onP
   const slides: Slide[] = !lesson ? [{}] : (() => {
     const intro = beatsOf(lesson.intro);
     return [
-      { cover: true, beat: intro[0]!.viz ? undefined : intro[0] },
-      ...intro.filter((b, i) => i > 0 || b.viz).map(beat => ({ beat })),
+      // The cover is the problem: the chapter's opening text, and its visual if it has one.
+      { cover: true, beat: intro[0] },
+      ...intro.slice(1).map(beat => ({ beat })),
       ...lesson.parts.flatMap(part => beatsOf(part.html).map(beat => ({ title: part.title, beat }))),
     ];
   })();
@@ -581,9 +589,10 @@ function Present({ lesson, content, aside, title, eyebrow, fromEnd, onClose, onP
       <div className="present-body">
         {lesson ? (
           <div style={{ flex: 1, display: 'flex', overflow: 'auto' }}><div key={s} className={`slide on ${slide.beat?.viz ? 'play' : ''}`}><Fit>
-            {slide.cover ? <><div className="eyebrow">{eyebrow}</div><h1>{lesson.title}</h1>{lesson.lede && <Html html={`<p>${lesson.lede}</p>`} />}</>
+            {slide.cover ? <><div className="eyebrow">{lesson.heading ? `${eyebrow} · ${lesson.title}` : eyebrow}</div><h1>{lesson.heading ?? lesson.title}</h1>{lesson.lede && <Html html={`<p>${lesson.lede}</p>`} />}</>
               : slide.title && <h2>{slide.title}</h2>}
             {slide.beat && <BeatView beat={slide.beat} mod={lesson} />}
+            {last && tryIt}
           </Fit></div></div>
         ) : <div className="present-page">{content}</div>}
         {aside}

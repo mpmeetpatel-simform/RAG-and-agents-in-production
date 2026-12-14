@@ -1,16 +1,16 @@
-// Every chapter keeps its own data, under names that start with its id: ch04, ch05, …
-//   Qdrant      collection “ch04”, “ch05”
-//   Redis       keys “ch05:…”, BullMQ's queues included (“ch05:index:wait”; BullMQ's default prefix is “bull”)
-//   files       data/large/ch05/
+// Every chapter keeps its own data, under names that start with its id: ch03, ch04, …
+//   Qdrant      collection “ch03”, “ch04”
+//   Redis       keys “ch04:…”, BullMQ's queues included (“ch04:index:wait”; BullMQ's default prefix is “bull”)
+//   files       data/large/ch04/
 // So a chapter can be looked at, reset or deleted without touching another: everything it owns starts with its id.
-//   Postgres    schema “ch06” (chapter 6), and “ch04”, “ch05”: the Playground's copy of those chapters' Qdrant chunks
+//   Postgres    schema “ch05” (chapter 5), “ch06” (chapter 6), and “ch03”, “ch04”: the Playground's copy of those chapters' Qdrant chunks
 import { join } from 'node:path';
 
 export type Space = {
   n: number;
-  id: string;                         // ch05
+  id: string;                         // ch04
   collection: string;                 // its Qdrant collection
-  key: (name: string) => string;      // a Redis key of its own: ch05:files
+  key: (name: string) => string;      // a Redis key of its own: ch04:files
   dir: string;                        // a folder of its own, for files it writes
 };
 
@@ -19,6 +19,7 @@ export function space(n: number): Space {
   return { n, id, collection: id, key: name => `${id}:${name}`, dir: join(import.meta.dirname, '..', 'data', 'large', id) };
 }
 
+export const CH3 = space(3);
 export const CH4 = space(4);
 export const CH5 = space(5);
 export const CH6 = space(6);

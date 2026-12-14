@@ -1,21 +1,22 @@
-// Chapter 2: how an LLM works, as four things you can play with. No formulas.
-//   1. Be the LLM: pick the next word yourself, or let it pick.
-//   2. Type anything and watch it turn into tokens, IDs and vectors.
-//   3. Cross words out and watch “leave” lose its meaning (attention, without the maths).
-//   4. Train a tiny model one sentence at a time: guess, check, adjust.
-// No model needed: they run lib/tiny.ts in your browser, the same code the step files run.
+// Chapter 2: what an LLM is, what it gets wrong on its own, and the fix. Four short walks (Next ›), one idea each.
+//   1. Be the LLM: it guesses the next word, likely rather than true.
+//   2. It never read Simform's files: it learned public text, kept only numbers, then froze.
+//   3. Only so much fits: the context window, filled by the re-sent chat and the files.
+//   4. Look it up, then answer: RAG.
+// No model needed: they run lib/tiny.ts, lib/limits.ts and lib/prompt.ts in your browser, the same code the step files run.
 import { Play, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { SIMFORM } from '../../../data/corpus.ts';
-import {
-  encode, joinWords, LEAVE_ALONE, LEAVE_REFS, LEAVE_SENTENCES, leaveInContext, leaning, nextOptions, nextWords, sample, seeded, TINY_WEB, trainBpe, trainNgram, words,
-} from '../../../lib/tiny.ts';
+import { ALL_TOKENS, estimate, FILES, LEO_CHAT, PAGES, runChat, WINDOWS } from '../../../lib/limits.ts';
+import { buildPrompt, SYSTEM } from '../../../lib/prompt.ts';
+import { generate, nextOptions, sample, TINY_WEB, trainNgram } from '../../../lib/tiny.ts';
 import { Bar, Kind, Seg, Walk } from './kit.tsx';
 
-const fmt = (n: number) => n.toLocaleString('en');
+const fmt = (n: number) => Math.round(n).toLocaleString('en');
 const QUESTION = 'How many vacation days do I get?';
-const Bubble = ({ children, dark }: { children: ReactNode; dark?: boolean }) =>
-  <div className="doc" style={{ fontSize: 15, padding: '8px 12px', ...(dark ? { background: 'var(--foreground)', color: 'var(--background)' } : {}) }}>{children}</div>;
+const Bubble = ({ children, bot, big }: { children: ReactNode; bot?: boolean; big?: boolean }) => (
+  <div className="doc" style={{ fontSize: big ? 15 : 13, padding: big ? '8px 12px' : '6px 10px', justifySelf: bot ? 'start' : 'end', maxWidth: '90%',
+    ...(bot ? { background: 'var(--foreground)', color: 'var(--background)' } : {}) }}>{children}</div>
+);
 function useEvery(on: boolean, ms: number, tick: () => void) {
   const f = useRef(tick); f.current = tick;
   useEffect(() => { if (!on) return; const id = setInterval(() => f.current(), ms); return () => clearInterval(id); }, [on, ms]);
@@ -37,7 +38,7 @@ export function NextWord() {
     <>An LLM does <b>one</b> thing: read the text so far, and guess the <b>next word</b>. Every candidate gets a <b>chance</b>.</>,
     <>Your turn: <b>click</b> a word to add it. Then it guesses again, from the longer text.</>,
     <>Or press <b>Let it write</b>. It picks by itself, one word at a time: likelier words win more often, but not always.</>,
-    <>It picks what <b>sounds likely</b>, not what's <b>true</b>. “20 days” sounds just as fine as “25”. Chapter 3 comes back to this.</>,
+    <>It picks what <b>sounds likely</b>, not what's <b>true</b>. To it, “20 days” sounds just as fine as “25”.</>,
   ];
   return (
     <Walk say={say} at={at} onAt={setAt}
@@ -48,11 +49,9 @@ export function NextWord() {
       kinds={<><Kind k="illustration" />the candidates and their chances, picked by hand. A real model gives a chance to every token it knows, about 150,000.</>}>
       <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 22, alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 10 }}>
-          <div style={{ justifySelf: 'end' }}><Bubble>{QUESTION}</Bubble></div>
-          <div style={{ justifySelf: 'start' }}>
-            <Bubble dark>{written.map((w, i) => <span key={i} className={i === written.length - 1 ? 'rise' : ''} style={{ display: 'inline-block', whiteSpace: 'pre' }}>{w === '.' ? '.' : (i ? ' ' : '') + w}</span>)}
+          <Bubble big>{QUESTION}</Bubble>
+          <Bubble big bot>{written.map((w, i) => <span key={i} className={i === written.length - 1 ? 'rise' : ''} style={{ display: 'inline-block', whiteSpace: 'pre' }}>{w === '.' ? '.' : (i ? ' ' : '') + w}</span>)}
               {!done && <span className="mono" style={{ opacity: 0.7 }}>{written.length ? ' ▍' : '▍'}</span>}</Bubble>
-          </div>
           {done && <span className="rise" style={{ fontSize: 13 }}>
             {at === 3 ? (wrong ? <>It wrote <b>{amount} {unit}</b>. Simform gives <b>25 days</b>. It sounded right, so it wrote it.</> : <>This time it wrote 25 days. <b>Start over</b> and <b>Let it write</b> again: sometimes it writes 20.</>)
               : <>Done: it reached a full stop. That whole answer was <b>{written.length}</b> guesses in a row.</>}
@@ -71,172 +70,119 @@ export function NextWord() {
   );
 }
 
-// ================================================================ 2 · Text → tokens → IDs → vectors
-const SIMFORM_TEXT = SIMFORM.filter(d => d.md).map(d => d.md!.replace(/^#+ /gm, '')).join('\n');
-let bpeCache: ReturnType<typeof trainBpe> | null = null;
-/** A real tokenizer (byte-pair encoding, 400 merges), trained in your browser on Simform's own text. */
-const simformBpe = () => (bpeCache ??= trainBpe(SIMFORM_TEXT, 400));
-const PRESETS: [string, string][] = [['Leo', QUESTION], ['rare words', 'Reimbursement for ergonomic equipment'], ['made up', 'Zorblax quibbles']];
+// ================================================================ 2 · It never read Simform's files: public text, kept as numbers, frozen
+const TINY_SAYS = generate(trainNgram(TINY_WEB), 'At Simform, full-time staff get').join(' ').replace(' .', '.');
 
-/** A token's vector as a small column of shaded cells (illustration: the shades come from its ID). */
-function Cells({ id }: { id: number }) {
-  const r = seeded(id + 7);
-  return <span style={{ display: 'grid', gap: 1.5 }}>{Array.from({ length: 6 }, (_, i) => <i key={i} style={{ width: 22, height: 6, borderRadius: 1.5, background: 'var(--foreground)', opacity: 0.12 + r() * 0.8 }} />)}</span>;
-}
-
-export function Tokens() {
+export function Cutoff() {
   const [at, setAt] = useState(0);
-  const [text, setText] = useState(QUESTION);
-  const bpe = simformBpe();
-  const toks = useMemo(() => encode(bpe, text), [bpe, text]);
   const say = [
-    <>A model doesn't read letters. It reads <b>tokens</b>: common words stay whole, rare words get cut into <b>pieces</b>. Type anything.</>,
-    <>Each token has a number: its <b>ID</b>, its place in the model's word list. From now on, the model only sees these numbers.</>,
-    <>Each ID then picks up its <b>vector</b>: a list of numbers, like chapter 1's arrows. Everything after this is done on vectors.</>,
+    <>It learned by reading <b>public</b> text, up to a date, and kept only <b>numbers</b> (its weights), not the text. Simform's files are <b>private</b>: it never saw them.</>,
+    <>Ask about Simform anyway and it still answers, sure of itself, with no page to point at. A made-up answer like this is a <b>hallucination</b>.</>,
   ];
   return (
+    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="illustration" />the timeline. <Kind k="computed" />the guess: a tiny model trained in your browser on made-up companies' rules.</>}>
+      <svg viewBox="0 0 640 120" style={{ maxWidth: 640 }}>
+        <rect x={10} y={20} width={380} height={30} rx={6} fill="var(--foreground)" opacity={0.75} />
+        <text x={200} y={40} textAnchor="middle" fontSize={13} fill="var(--background)">public web, books, code: what it learned</text>
+        <line x1={392} y1={8} x2={392} y2={112} stroke="var(--foreground)" strokeDasharray="4 3" />
+        <text x={400} y={18} fontSize={12} fontWeight={600} fill="var(--foreground)">frozen here</text>
+        <rect x={410} y={70} width={220} height={30} rx={6} fill="none" stroke="var(--foreground)" strokeWidth={1.5} strokeDasharray="5 3" />
+        <text x={520} y={90} textAnchor="middle" fontSize={13} fill="var(--foreground)">Simform's private files</text>
+      </svg>
+      {at === 1 && <div className="rise" style={{ display: 'grid', gap: 8, maxWidth: 520 }}>
+        <Bubble>{QUESTION}</Bubble>
+        <Bubble bot>At Simform, full-time staff get {TINY_SAYS.replace(/^.*get /, '')}</Bubble>
+        <span style={{ fontSize: 13 }}>✗ Simform's handbook says <b>25 days</b>. It wrote what most companies it read about give.</span>
+      </div>}
+    </Walk>
+  );
+}
+
+// ================================================================ 3 · The context window: only so much fits in one request
+const WINDOW = WINDOWS[1]!; // Qwen3-0.6B as this course starts it: 4,096 tokens
+const CHAT = runChat(true).map((t, i) => estimate(LEO_CHAT[i]! + t.reply));
+const CHAT_TOKENS = CHAT.reduce((a, b) => a + b, 0);
+/** Some of Simform's files that overfill the window by just enough that the app must cut Leo's first message, and only that.
+ *  (Subset sum over the real file sizes: the total must land between `low` and `high`.) */
+const SOME = (() => {
+  const high = WINDOW.tokens - (CHAT_TOKENS - CHAT[0]!), low = WINDOW.tokens - CHAT_TOKENS + 1;
+  const from = new Map<number, number>([[0, -1]]); // reachable sum → index of the last file added
+  FILES.forEach((f, i) => { for (const sum of [...from.keys()]) if (sum + f.tokens <= high && !from.has(sum + f.tokens)) from.set(sum + f.tokens, i); });
+  const best = Math.max(...[...from.keys()].filter(x => x >= low));
+  let k = 0; for (let x = best; x > 0; x -= FILES[from.get(x)!]!.tokens) k++;
+  return { k, tokens: best };
+})();
+
+export function WindowViz() {
+  const [at, setAt] = useState(0);
+  const files = [0, SOME.tokens, ALL_TOKENS][at]!;
+  const total = CHAT_TOKENS + files, scale = Math.max(WINDOW.tokens, total) * 1.02;
+  const nameCut = at === 1, wontFit = at === 2;
+  const say = [
+    <>It remembers <b>nothing</b> between messages, so the app sends the <b>whole chat</b> every time. All of it must fit in its <b>context window</b>. Leo's chat fits easily.</>,
+    <>Add {SOME.k} of Simform's files and it's full. The app <b>cuts the oldest messages</b>, and “Hi, I'm Leo” is gone.</>,
+    <>All {FILES.length} files are bigger than the whole window. They <b>don't fit at all</b>.</>,
+  ];
+  const pct = (n: number) => `${(n / scale) * 100}%`;
+  return (
     <Walk say={say} at={at} onAt={setAt}
-      controls={<>
-        <input className="field" value={text} onChange={e => setText(e.target.value)} placeholder="Type anything" style={{ flex: '1 1 240px', minWidth: 0 }} />
-        <Seg value={PRESETS.find(([, t]) => t === text)?.[0] ?? ''} options={PRESETS.map(([k]) => [k, k] as [string, string])} onChange={k => setText(PRESETS.find(([n]) => n === k)![1])} />
-      </>}
-      kinds={<><Kind k="computed" />a real tokenizer, trained in your browser on Simform's files: {fmt(bpe.vocab.length)} tokens. <Kind k="fact" />Qwen3-0.6B's word list has 151,936. {at === 2 && <><Kind k="illustration" />the shades: placeholders for each token's numbers.</>}</>}>
-      <div style={{ display: 'grid', gap: 14 }}>
-        <div className="tokrow big" style={{ minHeight: 40 }}>
-          {toks.map((t, i) => <span key={i} className="t">
-            <span className="tok">{t.piece.startsWith(' ') ? <><span className="faint">·</span>{t.piece.slice(1)}</> : t.piece}</span>
-            {at >= 1 && <small className="rise"><b>{t.id < 0 ? '?' : t.id}</b></small>}
-            {at >= 2 && t.id >= 0 && <span className="rise"><Cells id={t.id} /></span>}
-          </span>)}
-        </div>
-        <span className="muted" style={{ fontSize: 13 }}>
-          <b className="mono">{text.length}</b> characters → <b className="mono">{toks.length}</b> tokens
-          {toks.length > 0 && <> · about <b className="mono">{(text.length / toks.length).toFixed(1)}</b> characters per token</>}
-          {at === 0 && <>. A dot (·) marks a space in front of a word.</>}
-        </span>
+      kinds={<><Kind k="fact" />the window: Qwen3-0.6B as this course runs it. <Kind k="computed" />sizes of Simform's real files.</>}>
+      <div style={{ position: 'relative', height: 64, marginTop: 8 }}>
+        <div style={{ position: 'absolute', left: 0, top: 18, height: 34, width: pct(CHAT[0]!), minWidth: 14, background: 'var(--foreground)', opacity: nameCut ? 0.12 : 0.9, borderRadius: '6px 0 0 6px', transition: 'all .4s' }} title="Leo's first message" />
+        <div style={{ position: 'absolute', left: pct(CHAT[0]!), top: 18, height: 34, width: pct(CHAT_TOKENS - CHAT[0]!), background: 'var(--foreground)', opacity: 0.6 }} />
+        <div style={{ position: 'absolute', left: pct(CHAT_TOKENS), top: 18, height: 34, width: pct(files), background: 'repeating-linear-gradient(90deg, var(--muted-foreground) 0 10px, var(--border-strong) 10px 12px)', transition: 'width .5s' }} />
+        <div style={{ position: 'absolute', left: 0, top: 10, height: 50, width: pct(WINDOW.tokens), border: '2px solid var(--foreground)', borderRadius: 8 }} />
+        <span className="tag" style={{ position: 'absolute', left: 0, top: -8 }}>the window · {fmt(WINDOW.tokens)} tokens</span>
+      </div>
+      <div style={{ display: 'flex', gap: 18, fontSize: 13, marginTop: 10, flexWrap: 'wrap' }}>
+        <span><b style={{ opacity: nameCut ? 0.3 : 1 }}>■</b> “Hi, I'm Leo” {nameCut && <b>cut ✗</b>}</span>
+        <span><b style={{ opacity: 0.6 }}>■</b> rest of the chat</span>
+        {at > 0 && <span><b className="muted">■</b> {at === 1 ? `${SOME.k} files` : `all ${FILES.length} files`}: ≈{fmt(files)} tokens</span>}
+        {wontFit && <b>✗ {(total / WINDOW.tokens).toFixed(1)}× too big</b>}
       </div>
     </Walk>
   );
 }
 
-// ================================================================ 3 · Each word looks at the others: “leave” finds its meaning
-const AS = 120, AX = 40, AY = 150; // the arrow plot: pixels per unit, where [0, 0] is
-const ap = (v: number[]) => { const l = Math.hypot(v[0]!, v[1]!) || 1; return [AX + (v[0]! / l) * AS, AY - (v[1]! / l) * AS] as const; }; // direction only
-function MArrow({ v, label, w = 1.5, faint, dashed }: { v: number[]; label?: string; w?: number; faint?: boolean; dashed?: boolean }) {
-  const [x, y] = ap(v), a = Math.atan2(y - AY, x - AX), dx = Math.cos(a), dy = Math.sin(a);
-  return <g opacity={faint ? 0.3 : 1}>
-    <line x1={AX} y1={AY} x2={x - dx * 8} y2={y - dy * 8} stroke="var(--foreground)" strokeWidth={w} strokeDasharray={dashed ? '5 4' : undefined} />
-    <polygon points={`${x},${y} ${x - dx * 10 - dy * 4.5},${y - dy * 10 + dx * 4.5} ${x - dx * 10 + dy * 4.5},${y - dy * 10 - dx * 4.5}`} fill="var(--foreground)" />
-    {label && <text x={x + dx * 8 + 2} y={y + dy * 8 + 4} fontSize={12} fontWeight={w > 2 ? 700 : 400} fill="var(--foreground)">{label}</text>}
-  </g>;
-}
-const CHAR = 8.2, PAD = 18, GAP = 8; // word chips in the sentence row: width per character, inner padding, gap
+// ================================================================ 4 · RAG: retrieve the page, add it to the prompt, generate
+const ANSWERS = [
+  'Full-time staff get 25 days of annual leave a year, plus public holidays [1].',
+  'Since 1 March 2026, the primary caregiver gets 20 weeks of fully paid leave; the second parent gets 6 weeks [1].',
+  "Tell your manager before 10:00 on the first day. From the fourth day in a row, you need a doctor's note [1].",
+];
 
-export function LookAround() {
+export function OpenBook() {
   const [at, setAt] = useState(0);
-  const [s, setS] = useState<'0' | '1'>('0');
-  const [ignore, setIgnore] = useState<Set<number>>(new Set());
-  useEffect(() => { setIgnore(new Set()); if (at <= 2) setS('0'); if (at === 3) setS('1'); }, [at]);
-  const sentence = LEAVE_SENTENCES[Number(s)]!, me = sentence.findIndex(([t]) => t === 'leave');
-  const looking = at >= 1, turned = at >= 2;
-  const v = turned ? leaveInContext(Number(s), ignore) : LEAVE_ALONE;
-  const lean = leaning(v);
-  const toggle = (i: number) => { if (at !== 4 || i === me) return; const n = new Set(ignore); n.has(i) ? n.delete(i) : n.add(i); setIgnore(n); };
-  // where each chip sits
-  const xs: number[] = []; let x = 4;
-  for (const [t] of sentence) { xs.push(x); x += t.length * CHAR + PAD + GAP; }
-  const W = x, mid = (i: number) => xs[i]! + (sentence[i]![0].length * CHAR + PAD) / 2;
-  const total = sentence.filter((_, i) => !ignore.has(i)).reduce((t, [, , w]) => t + w, 0);
+  const [q, setQ] = useState('0');
+  const { question, source } = PAGES[Number(q)]!;
+  const tokens = estimate(SYSTEM + buildPrompt(question, [source]));
+  const file = useMemo(() => Math.max(0, FILES.findIndex(f => f.title === source.title)), [source]);
   const say = [
-    <>On its own, “leave” could mean <b>time off</b> or <b>going home</b>. Its arrow points halfway between.</>,
-    <>In a sentence, it <b>looks at the other words</b>. A thicker line means it looks more. Here, at “much” and “have”.</>,
-    <>It borrows some of their meaning, and its arrow <b>turns toward time off</b>.</>,
-    <>Another sentence: it looks at “early” and “Friday”, and turns toward <b>going home</b>.</>,
-    <>Your turn: <b>click a word</b> to cross it out, and watch “leave” lose its meaning. This looking around is called <b>attention</b>.</>,
+    <><b>① Retrieve:</b> find the one page in Simform's files that answers the question.</>,
+    <><b>② Augment:</b> put that page in the prompt, with the question. ≈{fmt(tokens)} tokens, not ≈{fmt(ALL_TOKENS)}.</>,
+    <><b>③ Generate:</b> the model answers <b>from the page</b>, and points to it: [1]. Retrieve, augment, generate: <b>RAG</b>. Try another question.</>,
   ];
+  const col = (i: number) => ({ opacity: at >= i ? 1 : 0.2, transition: 'opacity .3s' });
   return (
     <Walk say={say} at={at} onAt={setAt}
-      controls={at === 4 ? <Seg value={s} options={[['0', 'How much leave do I have?'], ['1', 'Can I leave early on Friday?']]} onChange={k => { setS(k); setIgnore(new Set()); }} /> : undefined}
-      kinds={<><Kind k="illustration" />2-number vectors and how much “leave” looks at each word, picked by hand. <Kind k="computed" />the turned arrow. A real model does this in every layer (Qwen3-0.6B has 28), for every word at once.</>}>
-      <div style={{ display: 'grid', gap: 16 }}>
-        <svg viewBox={`0 0 ${W} 96`} style={{ maxWidth: W, userSelect: 'none' }}>
-          {looking && sentence.map(([, , w], i) => i !== me && !ignore.has(i) && <path key={i} className="rise"
-            d={`M${mid(me)} 58 Q ${(mid(me) + mid(i)) / 2} ${58 - 22 - Math.abs(i - me) * 9} ${mid(i)} 58`} fill="none" stroke="var(--foreground)"
-            strokeWidth={1 + (w / total) * 16} opacity={0.25 + (w / total) * 2} strokeLinecap="round" />)}
-          {sentence.map(([t], i) => { const off = ignore.has(i), on = i === me, cw = t.length * CHAR + PAD;
-            return <g key={i} onClick={() => toggle(i)} style={{ cursor: at === 4 && !on ? 'pointer' : 'default' }} opacity={(!looking && !on) || off ? 0.3 : 1}>
-              <rect x={xs[i]} y={60} width={cw} height={28} rx={6} fill={on ? 'var(--foreground)' : 'var(--background)'} stroke="var(--border-strong)" />
-              <text x={xs[i]! + cw / 2} y={79} textAnchor="middle" fontSize={14} fill={on ? 'var(--background)' : 'var(--foreground)'} textDecoration={off ? 'line-through' : undefined}>{t}</text>
-            </g>; })}
-        </svg>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 260px) 1fr', gap: 22, alignItems: 'center' }}>
-          <svg viewBox="20 15 220 150" style={{ maxHeight: 220 }}>
-            <line x1={AX} y1={AY} x2={AX + AS + 20} y2={AY} stroke="var(--border-strong)" />
-            <line x1={AX} y1={AY} x2={AX} y2={AY - AS - 10} stroke="var(--border-strong)" />
-            {LEAVE_REFS.map(([w, r]) => <MArrow key={w} v={r} label={w} faint />)}
-            {turned && <MArrow v={LEAVE_ALONE} faint dashed />}
-            <MArrow v={v} label="leave" w={2.6} />
-          </svg>
-          <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>
-            <span className="tag" style={{ justifySelf: 'start' }}>what “leave” means here</span>
-            <div style={{ position: 'relative', height: 26 }}>
-              <div style={{ position: 'absolute', left: 0, right: 0, top: 12, height: 2, background: 'var(--border-strong)' }} />
-              <div style={{ position: 'absolute', top: 4, left: `calc(${lean * 100}% - 9px)`, width: 18, height: 18, borderRadius: 9, background: 'var(--foreground)', transition: 'left .4s' }} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>time off</b><b>going home</b></div>
-            {at === 4 && ignore.size > 0 && <span className="muted rise" style={{ fontSize: 12 }}>Fewer clues, less meaning: “leave” drifts back to the middle.</span>}
-          </div>
+      controls={<Seg value={q} onChange={setQ} options={PAGES.map((p, j) => [String(j), p.question.length > 30 ? `${p.question.slice(0, 28)}…` : p.question] as [string, string])} />}
+      kinds={<><Kind k="computed" />the real page and prompt size. <Kind k="illustration" />the answer: what the prompt asks a model to write.</>}>
+      <Bubble>{question}</Bubble>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginTop: 12, alignItems: 'start' }}>
+        <div className={`card ${at === 0 ? 'on' : ''}`} style={{ display: 'grid', gap: 8, ...col(0) }}>
+          <span className="tag">① retrieve</span>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>{FILES.map((f, j) => <i key={j} title={f.title} style={{ width: 10, height: 13, borderRadius: 2, border: '1px solid var(--border-strong)', background: j === file ? 'var(--foreground)' : 'transparent' }} />)}</div>
+          <b style={{ fontSize: 12 }}>{source.heading}</b>
         </div>
-      </div>
-    </Walk>
-  );
-}
-
-// ================================================================ 4 · Training: guess the next word, check, adjust. Again and again
-// The 5 sentences of TINY_WEB about annual leave. Chapter 3 trains the same tiny model on all 16, then asks it about Simform.
-const LESSONS = TINY_WEB.filter(t => /staff get/.test(t));
-const CONTEXT = 'staff get';
-/** The word that really follows “staff get” in a sentence. */
-const answerIn = (t: string) => { const w = words(t), i = w.findIndex((x, k) => x === 'staff' && w[k + 1] === 'get'); return w[i + 2]!; };
-
-export function Training() {
-  const [at, setAt] = useState(0);
-  const [n, setN] = useState(0); // sentences read so far
-  useEffect(() => { if (at === 0) setN(0); if (at === 2) setN(k => Math.max(k, 3)); if (at === 3) setN(LESSONS.length); }, [at]);
-  /** What the model would say after reading the first k sentences. */
-  const guessAfter = (k: number) => (k ? nextWords(trainNgram(LESSONS.slice(0, k)), CONTEXT).options : []);
-  const now = guessAfter(n);
-  const say = [
-    <>Before training, the model knows <b>nothing</b>. After “staff get”, it has no idea what comes next.</>,
-    <>Training is a guessing game: it reads a sentence, <b>guesses</b> each next word, then <b>checks</b> the real one. Press <b>Read the next sentence</b>.</>,
-    <>Every check <b>adjusts</b> its numbers a little, so the right word gets a bigger chance next time. After “staff get”, “20” is winning.</>,
-    <>A real model plays this game on <b>trillions</b> of words. The adjusted numbers are its <b>weights</b>. The text itself isn't kept.</>,
-  ];
-  return (
-    <Walk say={say} at={at} onAt={setAt}
-      controls={<>
-        <button className="btn default sm" onClick={() => setN(k => Math.min(LESSONS.length, k + 1))} disabled={n >= LESSONS.length}><Play />Read the next sentence</button>
-        <button className="btn outline sm" onClick={() => setN(0)} disabled={!n}><RotateCcw />Start over</button>
-      </>}
-      kinds={<><Kind k="computed" />a tiny model that counts what came after the last 2 words. A real LLM adjusts numbers instead of counting. <Kind k="illustration" />the sentences: the companies are made up.{at === 3 && <> <Kind k="fact" />Qwen3 was trained on about 36 trillion tokens (Qwen3 technical report, 2025).</>}</>}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 22, alignItems: 'start' }}>
-        <div style={{ display: 'grid', gap: 6, fontSize: 13 }}>
-          <span className="tag" style={{ justifySelf: 'start' }}>training text</span>
-          {LESSONS.map((t, i) => {
-            const read = i < n, next = i === n, guess = guessAfter(i)[0]?.word, real = answerIn(t);
-            const [before, after] = t.split(new RegExp(`(?<=staff get )${real}`));
-            return <div key={i} className={read && i === n - 1 ? 'rise' : ''} style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: 8, alignItems: 'center', opacity: read || next ? 1 : 0.3, transition: 'opacity .3s' }}>
-              <span>{before}{read ? <mark className="hl">{real}</mark> : <b className="mono">___</b>}{after}</span>
-              <span className="mono" style={{ fontSize: 12 }}>{read ? <>guessed {guess ?? '?'} {guess === real ? '✓' : '✗'}</> : next ? <span className="muted">reading next</span> : ''}</span>
-            </div>;
-          })}
+        <div className={`card ${at === 1 ? 'on' : ''}`} style={{ display: 'grid', gap: 6, fontSize: 12, ...col(1) }}>
+          <span className="tag">② the prompt · ≈{fmt(tokens)} tokens</span>
+          <div className="muted">Rules: answer only from the sources, cite them.</div>
+          <div><b>[1]</b> {source.content.slice(0, 110)}…</div>
+          <div><b>Question:</b> {question}</div>
         </div>
-        <div className="card" style={{ display: 'grid', gap: 8 }}>
-          <span className="tag" style={{ justifySelf: 'start' }}>after “{CONTEXT}”, the next word is…</span>
-          {now.length ? now.map(o => <div key={o.word} style={{ display: 'grid', gridTemplateColumns: '54px 1fr 40px', gap: 8, alignItems: 'center', fontSize: 13 }}>
-            <b className="mono">{o.word}</b><Bar value={o.p} /><span className="mono muted">{Math.round(o.p * 100)}%</span></div>)
-            : <span className="muted" style={{ fontSize: 13 }}>No idea yet: it hasn't read anything.</span>}
-          <span className="muted" style={{ fontSize: 12 }}>Read {n} of {LESSONS.length} sentences.</span>
+        <div className={`card ${at === 2 ? 'on' : ''}`} style={{ display: 'grid', gap: 8, ...col(2) }}>
+          <span className="tag">③ the answer</span>
+          <Bubble bot>{ANSWERS[Number(q)]}</Bubble>
         </div>
       </div>
     </Walk>

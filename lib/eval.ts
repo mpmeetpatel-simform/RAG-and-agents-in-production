@@ -1,8 +1,8 @@
-// The answer key (chapter 10): the same questions, run through every setup the course built.
+// The answer key (chapter 09): the same questions, run through every setup the course built.
 //
-//   node lib/eval.ts                 dense search (chapter 4)
-//   node lib/eval.ts hybrid          chapter 9
-//   node lib/eval.ts rerank          chapter 9
+//   node lib/eval.ts                 dense search (chapter 3)
+//   node lib/eval.ts hybrid          chapter 8
+//   node lib/eval.ts rerank          chapter 8
 //   node lib/eval.ts rerank --judge  also generate answers and grade them with the LLM
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -11,22 +11,30 @@ import { answer, judge } from './answer.ts';
 import { search, type Hit, type Mode } from './search.ts';
 
 /** `also`: other sentences that count as correct, e.g. the same fact in a newer version of the document.
- *  Chapter 6: `as` = who is asking, `expect` = whether they may see the quote (found) or must not (hidden). */
-export type Question = { q: string; answer: string; quote: string; also?: string[]; tenant: string; tags: string[]; as?: string; expect?: 'found' | 'hidden' };
+ *  Chapter 5: `as` = who is asking, `expect` = whether they may see the quote (found) or must not (hidden). */
+export type Question = { q: string; answer: string; quote: string; also?: string[]; tenant: string; tags: string[]; as?: string; expect?: 'found' | 'hidden';
+  /** Chapter 6: every sentence a full answer needs (the quote is the first). With expect 'hidden', none may reach the LLM. */
+  chapter?: number; needs?: string[] };
 export type Result = { question: Question; rank: number | null; ms: number; correct?: boolean };
 
 const ROOT = join(import.meta.dirname, '..');
 
 export async function loadQuestions(tenant: string | null = 'simform'): Promise<Question[]> {
   const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
-  // Rows asked as someone (chapter 6) are left out: chapter 6's own test runs them, as that person.
+  // Rows asked as someone (chapter 5) are left out: chapter 5's own test runs them, as that person.
   return lines.map(l => JSON.parse(l) as Question).filter(q => (!tenant || q.tenant === tenant) && !q.as);
 }
 
-/** Chapter 6's rows: each one asked as a person, with what they may (found) or must not (hidden) get. */
+/** Chapter 5's rows: each one asked as a person, with what they may (found) or must not (hidden) get. */
 export async function loadAccessQuestions(): Promise<Question[]> {
   const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
-  return lines.map(l => JSON.parse(l) as Question).filter(q => q.as);
+  return lines.map(l => JSON.parse(l) as Question).filter(q => q.as && !q.chapter);
+}
+
+/** Chapter 6's rows: questions that need more than one search, each asked as someone. */
+export async function loadAgentQuestions(): Promise<Question[]> {
+  const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
+  return lines.map(l => JSON.parse(l) as Question).filter(q => q.chapter === 6);
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[“”"]/g, '"').replace(/\s+/g, ' ');
@@ -80,7 +88,7 @@ export async function evaluate(
   return { results, metrics: metrics(results) };
 }
 
-/** Print a run. `recallOnly`: just recall@5 (chapter 4, before hit@1, MRR and p95 are taught). */
+/** Print a run. `recallOnly`: just recall@5 (chapter 3, before hit@1, MRR and p95 are taught). */
 export function printReport(name: string, { results, metrics: m }: { results: Result[]; metrics: Metrics }, { recallOnly = false } = {}) {
   console.log(`\n${name}: ${m.questions} questions`);
   console.log(`  recall@5  ${m.recall5.toFixed(2)}   (share of questions whose right chunk is in the top 5: what the LLM reads)`);

@@ -1,14 +1,22 @@
 # Vectors: how computers compare things
 
-> Amazon can't read your mind. It turns what you want, and every laptop, into numbers, and compares the numbers. SimAI will too.
+### The problem: same meaning, different words
 
-**Simform all-hands.** The CTO, Arjun, announces **SimAI**: ask anything about Simform, get an answer with its source.
+> People ask in their own words. Simform's files use other words. SimAI must still find the answer.
 
-- **Priya** (HR) goes first: her team answers leave questions 50 times a week.
-- **Leo** (Support) tests it: “How many vacation days do I get?”
-- **You** build it, starting from zero.
+**Simform all-hands.** Arjun (CTO) announces **SimAI**: ask anything about Simform, get the answer with its source. Priya's HR team goes first; Leo (Support) tests it.
 
-**How can a computer know “vacation days” means “annual leave”?** The same way Amazon knows which laptop to show you.
+```viz
+the-goal
+```
+
+**What we want:** SimAI finds the answer by **meaning**, not by matching words.
+
+## What a vector looks like
+
+```viz
+vector-anatomy
+```
 
 ## The laptop shop
 
@@ -18,11 +26,11 @@
 laptop-shop
 ```
 
-- A laptop is a list of numbers: Gamer Pro = `[10, 8, 2]` (gaming, battery, lightweight). That list is a **vector**.
+- Now three scores per laptop: Gamer Pro = `[10, 8, 2]` (gaming, battery, lightweight). A vector of 3 numbers. (SimAI's vectors have 2,560.)
 - **Person A** strongly likes gaming. **Person B** wants something similar to the Gamer Pro. **Person C** wants exactly `[10, 8, 2]`.
 - Three different wishes, so three different ways to compare.
 
-## Person A: strongly likes something → dot product
+## Person A: strongly likes something
 
 **“I love gaming. The more power, the better.” Gamer Pro `[10, 8, 2]` or Gamer Lite `[5, 4, 1]`?**
 
@@ -30,11 +38,7 @@ laptop-shop
 laptop-dot
 ```
 
-- Multiply feature by feature, add up: Gamer Pro **168**, Gamer Lite **84**.
-- Same balance, but Gamer Pro has twice the power, so it scores twice as high. More = better.
-- Cosine would call them a tie: it can't see strength. Dot product = **scoring**.
-
-## Person B: looks for something similar → cosine
+## Person B: looks for something similar
 
 **“I like the Gamer Pro `[10, 8, 2]`. Show me laptops like it.”**
 
@@ -42,21 +46,13 @@ laptop-dot
 laptop-cosine
 ```
 
-- Gamer Lite `[5, 4, 1]` is half the size, but the same shares: 50% gaming, 40% battery, 10% light. Cosine = **1**.
-- Dot product would pick Maxed-out `[10, 10, 10]`, just because its numbers are bigger.
-- Cosine = **comparing direction**: the same pattern, whatever the size.
-
-## Person C: wants exactly this → distance
+## Person C: wants exactly this
 
 **“I need exactly gaming 10, battery 8, lightweight 2.” Which laptop is closest?**
 
 ```viz
 laptop-distance
 ```
-
-- Gap on each feature, squared, added up, square-rooted: Gamer Pro **0**, All-rounder **1.41**, Maxed-out **8.25**, Travel slim **11.75**.
-- Dot product would pick Maxed-out again: too much is a miss for Person C.
-- Distance = **measuring closeness**: 0 means exactly what was asked for.
 
 ## Which one, when?
 
@@ -81,7 +77,7 @@ word-map
 
 - Score words like laptops: about time off? about money? (Two scores, so they fit on a map.)
 - “vacation” and “leave” have the same mix, with no letters in common.
-- Real models **learn** about 1,000 numbers per word, from text (chapter 2).
+- Real models **learn** about 1,000 numbers per word, from text (chapter 3 uses them).
 
 ## SimAI: Which page answers Leo?
 
@@ -92,7 +88,7 @@ simai-pick
 ```
 
 - Make the pages longer or shorter, then try each measure. Which one always finds the leave page?
-- Whichever it is, it's how SimAI will find “annual leave” for “vacation days” (chapter 4).
+- Whichever it is, it's how SimAI will find “annual leave” for “vacation days” (chapter 3).
 
 ## SimAI so far, and the next problem
 
@@ -100,4 +96,4 @@ simai-pick
 simai 1
 ```
 
-SimAI can compare words, but it can't **write a reply**. And “**leave**” means time off *or* going home, with one vector. Next: the LLM.
+SimAI can compare words, but it can't **write a reply**. Next: the LLM.

@@ -1,5 +1,4 @@
-// Chapter 5: job queues, as pictures. A day of files → the job board (queue, workers, retries, a crash, all in Redis)
-// → more workers → one question per file → Noor's 3,000 files, live.
+// Chapter 4: job queues, as pictures. One picture for the queue and the one question per file → Noor's 3,000 files, live.
 // Everything here is a simulation with rules you can read (the Line class below), or BullMQ's real key names.
 // The steps run the same ideas on a real Redis.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -8,15 +7,12 @@ import { Kind, Range, Walk, useTicker } from './kit.tsx';
 const fmt = (n: number) => Math.round(n).toLocaleString('en');
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const fade = (on: boolean, delay = 0): CSSProperties => ({ opacity: on ? 1 : 0, transition: `opacity .5s ${on ? delay : 0}ms` });
-const glide = (x: number, y: number, ms = 700): CSSProperties => ({ transform: `translate(${x}px, ${y}px)`, transition: `transform ${ms}ms cubic-bezier(.4,0,.2,1), opacity .5s` });
 const id4 = (i: number) => String(i + 1).padStart(4, '0');
 
 function Txt({ x, y, children, size = 11.5, muted, bold, mono, anchor, style }: { x: number; y: number; children: ReactNode; size?: number; muted?: boolean; bold?: boolean; mono?: boolean; anchor?: 'middle' | 'end'; style?: CSSProperties }) {
   return <text x={x} y={y} fontSize={size} fontWeight={bold ? 700 : 400} textAnchor={anchor} fill={muted ? 'var(--muted-foreground)' : 'var(--foreground)'}
     fontFamily={mono ? 'JetBrains Mono, monospace' : undefined} style={style}>{children}</text>;
 }
-const Box = ({ x, y, w, h, dark, dashed, faint }: { x: number; y: number; w: number; h: number; dark?: boolean; dashed?: boolean; faint?: boolean }) =>
-  <rect x={x} y={y} width={w} height={h} rx={8} fill={dark ? 'var(--foreground)' : 'var(--background)'} stroke={faint ? 'var(--border-strong)' : 'var(--foreground)'} strokeDasharray={dashed ? '4 3' : undefined} />;
 /** A browser window: Noor's upload page. */
 const Browser = ({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children: ReactNode }) => (
   <g>
@@ -142,214 +138,88 @@ function useLine(make: () => Line, running: boolean, speed: number) {
 
 const FILES = 3000;
 
-// ================================================================ The job board: queue, workers, retries, a crash
-// One picture for the whole idea. The upload page only adds jobs; two workers take them; Redis holds the four lists.
-// Job 3 is a broken PDF (retried, then failed); worker B crashes on job 2 (its lock runs out, job 2 goes back).
-type Row = 'wait' | 'active' | 'completed' | 'failed';
-type Board = Record<Row, number[]> & { page: string; a: string; b: string; bDead?: boolean; restart?: boolean; notes: Partial<Record<Row, string>> };
-const BOARD: Board[] = [
-  { wait: [1, 2, 3, 4], active: [], completed: [], failed: [], page: '✓ 4 files received', a: 'waiting for a job', b: 'waiting for a job', notes: { wait: 'one job per file, oldest first' } },
-  { wait: [3, 4], active: [1, 2], completed: [], failed: [], page: '✓ 4 files received', a: 'job 1 · read → cut → embed → store', b: 'job 2 · read → cut → embed → store', notes: { active: 'each job is locked to its worker' } },
-  { wait: [4, 3], active: [2], completed: [1], failed: [], page: '1 of 4 done', a: 'job 3 threw: “Invalid PDF structure.”', b: 'job 2 · still working', notes: { wait: 'job 3: try again in 1 s, then 2 s' } },
-  { wait: [3], active: [2, 4], completed: [1], failed: [], page: '1 of 4 done', a: 'job 4 · read → cut → embed → store', b: 'crashed', bDead: true, notes: { active: 'job 2: nobody renews its lock' } },
-  { wait: [3, 2], active: [], completed: [1, 4], failed: [], page: '2 of 4 done', a: 'waiting for a job', b: 'crashed', bDead: true, notes: { wait: 'job 2 is back: its lock ran out (30 s)' } },
-  { wait: [], active: [], completed: [1, 4, 2], failed: [3], page: '3 of 4 done · 1 failed', a: 'job 2 again: stored once', b: 'crashed', bDead: true, notes: { failed: '3 tries: “Invalid PDF structure.”' } },
-  { wait: [], active: [], completed: [1, 4, 2], failed: [3], page: '3 of 4 done · 1 failed', a: 'restarting…', b: 'restarting…', bDead: true, restart: true, notes: { failed: '3 tries: “Invalid PDF structure.”' } },
-];
-const BOARD_ROWS: [Row, string, number][] = [['wait', 'waiting', 72], ['active', 'working', 128], ['completed', 'done', 184], ['failed', 'failed', 240]];
-
-export function JobBoard() {
-  const [at, setAt] = useState(0);
-  const st = BOARD[at]!;
-  const say = [
-    <>Noor uploads. The page doesn't index anything: it adds <b>one job per file</b> to a <b>queue</b>, and answers at once.</>,
-    <>Two <b>workers</b>, each its own program, take the oldest jobs and run chapter 4's four steps. A job is <b>locked</b> to its worker, so no other worker takes it.</>,
-    <>Job 3 is a broken PDF: it throws. It goes back in the queue to <b>try again</b>, a little later.</>,
-    <>Worker B <b>crashes</b> halfway through job 2. Job 2 stays in “working”, and nobody renews its lock.</>,
-    <>After 30 s the lock runs out: job 2 goes <b>back in the queue</b>.</>,
-    <>Worker A does job 2 again: safe, storing it <b>replaces</b> the old copy. Job 3 failed 3 times: it goes to the <b>failed list</b>, with the reason.</>,
-    <>Restart the app: everything is still here. The queue lives in <b>Redis</b>, not in the app.</>,
-  ];
-  const where = (id: number): [number, number] => {
-    for (const [k, , y] of BOARD_ROWS) { const i = st[k].indexOf(id); if (i >= 0) return [400 + i * 34, y - 16]; }
-    return [400, 56];
-  };
-  const dim = { opacity: st.restart ? 0.35 : 1, transition: 'opacity .4s' };
-  return (
-    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="fact" />BullMQ's real lists and its 30 s lock. Step files 02, 06 and 07 run this on your own Redis.</>}>
-      <svg viewBox="0 0 800 280" style={{ userSelect: 'none' }}>
-        <g style={dim}>
-          <Browser x={10} y={8} w={240} h={78}>
-            <Txt x={24} y={50} bold size={13}>Upload</Txt>
-            <Txt x={24} y={70} size={11.5}>{st.page}</Txt>
-          </Browser>
-          {(['A', 'B'] as const).map((n, i) => {
-            const dead = n === 'B' && st.bDead;
-            return <g key={n}>
-              <Box x={10} y={100 + i * 88} w={240} h={76} dashed={dead} faint={dead} />
-              <Txt x={24} y={124 + i * 88} bold muted={dead}>worker {n}</Txt>
-              <Txt x={24} y={148 + i * 88} size={10.5} muted={dead || (n === 'A' ? st.a : st.b) === 'waiting for a job'}>{n === 'A' ? st.a : st.b}</Txt>
-            </g>;
-          })}
-        </g>
-        <rect x={276} y={8} width={516} height={264} rx={10} fill="var(--background)" stroke="var(--foreground)" />
-        <Txt x={290} y={30} bold>Redis</Txt><Txt x={336} y={30} muted size={10.5}>its own program: the queue lives here</Txt>
-        {BOARD_ROWS.map(([k, label, y]) => <g key={k}>
-          <line x1={286} x2={782} y1={y + 20} y2={y + 20} stroke="var(--border)" />
-          <Txt x={290} y={y - 2} bold size={12}>{label}</Txt>
-          <Txt x={290} y={y + 12} mono muted size={9.5}>bull:index:{k}</Txt>
-          <Txt x={560} y={y + 2} muted size={10.5} style={fade(!!st.notes[k])}>{st.notes[k] ?? ''}</Txt>
-        </g>)}
-        {[1, 2, 3, 4].map(id => { const [x, y] = where(id), failed = st.failed.includes(id); return <g key={id} style={glide(x, y)}>
-          <rect width={28} height={24} rx={5} fill={failed ? 'var(--background)' : 'var(--foreground)'} stroke="var(--foreground)" strokeDasharray={failed ? '3 2' : undefined} />
-          <Txt x={14} y={16} anchor="middle" mono bold style={{ fill: failed ? 'var(--foreground)' : 'var(--background)' }}>{id}</Txt>
-        </g>; })}
-      </svg>
-    </Walk>
-  );
-}
-
-// ================================================================ More workers, up to a point
-// Readable rules: a worker reads a file for 0.2 s, then embeds it for 0.8 s; the embedding model takes 4 files at once.
-const perSecond = (w: number) => Math.min(w / (RULES.read + RULES.embed), RULES.slots / RULES.embed);
-const KNEE = Math.ceil(RULES.slots * (RULES.read + RULES.embed) / RULES.embed); // 5
-
-export function Workers() {
-  const [w, setW] = useState(1);
-  const rate = perSecond(w), minutes = FILES / rate / 60, busy = rate * RULES.embed / RULES.slots;
-  const used = busy * RULES.slots; // embedding slots in use, on average
-  return (
-    <div className="figure">
-      <div className="stage" style={{ display: 'grid', gap: 14 }}>
-        <div className="stats">
-          <div><span>workers</span><b className="num">{w}</b></div>
-          <div><span>3,000 files take</span><b className="num">{minutes.toFixed(0)} min</b></div>
-          <div><span>embedding model busy</span><b className="num">{Math.round(busy * 100)}%</b></div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12 }}>
-          <span className="muted">embedding model · 4 files at once</span>
-          {Array.from({ length: RULES.slots }, (_, i) => <span key={i} style={{ width: 30, height: 16, borderRadius: 4, background: 'var(--muted)', overflow: 'hidden', display: 'inline-block' }}>
-            <i style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, used - i)) * 100}%`, background: 'var(--foreground)', transition: 'width .3s' }} /></span>)}
-          <span>{w > KNEE ? <b>full: {w - KNEE} worker{w - KNEE > 1 ? 's' : ''} just wait</b> : w === KNEE ? <b>just full</b> : 'room for more'}</span>
-        </div>
-        <div style={{ display: 'grid', gap: 3 }}>
-          {Array.from({ length: 12 }, (_, i) => i + 1).map(k => {
-            const m = FILES / perSecond(k) / 60, on = k === w;
-            return <div key={k} onClick={() => setW(k)} style={{ display: 'grid', gridTemplateColumns: '72px 1fr 52px', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 11.5, height: 16 }}>
-              <span className={on ? '' : 'muted'}>{k} worker{k > 1 ? 's' : ''}</span>
-              <div style={{ height: 9, borderRadius: '0 4px 4px 0', background: 'var(--foreground)', opacity: on ? 0.9 : 0.22, width: `${(m / 50) * 100}%` }} />
-              <span className="mono">{on || k === 1 || k === KNEE ? `${m.toFixed(0)} min` : ''}</span>
-            </div>;
-          })}
-        </div>
-      </div>
-      <div className="ctrl"><Range label="workers" value={w} min={1} max={12} onChange={setW} /></div>
-      <div className="cap"><Kind k="simulated" />reading 0.2 s, embedding 0.8 s, the model works on 4 files at once. <Kind k="computed" />the times, from those rules. Step file 04 measures the same on Redis.</div>
-    </div>
-  );
-}
-
-// ================================================================ A day of files
-// What arrives at SimAI on one day, and what chapter 4's code does with each. Every “chapter 4” answer follows from its
-// code: one loop in the upload request (stops at the first error), skip a file whose name and bytes are stored,
-// otherwise delete the file's chunks and store the new ones, and nothing at all for a deleted file.
-const DAY: [time: string, what: string, today: string, ok: boolean][] = [
-  ['09:00', 'Noor uploads 3,000 contracts', 'the page gives up after a minute', false],
-  ['', '… 3 of them are broken PDFs', 'the loop stops at the first: the files after it never go in', false],
-  ['', '… 30 are the same contract twice, under a second name', 'stored twice: search finds both', false],
-  ['09:02', 'Noor, unsure, uploads them all again', 'the first run is still going: the same files, twice at once', false],
-  ['11:00', 'Legal edits a contract', 'its old chunks are replaced ✓', true],
-  ['14:00', 'Legal deletes an expired contract', 'its chunks stay: SimAI still quotes it', false],
-];
-const RED = 'oklch(0.6 0.2 25)';
-
-export function DayOfFiles() {
-  const [at, setAt] = useState(0);
-  const say = [
-    <>A normal day, once <b>every team</b> uploads to SimAI.</>,
-    <>What <b>chapter 4's code</b> does with each.</>,
-    <>It handles <b>one</b> of the six. This chapter handles all of them.</>,
-  ];
-  const ROW = 40, TOP = 46;
-  return (
-    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="illustration" />one day at SimAI. What chapter 4 does follows from its code (lib/rag.ts).</>}>
-      <svg viewBox={`0 0 800 ${TOP + DAY.length * ROW + 4}`} style={{ userSelect: 'none' }}>
-        <Txt x={10} y={24} muted size={10.5}>WHAT ARRIVES</Txt>
-        <Txt x={430} y={24} muted size={10.5} style={fade(at >= 1)}>CHAPTER 4'S CODE</Txt>
-        {DAY.map(([time, what, today, ok], i) => {
-          const y = TOP + i * ROW;
-          return <g key={i}>
-            <rect x={4} y={y - 4} width={792} height={ROW - 6} rx={7} fill={at >= 2 && !ok ? 'var(--muted)' : 'none'} style={{ transition: 'fill .5s' }} />
-            <Txt x={14} y={y + 19} mono muted size={11}>{time}</Txt>
-            <Txt x={70} y={y + 19} size={12.5} bold={!what.startsWith('…')}>{what}</Txt>
-            <g style={fade(at >= 1, i * 120)}>
-              <circle cx={436} cy={y + 15} r={4.5} fill={ok ? 'var(--success)' : RED} />
-              <Txt x={450} y={y + 19} size={12}>{today}</Txt>
-            </g>
-          </g>;
-        })}
-      </svg>
-    </Walk>
-  );
-}
-
 // ================================================================ Every file, one question
-// One file's day, as step 5 runs it for real. The fingerprints are step 5's (SHA-256 of the bytes, first 6 characters).
+// The whole chapter in one picture: the page only adds jobs to a queue in Redis; a worker takes the oldest and asks one
+// question of it. The fingerprints are step 5's (SHA-256 of the bytes, first 6 characters); the retries are BullMQ's.
 type Cell = 'new' | 'copy' | 'version' | 'same' | 'gone';
-type CaseState = { time: string; act: string; name: string; fp: string | null; cell: Cell;
+type CaseState = { time: string; act: string; name: string; fp: string | null; cell: Cell | null; queue: string; failed?: string; note?: string; foot?: string;
   list: [string, string][]; chunks: { fp: string; cites: string; on: boolean }[]; embedded: number };
 const C = 'contract-0002.md', C1 = 'contract-0002 (1).md', V1 = '1de6a0', V2 = 'ff1b7b';
 const CASES: CaseState[] = [
-  { time: '09:00', act: 'Noor uploads', name: C, fp: V1, cell: 'new', list: [[C, V1]], chunks: [{ fp: V1, cites: C, on: true }], embedded: 5 },
-  { time: '10:00', act: 'Noor uploads it again', name: C, fp: V1, cell: 'same', list: [[C, V1]], chunks: [{ fp: V1, cites: C, on: true }], embedded: 5 },
-  { time: '11:00', act: 'Legal edits it', name: C, fp: V2, cell: 'version', list: [[C, V2]], chunks: [{ fp: V2, cites: C, on: true }, { fp: V1, cites: C, on: false }], embedded: 10 },
-  { time: '12:00', act: 'Someone saves it again', name: C1, fp: V2, cell: 'copy', list: [[C, V2], [C1, V2]], chunks: [{ fp: V2, cites: C, on: true }], embedded: 10 },
-  { time: '14:00', act: 'Noor deletes it', name: C, fp: null, cell: 'gone', list: [[C1, V2]], chunks: [{ fp: V2, cites: C1, on: true }], embedded: 10 },
-  { time: '15:00', act: '…and deletes the copy', name: C1, fp: null, cell: 'gone', list: [], chunks: [{ fp: V2, cites: C1, on: false }], embedded: 10 },
+  { time: '09:00', act: 'Noor uploads 3,000 contracts', name: '', fp: null, cell: null, queue: '3,000 jobs, oldest first', list: [], chunks: [], embedded: 0 },
+  { time: '09:00', act: 'Noor uploads', name: C, fp: V1, cell: 'new', queue: 'oldest first', list: [[C, V1]], chunks: [{ fp: V1, cites: C, on: true }], embedded: 5 },
+  { time: '10:00', act: 'Noor uploads it again', name: C, fp: V1, cell: 'same', queue: 'oldest first', list: [[C, V1]], chunks: [{ fp: V1, cites: C, on: true }], embedded: 5 },
+  { time: '11:00', act: 'Legal edits it', name: C, fp: V2, cell: 'version', queue: 'oldest first', list: [[C, V2]], chunks: [{ fp: V2, cites: C, on: true }, { fp: V1, cites: C, on: false }], embedded: 10 },
+  { time: '12:00', act: 'Someone saves it again', name: C1, fp: V2, cell: 'copy', queue: 'oldest first', list: [[C, V2], [C1, V2]], chunks: [{ fp: V2, cites: C, on: true }], embedded: 10 },
+  { time: '14:00', act: 'Noor deletes it, and the copy', name: C, fp: null, cell: 'gone', queue: 'oldest first', list: [], chunks: [{ fp: V2, cites: C, on: false }], embedded: 10 },
+  { time: '09:00', act: 'A broken PDF', name: 'contract-0042.pdf', fp: null, cell: null, queue: 'oldest first', failed: 'c-0042.pdf · 3 tries', note: 'threw: “Invalid PDF structure.”', foot: 'tried again after 1 s, then 2 s', list: [], chunks: [{ fp: V2, cites: C, on: false }], embedded: 10 },
 ];
+const Y = 84; // the worker's half sits below the queue strip
 const CELLS: [Cell, x: number, y: number, w: number, title: string, action: string][] = [
-  ['new', 312, 58, 134, 'a new file', 'embed it'],
-  ['copy', 452, 58, 134, 'a copy', 'no embedding'],
-  ['version', 312, 128, 134, 'a new version', 'embed, drop old chunks'],
-  ['same', 452, 128, 134, 'the same file', 'nothing to do'],
-  ['gone', 312, 198, 274, 'file deleted', 'drop the name; drop the chunks if no name is left'],
+  ['new', 312, 58 + Y, 134, 'a new file', 'embed it'],
+  ['copy', 452, 58 + Y, 134, 'a copy', 'no embedding'],
+  ['version', 312, 128 + Y, 134, 'a new version', 'embed, drop old chunks'],
+  ['same', 452, 128 + Y, 134, 'the same file', 'nothing to do'],
+  ['gone', 312, 198 + Y, 274, 'file deleted', 'drop the name; drop the chunks if no name is left'],
 ];
 
 export function FileCases() {
   const [at, setAt] = useState(0);
   const c = CASES[at]!;
   const say = [
-    <>A file arrives. Name never seen, bytes never seen: a <b>new file</b>. Embed it.</>,
+    <>Noor uploads 3,000 contracts. Indexing them while she waits takes <b>50 minutes</b>. So the page only adds <b>one job per file</b> to a <b>queue</b>, and answers at once.</>,
+    <>A <b>worker</b>, a separate program, takes the oldest job and asks one question. Name never seen, bytes never seen: a <b>new file</b>. Embed it.</>,
     <>The same file again. Name seen, bytes seen: <b>nothing to do</b>. No embedding.</>,
     <>Legal edits it. Name seen, bytes new: a <b>new version</b>. Embed it, drop the old chunks.</>,
     <>Saved again under a new name. Bytes seen: a <b>copy</b>. No embedding: both names share the chunks.</>,
-    <>The original is deleted. The copy still has those bytes, so the chunks <b>stay</b>, and now cite the copy.</>,
-    <>The copy is deleted too. No name has those bytes: the chunks <b>go</b>.</>,
+    <>Both names are deleted. No name has those bytes now: the chunks <b>go</b>.</>,
+    <>A broken PDF throws. It's tried again, then goes to the <b>failed list</b>, with the reason. The other jobs go on.</>,
   ];
   return (
-    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="fact" />the fingerprints and chunk counts from step file 05's run, which does exactly this on Redis and Qdrant.</>}>
-      <svg viewBox="0 0 800 272" style={{ userSelect: 'none' }}>
-        {/* the event */}
-        <Txt x={10} y={22} muted size={10.5}>WHAT ARRIVES</Txt>
-        <rect x={10} y={34} width={214} height={130} rx={10} fill="var(--background)" stroke="var(--foreground)" />
-        <Txt x={24} y={58} mono muted size={11}>{c.time}</Txt>
-        <Txt x={24} y={80} size={12.5}>{c.act}</Txt>
-        <g transform="translate(24 94)" opacity={c.fp ? 1 : 0.35}>
-          <path d="M0 2 Q0 0 2 0 H13 L19 6 V24 Q19 26 17 26 H2 Q0 26 0 24 Z" fill="var(--background)" stroke="var(--foreground)" />
-          {[9, 14, 19].map(y => <line key={y} x1={4} x2={y === 19 ? 11 : 15} y1={y} y2={y} stroke="var(--foreground)" strokeWidth={1.3} />)}
-          {!c.fp && <line x1={-3} x2={22} y1={28} y2={-2} stroke="var(--foreground)" strokeWidth={1.6} />}
-        </g>
-        <Txt x={52} y={106} mono bold size={11.5}>{c.name}</Txt>
-        <Txt x={52} y={124} mono muted size={11}>{c.fp ? `fingerprint ${c.fp}…` : 'gone'}</Txt>
-        <Txt x={24} y={152} muted size={10.5}>{c.fp ? 'fingerprint: a code from the bytes' : 'the job only names the file'}</Txt>
+    <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="fact" />the fingerprints and chunk counts from step file 05's run on Redis and Qdrant; BullMQ's retry rule.</>}>
+      <svg viewBox={`0 0 800 ${272 + Y}`} style={{ userSelect: 'none' }}>
+        {/* the page and the queue */}
+        <Browser x={10} y={8} w={214} h={66}>
+          <Txt x={24} y={48} bold size={13}>Upload</Txt>
+          <Txt x={24} y={66} size={11}>✓ received, answered at once</Txt>
+        </Browser>
+        <line x1={226} x2={238} y1={41} y2={41} stroke="var(--foreground)" />
+        <path d="M238 37 L244 41 L238 45 Z" fill="var(--foreground)" />
+        <rect x={246} y={8} width={544} height={66} rx={10} fill="var(--background)" stroke="var(--foreground)" />
+        <Txt x={260} y={30} bold size={12}>queue</Txt><Txt x={302} y={30} muted size={10.5}>in Redis · one job per upload, edit, copy or delete</Txt>
+        {Array.from({ length: 10 }, (_, i) => <rect key={i} x={260 + i * 24} y={42} width={20} height={20} rx={4} fill="var(--foreground)" opacity={i === 0 && c.name ? 0.25 : 1} style={{ transition: 'opacity .3s' }} />)}
+        <Txt x={508} y={57} muted size={10.5}>{c.queue}</Txt>
+        <line x1={636} x2={636} y1={18} y2={64} stroke="var(--border)" />
+        <Txt x={650} y={30} bold size={12}>failed</Txt>
+        <Txt x={650} y={56} mono size={10} muted={!c.failed}>{c.failed ?? '(none)'}</Txt>
+        <path d={`M270 74 V${Y + 6} H200 V${Y + 28}`} fill="none" stroke="var(--border-strong)" style={fade(!!c.name)} />
+        <path d={`M196 ${Y + 26} L200 ${Y + 33} L204 ${Y + 26} Z`} fill="var(--border-strong)" style={fade(!!c.name)} />
 
-        {/* the one question */}
-        <Txt x={242} y={22} muted size={10.5}>THE WORKER ASKS</Txt>
-        <Txt x={379} y={50} anchor="middle" muted size={10.5}>bytes never seen</Txt>
-        <Txt x={519} y={50} anchor="middle" muted size={10.5}>bytes seen</Txt>
-        <Txt x={304} y={86} anchor="end" muted size={10.5}>name</Txt><Txt x={304} y={99} anchor="end" muted size={10.5}>never seen</Txt>
-        <Txt x={304} y={163} anchor="end" muted size={10.5}>name seen</Txt>
-        <Txt x={304} y={233} anchor="end" muted size={10.5}>file gone</Txt>
+        <g transform={`translate(0 ${Y})`}>
+          {/* the job the worker took */}
+          <Txt x={10} y={22} muted size={10.5}>A WORKER TAKES A JOB</Txt>
+          <rect x={10} y={34} width={214} height={130} rx={10} fill="var(--background)" stroke="var(--foreground)" />
+          <Txt x={24} y={58} mono muted size={11}>{c.time}</Txt>
+          <Txt x={24} y={80} size={12.5}>{c.act}</Txt>
+          {c.name ? <>
+            <g transform="translate(24 94)" opacity={c.fp ? 1 : 0.35}>
+              <path d="M0 2 Q0 0 2 0 H13 L19 6 V24 Q19 26 17 26 H2 Q0 26 0 24 Z" fill="var(--background)" stroke="var(--foreground)" />
+              {[9, 14, 19].map(y => <line key={y} x1={4} x2={y === 19 ? 11 : 15} y1={y} y2={y} stroke="var(--foreground)" strokeWidth={1.3} />)}
+              {!c.fp && !c.note && <line x1={-3} x2={22} y1={28} y2={-2} stroke="var(--foreground)" strokeWidth={1.6} />}
+            </g>
+            <Txt x={52} y={106} mono bold size={11.5}>{c.name}</Txt>
+            <Txt x={52} y={124} mono muted size={c.note ? 10 : 11}>{c.note ?? (c.fp ? `fingerprint ${c.fp}…` : 'gone')}</Txt>
+            <Txt x={24} y={152} muted size={10.5}>{c.foot ?? (c.fp ? 'fingerprint: a code from the bytes' : 'the job only names the file')}</Txt>
+          </> : <Txt x={24} y={112} muted size={11}>the workers start on the queue</Txt>}
+
+          {/* the one question */}
+          <Txt x={242} y={22} muted size={10.5}>IT ASKS ONE QUESTION</Txt>
+          <Txt x={379} y={50} anchor="middle" muted size={10.5}>bytes never seen</Txt>
+          <Txt x={519} y={50} anchor="middle" muted size={10.5}>bytes seen</Txt>
+          <Txt x={304} y={86} anchor="end" muted size={10.5}>name</Txt><Txt x={304} y={99} anchor="end" muted size={10.5}>never seen</Txt>
+          <Txt x={304} y={163} anchor="end" muted size={10.5}>name seen</Txt>
+          <Txt x={304} y={233} anchor="end" muted size={10.5}>file gone</Txt>
+        </g>
         {CELLS.map(([key, x, y, w, title, action]) => {
           const on = c.cell === key;
           return <g key={key}>
@@ -360,24 +230,28 @@ export function FileCases() {
         })}
 
         {/* what SimAI holds */}
-        <Txt x={600} y={22} muted size={10.5}>WHAT SIMAI HOLDS</Txt>
-        <rect x={600} y={34} width={190} height={84} rx={10} fill="var(--background)" stroke="var(--foreground)" />
-        <Txt x={612} y={54} bold size={11.5}>file list</Txt><Txt x={664} y={54} muted size={10}>in Redis</Txt>
-        {c.list.length ? c.list.map(([n, fp], i) => <Txt key={n} x={612} y={76 + i * 18} mono size={10}>{n.replace('contract-', 'c-')} → {fp}</Txt>)
-          : <Txt x={612} y={76} muted size={10.5}>(empty)</Txt>}
-        <rect x={600} y={128} width={190} height={130} rx={10} fill="var(--background)" stroke="var(--foreground)" />
-        <Txt x={612} y={148} bold size={11.5}>chunks</Txt><Txt x={658} y={148} muted size={10}>in Qdrant</Txt>
-        {c.chunks.map(({ fp, cites, on }, g) => <g key={fp} style={{ opacity: on ? 1 : 0.18, transition: 'opacity .6s' }}>
-          {Array.from({ length: 5 }, (_, i) => <rect key={i} x={612 + i * 17} y={160 + g * 44} width={13} height={13} rx={3} fill="var(--foreground)" />)}
-          <Txt x={612} y={189 + g * 44} mono size={9.5} muted>{fp} · cites {cites.replace('contract-', 'c-')}</Txt>
-        </g>)}
-        <Txt x={612} y={248} size={10.5}>embedded so far: <tspan fontWeight={700}>{c.embedded} chunks</tspan></Txt>
+        <g transform={`translate(0 ${Y})`}>
+          <Txt x={600} y={22} muted size={10.5}>WHAT SIMAI HOLDS</Txt>
+          <rect x={600} y={34} width={190} height={84} rx={10} fill="var(--background)" stroke="var(--foreground)" />
+          <Txt x={612} y={54} bold size={11.5}>file list</Txt><Txt x={664} y={54} muted size={10}>in Redis</Txt>
+          {c.list.length ? c.list.map(([n, fp], i) => <Txt key={n} x={612} y={76 + i * 18} mono size={10}>{n.replace('contract-', 'c-')} → {fp}</Txt>)
+            : <Txt x={612} y={76} muted size={10.5}>(empty)</Txt>}
+          <rect x={600} y={128} width={190} height={130} rx={10} fill="var(--background)" stroke="var(--foreground)" />
+          <Txt x={612} y={148} bold size={11.5}>chunks</Txt><Txt x={658} y={148} muted size={10}>in Qdrant</Txt>
+          {c.chunks.map(({ fp, cites, on }, g) => <g key={fp} style={{ opacity: on ? 1 : 0.18, transition: 'opacity .6s' }}>
+            {Array.from({ length: 5 }, (_, i) => <rect key={i} x={612 + i * 17} y={160 + g * 44} width={13} height={13} rx={3} fill="var(--foreground)" />)}
+            <Txt x={612} y={189 + g * 44} mono size={9.5} muted>{fp} · cites {cites.replace('contract-', 'c-')}</Txt>
+          </g>)}
+          {!c.chunks.length && <Txt x={612} y={172} muted size={10.5}>(empty)</Txt>}
+          <Txt x={612} y={248} size={10.5}>embedded so far: <tspan fontWeight={700}>{c.embedded} chunks</tspan></Txt>
+        </g>
       </svg>
     </Walk>
   );
 }
 
 // ================================================================ ⑦ Noor's upload, again
+const RED = 'oklch(0.6 0.2 25)';
 const NOOR_BROKEN = [41, 1888, 2716]; // contract-0042, -1871 and -2690: the same three as the real upload (data/make-legal.ts)
 const NOOR_COPIES = Array.from({ length: 30 }, (_, k) => 99 + k * 100); // “contract-0099 (1).md” …: the same bytes as the file before
 const flaky = (i: number) => (i * 2654435761) % 997 < 10; // about 1 file in 100 gets a 503 on its first try
@@ -434,7 +308,7 @@ export function NoorUpload() {
         <Range label="workers" value={workers} min={1} max={12} onChange={setWorkers} />
         <button className="btn ghost sm" onClick={() => { setRunning(false); restart(false); }} disabled={!started}>Reset</button>
       </div>
-      <div className="cap"><Kind k="simulated" />the rules of “More workers”; Noor's real 3 broken PDFs and 30 copies; 1 file in 100 busy on its first try. 30 times faster. Step file 08 runs it for real.</div>
+      <div className="cap"><Kind k="simulated" />reading 0.2 s, embedding 0.8 s, the model works on 4 files at once; Noor's real 3 broken PDFs and 30 copies; 1 file in 100 busy on its first try. 30 times faster. Step file 08 runs it for real.</div>
     </div>
   );
 }

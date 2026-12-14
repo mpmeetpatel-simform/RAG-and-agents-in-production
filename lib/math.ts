@@ -1,5 +1,5 @@
 // The three ways to compare two vectors (cosine, dot product, Euclidean distance). Chapter 1 teaches all three through real cases,
-// basic RAG (chapter 4) shows why search uses cosine; later chapters import them from here.
+// basic RAG (chapter 3) shows why search uses cosine; later chapters import them from here.
 
 export const dot = (a: number[], b: number[]) => a.reduce((sum, x, i) => sum + x * b[i]!, 0);
 

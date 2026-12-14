@@ -24,7 +24,7 @@ export const sql = pool as unknown as Sql;
 export const toVector = (v: number[]) => `[${v.join(',')}]`;
 
 /**
- * The tables grow as the course goes on (chapter 5 adds versions, 6 adds tenant, 9 adds context).
+ * The tables grow as the course goes on (chapter 4 adds versions, 6 adds tenant, 9 adds context).
  * Shared code asks which columns exist, so it works at every stage.
  */
 // A “yes” is remembered for 2 seconds, so a search doesn't ask Postgres about its own schema every time.
@@ -43,7 +43,7 @@ export const hasColumn = (table: string, column: string) => remember(`c:${table}
 
 export const hasIndex = (name: string) => remember(`i:${name}`, async () => !!(await sql`select 1 as ok from pg_indexes where indexname = ${name}`)[0]);
 
-/** The first table setup, from chapter 4. Safe to run again. */
+/** The first table setup, from chapter 3. Safe to run again. */
 export async function createTables() {
   await sql`create extension if not exists vector`;
   await sql`create table if not exists documents (

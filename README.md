@@ -9,7 +9,7 @@ It is one continuous engineering story ([STORY.md](STORY.md)) that starts from z
 | What | Why | Install |
 |---|---|---|
 | [Node.js](https://nodejs.org) 24 or later | runs everything (TypeScript, tests, the app) | `brew install node`, or [nvm](https://github.com/nvm-sh/nvm): `nvm install 24`; then `npm install -g pnpm` |
-| [Podman](https://podman.io) | Qdrant (chapter 4), Redis (chapter 5), Postgres (chapter 6) and Docling, in containers | `brew install podman podman-compose` |
+| [Podman](https://podman.io) | Qdrant (chapter 3), Redis (chapter 4), Postgres (chapter 5) and Docling, in containers | `brew install podman podman-compose` |
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) | runs the local models (`llama-server`) | `brew install llama.cpp` |
 | [LM Studio](https://lmstudio.ai) | downloads the models | in LM Studio, download Qwen3-0.6B and Qwen3-Embedding-4B |
 | A ChatGPT account (free is fine) | writes the answers | used through [aisubs](https://www.npmjs.com/package/aisubs), right inside the app |
@@ -41,12 +41,12 @@ Each chapter's side panel lists the services its code needs.
 
 ## Learn
 
-Follow the chapters in order. Each chapter has a lesson in the app and, from chapter 4, a **Playground** to try it yourself.
+Follow the chapters in order. Each chapter has a lesson in the app and, from chapter 3, a **Playground** to try it yourself.
 
-Each chapter also has numbered step files next to its lesson (`modules/04-basic-rag/04-search.ts`, …). Each is a plain file: run it in a terminal to see that step for real.
+Each chapter also has numbered step files next to its lesson (`modules/03-basic-rag/04-search.ts`, …). Each is a plain file: run it in a terminal to see that step for real.
 
 ```bash
-node modules/04-basic-rag/04-search.ts
+node modules/03-basic-rag/04-search.ts
 ```
 
 The services you start on the Setup page keep running when you close the app. Stop them there when you're done.
@@ -55,10 +55,11 @@ The services you start on the Setup page keep running when you close the app. St
 
 | Phase | Chapters |
 |---|---|
-| Foundations | 01 vectors: how computers compare things · 02 how an LLM works · 03 where it falls short, and RAG |
-| SimAI v1 | 04 basic RAG: read, cut, embed, store, search by meaning (and why cosine), answer with sources |
-| Scale | 05 job queues, every file, every change: a job queue in Redis (BullMQ), workers, retries and a failed list; files uploaded twice, edited, copied and deleted |
-| Access | 06 who can see what: keys and `allowed` lists, the filter inside the search (Qdrant), a guard inside the database (Postgres + pgvector, Row-Level Security) |
+| Foundations | 01 vectors: how computers compare things · 02 an LLM, and what it gets wrong: next-word guessing, never seeing Simform's files, the context window, and the fix (look it up) |
+| SimAI v1 | 03 basic RAG: read, cut, embed, store, search by meaning (and why cosine), answer with sources |
+| Scale | 04 job queues, every file, every change: a job queue in Redis (BullMQ), workers, retries and a failed list; files uploaded twice, edited, copied and deleted |
+| Access | 05 who can see what: keys and `allowed` lists, the filter inside the search (Qdrant), a guard inside the database (Postgres + pgvector, Row-Level Security) |
+| Agents | 06 more than one search: what an agent is (an LLM in a loop with tools), a web agent (AI SDK + TinyFish), agentic RAG over Simform's files, as the person asking · 07 harness engineering: everything around the model; a tool down on purpose, the check before sending, today's date without breaking the prompt cache |
 
 More chapters are added one at a time. The story so far is in [STORY.md](STORY.md).
 
@@ -68,9 +69,9 @@ More chapters are added one at a time. The story so far is in [STORY.md](STORY.m
 modules/      one folder per chapter: README.md (the lesson) + numbered steps
 lib/          code the chapters share; it grows as the course goes on
 app/          the course app (Node's HTTP server + Vite + React)
-data/docs/    Simform's documents, the shared drive (chapter 6), and two other companies for later chapters
-data/access/  who has which keys, and who may open which file (chapter 6)
-data/questions.jsonl   the test questions with their expected answers (chapter 4)
+data/docs/    Simform's documents, the shared drive (chapter 5), and two other companies for later chapters
+data/access/  who has which keys, and who may open which file (chapter 5; Sam joins in chapter 6)
+data/questions.jsonl   the test questions with their expected answers (chapter 3)
 tests/        unit and integration tests: pnpm test
 SCOREBOARD.md quality after every change
 ```

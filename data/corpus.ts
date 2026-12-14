@@ -563,8 +563,8 @@ Every employee gets €1,000 to set up a home office.
 ];
 
 // ---------------------------------------------------------------- Module 11: an updated policy arrives
-// ---------------------------------------------------------------- the shared drive (chapter 6)
-// Files that came in when chapter 5 opened SimAI to every team. Not for everyone: who may open each one is in data/access/files.csv.
+// ---------------------------------------------------------------- the shared drive (chapter 5)
+// Files that came in when chapter 4 opened SimAI to every team. Not for everyone: who may open each one is in data/access/files.csv.
 // Leo's pay is an illustration, picked by hand.
 export const DRIVE: Doc[] = [
   { path: 'drive/payslips/leo-costa-2026-01.md', title: 'Payslip: Leo Costa, January 2026', md: `
@@ -587,6 +587,65 @@ Open the VPN console at vpn-admin.simform.example, find the person, choose Revok
 
 ## Unlocking an account
 After 5 wrong passwords an account locks for 30 minutes. To unlock it sooner, open the identity console, find the person and choose Unlock. Always call them first to check it is really them.
+` },
+];
+
+// ---------------------------------------------------------------- Engineering and PeopleHub (chapter 6)
+// Sam's question needs three of these: who is on his team, who is off when, when the release is.
+// No single page holds the answer: the leave list has one section per person, and says nothing about teams.
+// Story date: Monday 8 June 2026, so “next week” is 15–19 June. Names and dates are illustrations, picked by hand.
+// Who may open them is in data/access/files.csv: the leave list only managers and HR.
+export const TEAM: Doc[] = [
+  { path: 'engineering/leads.md', title: 'Engineering: who leads what', md: `
+# Engineering: who leads what
+
+## Sam Okafor's team
+Sam Okafor runs Engineering: 160 people in five squads. His own team is the five squad leads, who report to him directly: Ravi Kumar (Platform), Ana Silva (Mobile), Jonas Weber (Payments), Hana Sato (Data) and Marta Nowak (QA).
+
+## Leads' meeting
+The leads meet Sam every Tuesday at 11:00.
+` },
+  { path: 'engineering/release-4-2.md', title: 'Release 4.2 plan', md: `
+# Release 4.2 plan
+
+## Date and owner
+Release 4.2 goes live on Wednesday 17 June 2026 at 09:00. Ravi Kumar (Platform) owns the release and runs the rollout on the day; nobody else has done a rollout yet.
+
+## On call
+The Payments squad ships the new invoices and is on call on 17 and 18 June.
+
+## If it goes wrong
+The release owner decides whether to roll back, within one hour of going live.
+` },
+  { path: 'peoplehub/approved-leave-2026.md', title: 'PeopleHub: approved leave, summer 2026', md: `
+# PeopleHub: approved leave, summer 2026
+
+## About this list
+Approved annual leave from June to August 2026, one section per person. Managers and HR only.
+
+## Ravi Kumar
+Ravi Kumar: annual leave from Monday 15 June to Friday 19 June 2026 (5 days).
+
+## Ana Silva
+Ana Silva: annual leave from Monday 29 June to Friday 3 July 2026 (5 days).
+
+## Jonas Weber
+Jonas Weber: annual leave on Friday 19 June 2026 (1 day).
+
+## Hana Sato
+Hana Sato: annual leave from Monday 3 August to Friday 7 August 2026 (5 days).
+
+## Marta Nowak
+Marta Nowak: annual leave from Wednesday 10 June to Friday 12 June 2026 (3 days).
+
+## Leo Costa
+Leo Costa: annual leave on Monday 15 June and Tuesday 16 June 2026 (2 days).
+
+## Mia Jansen
+Mia Jansen: annual leave on Wednesday 17 June 2026 (1 day).
+
+## Priya Shah
+Priya Shah: annual leave from Monday 6 July to Friday 10 July 2026 (5 days).
 ` },
 ];
 
