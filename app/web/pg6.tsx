@@ -20,14 +20,13 @@ type Ev =
   | { type: 'result'; step: number; id: string; tool: string; show: unknown; error?: string; ms: number }
   | { type: 'text'; step: number; delta: string }
   | { type: 'llm'; step: number; ms: number; input: number; output: number; cached?: number }
-  | { type: 'check'; problems: string[]; sent: string } // chapter 7: the code's check, and what it sent
   | { type: 'done'; text: string; steps: number; calls: number; ms: number; stopped: boolean }
   | { type: 'pages'; pages: Page[] }
   | { type: 'error'; error: string };
 
 export type Call = { id: string; tool: string; input: Record<string, string>; by?: 'code'; show?: unknown; error?: string; ms?: number };
 export type Turn = { step: number; messages: number; think: string[]; calls: Call[]; text: string; ms?: number; tokens?: [number, number, number] };
-export type Run = { start?: Extract<Ev, { type: 'start' }>; code: Call[]; turns: Turn[]; done?: Extract<Ev, { type: 'done' }>; check?: Extract<Ev, { type: 'check' }>; error?: string };
+export type Run = { start?: Extract<Ev, { type: 'start' }>; code: Call[]; turns: Turn[]; done?: Extract<Ev, { type: 'done' }>; error?: string };
 
 /** Fold the events into what the timeline draws: the code's own calls (SimAI v3), then one turn per time the LLM was asked. */
 function fold(events: Ev[]): Run {
@@ -42,7 +41,6 @@ function fold(events: Ev[]): Run {
     else if (e.type === 'result') Object.assign(findCall(e.id) ?? {}, { show: e.show, error: e.error, ms: e.ms });
     else if (e.type === 'text') { const t = turn(e.step); if (t) t.text += e.delta; }
     else if (e.type === 'llm') Object.assign(turn(e.step) ?? {}, { ms: e.ms, tokens: [e.input, e.output, e.cached ?? 0] });
-    else if (e.type === 'check') run.check = e;
     else if (e.type === 'done') run.done = e;
     else if (e.type === 'error') run.error = e.error;
   }
@@ -163,11 +161,6 @@ export function Timeline({ run, busy, compact, onPage }: { run: Run; busy: boole
         );
       })}
       {run.error && <div className="pg5-step"><span className="n">✗</span><div className="err" style={{ whiteSpace: 'pre-wrap' }}>{run.error}</div></div>}
-      {run.check && <div className="pg5-step rise"><span className="n">{run.check.problems.length ? '✗' : '✓'}</span><div style={{ display: 'grid', gap: 4 }}>
-        <b>The code checks the answer</b>
-        {run.check.problems.length ? run.check.problems.map(p => <span key={p} style={{ fontSize: 12.5 }}>✗ {p}</span>) : <span style={{ fontSize: 12.5 }}>✓ every [n] and link is one a tool returned</span>}
-        <div style={{ fontSize: 13.5 }}><span className="muted">{run.check.problems.length ? 'Sent instead, written by the code: ' : 'Sent as written.'}</span>{run.check.problems.length ? <b>{run.check.sent}</b> : null}</div>
-      </div></div>}
       {run.done && <div className="pg5-step"><span className="n">=</span><div>
         <b>{run.done.stopped ? 'Stopped: out of steps.' : run.code.length ? '1 search, then the answer.' : `${run.done.calls} tool call${run.done.calls === 1 ? '' : 's'}, ${run.done.steps} times asked, ${secs(run.done.ms)}.`}</b>
       </div></div>}

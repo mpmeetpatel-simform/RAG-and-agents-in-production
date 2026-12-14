@@ -61,4 +61,4 @@ agentic-rag
 simai 6
 ```
 
-SimAI is **v4**: it answers questions that need several lookups. On Tuesday, Sam shows the web agent at the leads' meeting. Everyone tries it at once, the free web search says **429: too many requests**, and the agent answers anyway: a Node.js version, a date, and a link it never opened.
+SimAI is **v4**: it answers questions that need several lookups. Look at what you wrote around the LLM to get there: its instructions, one tool, the keys from the login, a step limit, numbered pages. None of that is the model, and it decides how well the agent does. It has a name: **the harness**.

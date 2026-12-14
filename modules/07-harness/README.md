@@ -1,47 +1,28 @@
 # Harness engineering
 
-> Tuesday, the leads' meeting. Sam shows chapter 6's web agent, everyone tries it at once, and the free web search says 429: too many requests. The agent answers anyway.
+> Anyone can use the same model you do. What you write around it, the harness, decides most of how good your agent is.
 
-## A tool breaks
+## Agent = model + harness
 
-```viz
-tool-down
+A new hire who's very smart still does the job only as well as their onboarding, their tools and their checklist allow. The model is the smart hire. **The harness is everything else**, and you already built one in chapter 6:
+
+| Part of the harness | In SimAI (chapter 6) |
+|---|---|
+| What it's told | SimAI's rules first; today's date and who is asking last |
+| What it can use | one tool, `search_files`: a name, one line saying what it does, one field to fill in |
+| What it may see | the keys come from the login, never from the LLM (chapter 5's rule) |
+| How long it runs | up to 6 steps; on the last one it gets no tools, so it must answer |
+| What comes back | every page numbered, like [3], so the answer can point at it |
+
+- LangChain kept the same model and changed only its harness. Its agent's score on Terminal Bench 2.0 went from 52.8 to 66.5 ([LangChain, February 2026](https://blog.langchain.com/improving-deep-agents-with-harness-engineering)).
+
+## Harness engineering: never the same mistake twice
+
+```flow
+Run it | Read what it did | *Change the harness | Ask again
 ```
 
-## Everything around the model
-
-```viz
-harness-code
-```
-
-- The model is the same for everyone. **The harness is yours**: it decides what the model is told, what it may use, and what reaches the person.
-
-## Check before sending
-
-```viz
-the-check
-```
-
-- Try **SimAI · Leo** with the tool down: chapter 6's instructions already make it say it can't check. The harness sends its own reply anyway. **An instruction holds on most runs. A rule in code holds on every run.**
-
-## Today's date, without breaking the cache
-
-```viz
-date-cache
-```
-
-- What never changes goes **first**; what changes goes **last**, and changes as little as it can: the day, not the second.
-
-## Break it on purpose
-
-```viz
-break-it
-```
-
-## SimAI so far, and the next problem
-
-```viz
-simai 7
-```
-
-SimAI is **v5**: the same agent, with a harness. Then Tomás's team asks about error **E-4417**, the VPN server. The right page comes first, but **E-4471** (an expired certificate) is only **0.03** behind it. To a search by meaning, two codes with the same digits look almost the same.
+- When the agent gets something wrong, don't just fix that one answer. **Change the harness so that mistake can't come back** ([Mitchell Hashimoto](https://mitchellh.com/writing/my-ai-adoption-journey)).
+- You already did it once. In chapter 6 the agent put all five names in one search, missed Jonas, and told Sam there was no clash. One line in its instructions, *one person per search*, fixed it for every question after.
+- What you can change: **what it's told** (instructions, a short map of what exists), **what it can use** (its tools, and what they send back), **how it runs** (how many steps, checking its own work before it answers) and **how you know** (each run written down, the answer key asked again after every change).
+- It isn't a filter on what comes out. A harness makes the same model **do the job right** more often.

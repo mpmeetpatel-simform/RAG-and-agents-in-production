@@ -46,7 +46,7 @@ export async function oneSearch(question: string, who: Person) {
   return { hits, text: await answerFrom(question, hits, who) };
 }
 
-/** SimAI's rules. They never change, so they go first (chapter 7 reuses them: the provider can cache a fixed start). */
+/** SimAI's rules. They never change, so they go first; what changes (the day, who is asking) goes last. */
 export const RULES = `You answer questions from Simform employees, using Simform's files.
 - You have one tool, search_files. It searches the files the person asking may open, and returns the 5 closest pages.
 - First work out which facts the answer needs. Then search for each one on its own: one person or one thing per search.

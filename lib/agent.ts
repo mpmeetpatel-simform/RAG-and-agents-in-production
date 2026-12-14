@@ -28,7 +28,7 @@ export type AgentEvent =
   | { type: 'call'; step: number; id: string; tool: string; input: Record<string, string> }
   | { type: 'result'; step: number; id: string; tool: string; show: unknown; error?: string; ms: number }
   | { type: 'text'; step: number; delta: string }                         // the answer, word by word
-  | { type: 'llm'; step: number; ms: number; input: number; output: number; cached?: number } // cached: input tokens the provider reused (chapter 7)
+  | { type: 'llm'; step: number; ms: number; input: number; output: number; cached?: number } // cached: input tokens the provider reused (its prompt cache)
   | { type: 'done'; text: string; steps: number; calls: number; ms: number; stopped: boolean };
 
 const schemaOf = (t: Tool) => jsonSchema<Record<string, string>>({
@@ -37,20 +37,17 @@ const schemaOf = (t: Tool) => jsonSchema<Record<string, string>>({
 });
 
 /** Run the loop. `maxSteps`: how many times the LLM may be asked. On the last one it gets no tools, so it must answer
- *  with what it has: an agent that never stops would cost money forever.
- *  Chapter 7: `system` may be a function, built again before every step; `cacheKey` asks the provider to reuse
- *  the start of a prompt it has seen (its prompt cache). */
-export async function runAgent(o: { system: string | ((step: number) => string); question: string; tools: Tool[]; maxSteps?: number; onEvent?: (e: AgentEvent) => void; cacheKey?: string }) {
-  const { question, tools, maxSteps = 6, onEvent = () => {}, cacheKey } = o;
-  const systemAt = (step: number) => (typeof o.system === 'function' ? o.system(step) : o.system);
+ *  with what it has: an agent that never stops would cost money forever. */
+export async function runAgent(o: { system: string; question: string; tools: Tool[]; maxSteps?: number; onEvent?: (e: AgentEvent) => void }) {
+  const { system, question, tools, maxSteps = 6, onEvent = () => {} } = o;
   const started = performance.now();
   const { model, account } = await chatModel(); // one account for the whole run: its thinking goes back to it, encrypted
-  onEvent({ type: 'start', question, system: systemAt(1), tools: tools.map(({ name, description, input }) => ({ name, description, input })), maxSteps, model: model.modelId });
+  onEvent({ type: 'start', question, system, tools: tools.map(({ name, description, input }) => ({ name, description, input })), maxSteps, model: model.modelId });
 
   const messages: ModelMessage[] = [{ role: 'user', content: question }];
   let calls = 0, text = '';
   for (let step = 1; step <= maxSteps; step++) {
-    const last = step === maxSteps, system = systemAt(step);
+    const last = step === maxSteps;
     // The tools, in the AI SDK's shape. `execute` is your code: the SDK calls it when the LLM asks for the tool.
     const toolSet: ToolSet = Object.fromEntries(tools.map(t => [t.name, tool({
       description: t.description, inputSchema: schemaOf(t),
@@ -75,7 +72,7 @@ export async function runAgent(o: { system: string | ((step: number) => string);
       messages: messages.map(m => ({ role: m.role, content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) })), tools: tools.map(x => x.name), state: 'running', reasoning: '', text: '', ms: 0 });
     const result = streamText({
       model, system, messages, tools: toolSet, maxRetries: 1,
-      providerOptions: cacheKey ? { openai: { ...thinking().openai, promptCacheKey: cacheKey } } : thinking(),
+      providerOptions: thinking(),
       ...(last ? { toolChoice: 'none' as const } : {}), // the last step: answer now
     });
     let thought = '';

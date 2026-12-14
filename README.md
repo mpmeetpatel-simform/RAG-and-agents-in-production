@@ -59,7 +59,7 @@ The services you start on the Setup page keep running when you close the app. St
 | SimAI v1 | 03 basic RAG: read, cut, embed, store, search by meaning (and why cosine), answer with sources |
 | Scale | 04 job queues, every file, every change: a job queue in Redis (BullMQ), workers, retries and a failed list; files uploaded twice, edited, copied and deleted |
 | Access | 05 who can see what: keys and `allowed` lists, the filter inside the search (Qdrant), a guard inside the database (Postgres + pgvector, Row-Level Security) |
-| Agents | 06 more than one search: what an agent is (an LLM in a loop with tools), a web agent (AI SDK + TinyFish), agentic RAG over Simform's files, as the person asking · 07 harness engineering: everything around the model; a tool down on purpose, the check before sending, today's date without breaking the prompt cache |
+| Agents | 06 more than one search: what an agent is (an LLM in a loop with tools), a web agent (AI SDK + TinyFish), agentic RAG over Simform's files, as the person asking · 07 harness engineering: two slides on what the harness is (everything around the model) and how you improve it |
 
 More chapters are added one at a time. The story so far is in [STORY.md](STORY.md).
 

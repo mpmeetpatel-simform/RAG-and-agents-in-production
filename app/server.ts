@@ -27,7 +27,6 @@ import { answer } from '../lib/answer.ts';
 import * as ch6 from '../lib/agentic.ts';
 import { runAgent, type AgentEvent } from '../lib/agent.ts';
 import { hasSearchKey, webSystem, WEB_TOOLS } from '../lib/web.ts';
-import * as ch7 from '../lib/harness.ts';
 import { LARGE, noorsUpload } from '../data/make-legal.ts';
 import { PHASES, readCourse, readModule, ROOT, stepPath } from './course.ts';
 import { dbSnapshot, queueSnapshot, sampleRows } from './inspect.ts';
@@ -382,23 +381,6 @@ const api = router({
       send({ type: 'pages', pages: run.pages.map((h, i) => ({ n: i + 1, path: h.path, title: h.title, heading: h.heading, content: h.content })) });
     });
   } },
-  // Chapter 7: the same agents, with a tool down on purpose, with or without the harness. No data of its own: schema ch06.
-  '/api/ch7': async () => json({ chunks: await ch6.count(), searchKey: hasSearchKey(), today: ch6.TODAY, people: ch6.people6() }),
-  // agent “web”: chapter 6's first agent (step 01). agent “simai”: SimAI as `as`. `dateAt: 'top'` puts the time at the top.
-  '/api/ch7/run': { POST: async req => {
-    const { agent, question, as, down, harness, dateAt } = await req.json();
-    const o = { down: !!down, harness: !!harness, dateAt: dateAt === 'top' ? 'top' as const : 'end' as const };
-    if (agent === 'web') return ndjson(async send => { await ch7.webAgent(String(question), { ...o, onEvent: send }); });
-    const who = ch6.person(String(as));
-    if (!who) return fail(new Error('Log in as someone first.'), 400);
-    return ndjson(async send => { await ch7.simai(String(question), who, { ...o, onEvent: send }); });
-  } },
-  '/api/ch7/cache': { POST: async () => ndjson(async send => { await ch7.cacheTest(6, row => send({ type: 'row', ...row })); }) },
-  '/api/ch7/bench': { POST: async () => ndjson(async send => {
-    const rows = await ch7.loadHarnessQuestions();
-    send({ type: 'questions', questions: rows.map(q => ({ q: q.q, as: q.as ?? null })) });
-    for (const q of rows) send({ type: 'row', ...(await ch7.testOne(q, ch6.people6())) });
-  }) },
   // Setup → TinyFish: save the search key into .env (and use it at once).
   '/api/ch6/key': { POST: async req => {
     const { key } = await req.json();

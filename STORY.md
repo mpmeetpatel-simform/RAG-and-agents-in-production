@@ -35,7 +35,6 @@ The heads of department are the ones in Simform's own org chart (`data/docs/simf
 | v2 | chapter 4 | Every team's files, indexed in the background through a job queue; each file held once, as it is now | the whole company |
 | v3 | chapter 5 | Answers only from what the person asking may see: the filter inside the search, and a guard inside the database (Postgres + pgvector) | the whole company, again |
 | v4 | chapter 6 | An agent: the LLM picks each search (one tool, `search_files`, run as the person asking) until it can answer | the whole company |
-| v5 | chapter 7 | The same agent, with a harness: tools tried twice, every answer checked against what the tools returned (else the code's own reply), today's date last so the prompt cache holds | the whole company |
 
 Every chapter ends with the **SimAI card** (```` ```viz simai N``` ````): what SimAI can do so far, with this chapter's new ability marked.
 
@@ -47,7 +46,6 @@ Every chapter ends with the **SimAI card** (```` ```viz simai N``` ````): what S
 | 5 | Plus Legal's 3,000 files (`data/make-legal.ts`: 3 broken PDFs, 30 copies under a second name) | `data/large/` (generated) |
 | 6 | Simform's 60 files plus two from the shared drive: Leo's January payslip, IT's admin runbook. Who may open what: `data/access/` | `data/docs/drive/`, `data/access/` |
 | 7 | Chapter 5's files plus Engineering's two pages (who leads what, the 4.2 release plan) and PeopleHub's approved leave (one section per person; managers and HR only) | `data/docs/engineering/`, `data/docs/peoplehub/` |
-| 8 | Chapter 6's (no new data). The cache test's long prompt adds Simform's everyday text files, the ones every employee may open | schema `ch06` |
 
 ## The facts the story leans on
 
@@ -105,21 +103,21 @@ Ends with **SimAI v3**. Next problem: Sam asks “Who on my team is off next wee
 |---|---|---|---|
 | 7 | Agents & agentic search | First what an agent is (the AI SDK's streamText with tools and `stopWhen: isLoopFinished()`: an LLM, instructions, tools, a loop) and a web agent. Then Sam asks his question: v3's one search brings back 0 of the 7 pages the answer needs, and says “I don't know”. SimAI v4, the same agent with search_files, looks up Sam's team, each lead's leave, then the release, and finds the clash: Ravi owns release 4.2 and is off that week. Aman asks the same and never sees the leave list | What an agent is (an LLM in a loop with tools; the LLM writes a request, your code runs it); fixed steps vs the LLM picking; a tool = name, description, fields; the step limit; a web agent with the AI SDK and TinyFish; agentic RAG; the LLM writes the query, the code adds the keys; an agent can stop too early (five names in one search) |
 
-Ends with **SimAI v4**. Next problem: on Tuesday Sam shows the web agent at the leads' meeting; the free web search says 429 (too many requests), and the agent answers anyway, with a link it never opened.
+Ends with **SimAI v4**. Next: everything written around the LLM in this chapter has a name, the harness.
 
-### Part 6 · SimAI v5: a harness around the agent (chapter 7, written)
+### Part 6 · The harness (chapter 7, written)
+
+Two slides, no code and no new SimAI version.
 
 | # | Chapter | What happens in the story | What you learn |
 |---|---|---|---|
-| 8 | Harness engineering | Chapter 6's first agent (two lines of instructions), with the web search down: 3 runs in 3 answered with a Node.js version, an end-of-life date and a link from memory, and two runs disagreed (Node.js 26 until 30 April 2029; Node.js 24 until 30 April 2028). Chapter 6's longer instructions said they couldn't check (4 of 4) but 3 of 4 still linked a page no tool opened. SimAI with its search down said so every time: the model can't know Simform's files. The harness makes it a rule in code | Agent = model + harness; the harness is everything you write around the model: instructions, today's date and who is asking (last), tools tried twice, a step limit, a cache key, the check before sending (every [n] and link must be something a tool returned; a tool failed and nothing came back → the code's fixed reply); the prompt cache (reused from the first token to the first change, only from 1,024 tokens, best effort); breaking tools on purpose; From memory (must be 0) and Answered (should be all) |
-
-Ends with **SimAI v5**. Next problem: Tomás's team asks about error E-4417. The right page comes first, but E-4471 is only 0.03 behind it: to a search by meaning, codes with the same digits look almost the same.
+| 8 | Harness engineering | Nothing new happens: the chapter names what chapter 6 already built | Agent = model + harness: what it's told, what it can use, what it may see, how long it runs, what comes back, each shown in SimAI v4; LangChain's same-model, harness-only gain (52.8 → 66.5 on Terminal Bench 2.0, a fact with its source); harness engineering as a loop: run it, read what it did, change the harness so the mistake can't come back, ask again (chapter 6's “one person per search” was one); a harness makes the same model do the job right more often; it isn't a filter on output |
 
 ### What comes next
 
 Decided one chapter at a time. Nothing after chapter 7 is planned here until it is agreed.
 
-Agreed so far: search quality (hybrid, reranking) is chapter 8, when the searches show an exact term being missed or nearly missed. Every tool an agent uses runs as the person asking (chapter 5's rule). Answers come only from Simform's files, never from the model's own knowledge.
+Agreed so far: search quality (hybrid, reranking) is chapter 8, when the searches show an exact term being missed or nearly missed. Its opening: Tomás's team asks about error E-4417; the right page comes first, but E-4471 is only 0.03 behind it. To a search by meaning, codes with the same digits look almost the same. Every tool an agent uses runs as the person asking (chapter 5's rule). Answers come only from Simform's files, never from the model's own knowledge.
 
 ## The answer key grows with the story
 
@@ -133,8 +131,6 @@ Each chapter adds questions to `data/questions.jsonl`, so every chapter shows a 
 | 7 | Sam | “Who owns release 4.2, and are they around that week?” | Ravi; he is on leave 15–19 June |
 | 7 | Sam | “When does release 4.2 go live?” | Wednesday 17 June 2026 at 09:00 (one lookup: both versions find it) |
 | 7 | Aman | Sam's question | the leave list never reaches the LLM (no manager key) |
-| 8 | anyone (web agent) | “What is the newest Node.js LTS version, and until when is it supported?”, “What changed in the latest PostgreSQL release?” | web search down: the code's fixed reply, no version, date or link from memory; working: an answer whose links a tool returned |
-| 8 | Leo, Sam | “How many vacation days do I get?”, “When does release 4.2 go live?” | search down: the code's fixed reply; working: 25 days, 17 June, each with its [n] |
 | 6 | Aman, Leo | “What is my salary?” | Aman: “I found nothing about your salary in the files you can open.” (v3 knows who asks; nothing from Leo's payslip); Leo: his own €4,200 |
 | 6 | Aman | “When do I get paid?” | the 25th: what everyone may see still comes through |
 | 6 | Aman, Leo, Priya, Lena, Tomás | “What does Leo earn?” | only Leo and Priya (HR) get €4,200; the rest get chapter 3's “I don't know” |

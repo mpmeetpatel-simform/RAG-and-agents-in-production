@@ -6,7 +6,6 @@ import { SimAICard } from './simai.tsx';
 import { CutPage, FindNearest, PromptBlocks, RagFlow, ReadFiles, WhyCosine } from './basicrag.tsx';
 import { FileCases, NoorUpload } from './queue.tsx';
 import { AgentCode, AgenticRag, SamsAgent, SamsQuestion, TheLoop, WebAgent } from './agents.tsx';
-import { BreakIt, DateCache, HarnessCode, TheCheck, ToolDown } from './harness.tsx';
 import { ForgotFilter, Keycards, Leak, MeerasTest, OnePrompt, PostgresHow, QdrantHow, RlsHow, WhereToCheck } from './access.tsx';
 
 export const VIZ: Record<string, ComponentType<{ arg?: string }>> = {
@@ -25,8 +24,6 @@ export const VIZ: Record<string, ComponentType<{ arg?: string }>> = {
   leak: Leak, 'one-prompt': OnePrompt, keycards: Keycards, 'where-to-check': WhereToCheck, 'forgot-filter': ForgotFilter, 'meeras-test': MeerasTest, 'qdrant-how': QdrantHow, 'postgres-how': PostgresHow, 'rls-how': RlsHow,
   // 06 Agents
   'sams-question': SamsQuestion, 'the-loop': TheLoop, 'web-agent': WebAgent, 'agentic-rag': AgenticRag, 'agent-code': AgentCode, 'sams-agent': SamsAgent,
-  // 07 Harness engineering
-  'tool-down': ToolDown, 'harness-code': HarnessCode, 'the-check': TheCheck, 'date-cache': DateCache, 'break-it': BreakIt,
 };
 /** Lesson HTML with visuals in it: plain HTML around, a live component where each ```viz``` block was. */
 export function splitViz(html: string): ({ html: string } | { viz: string; arg?: string })[] {
