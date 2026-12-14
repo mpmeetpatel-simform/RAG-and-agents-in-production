@@ -1,4 +1,4 @@
-// RAG Lab: the course app. `pnpm app`, then open http://localhost:4000
+// RAG and agents in production: the course app. `pnpm app`, then open http://localhost:4000
 // It reads the lessons from modules/, runs the same step files you'd run in a terminal,
 // and has a playground that uses the same lib/ code as the modules.
 import { createUIMessageStream, createUIMessageStreamResponse, streamText, type ModelMessage } from 'ai';
@@ -25,6 +25,7 @@ import * as ch5 from '../lib/guard.ts';
 import { allowedFor, chapterFiles, keysOf, maySee, people, rules } from '../lib/access.ts';
 import { answer } from '../lib/answer.ts';
 import * as ch6 from '../lib/agentic.ts';
+import * as ch7 from '../lib/subagents.ts';
 import { runAgent, type AgentEvent } from '../lib/agent.ts';
 import { hasSearchKey, webSystem, WEB_TOOLS } from '../lib/web.ts';
 import { LARGE, noorsUpload } from '../data/make-legal.ts';
@@ -381,6 +382,19 @@ const api = router({
       send({ type: 'pages', pages: run.pages.map((h, i) => ({ n: i + 1, path: h.path, title: h.title, heading: h.heading, content: h.content })) });
     });
   } },
+  // Chapter 7: SimAI v4 (one agent) or v5 (a main agent and its helpers), over Postgres schema ch07, as the person logged in.
+  '/api/ch7': async () => json({
+    people: ch7.people7(), chunks: await ch7.count(), today: ch7.TODAY, question: ch7.ARJUNS_QUESTION, needed: ch7.NEEDED,
+    off: ch7.OFF, mainRules: ch7.MAIN_RULES, helperRules: ch7.HELPER_RULES,
+  }),
+  '/api/ch7/index': { POST: async () => { try { return json({ chunks: await ch7.index() }); } catch (e) { return fail(e, 503); } } },
+  '/api/ch7/reset': { POST: async () => { try { await ch7.reset(); return json({ ok: true }); } catch (e) { return fail(e, 503); } } },
+  '/api/ch7/run': { POST: async req => {
+    const { question, as, mode, maxSteps } = await req.json();
+    const who = ch7.person(String(as));
+    if (!who) return fail(new Error('Log in as someone first.'), 400);
+    return ndjson(async send => { await (mode === 'v4' ? ch7.alone : ch7.team)(String(question), who, { maxSteps: steps(maxSteps), onEvent: send }); });
+  } },
   // Setup → TinyFish: save the search key into .env (and use it at once).
   '/api/ch6/key': { POST: async req => {
     const { key } = await req.json();
@@ -409,7 +423,7 @@ const vite = await createVite({
 });
 await new Promise<void>(resolve => server.listen(PORT, '0.0.0.0', resolve));
 
-console.log(`------------------------- RAG Lab ----------------------------`);
+console.log(`--------------- RAG and agents in production -----------------`);
 console.log(`(local: http://localhost:${PORT})`);
 console.log(`(network: http://${getNetworkIP()}:${PORT})`);
 console.log(`--------------------------------------------------------------`);

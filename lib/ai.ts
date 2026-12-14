@@ -42,17 +42,9 @@ export async function embed(texts: string[], model = EMBED_MODEL): Promise<numbe
   return out;
 }
 
-/**
- * Qwen3's model card says questions should start with an instruction. Documents never get it.
- * Chapter 09 measures it on our documents; turn it on with QUERY_PREFIX=on in .env if it helps yours.
- */
-export const QUERY_TASK = 'Given a question from an employee, retrieve passages from company documents that answer it';
-export const asQuery = (question: string) => `Instruct: ${QUERY_TASK}\nQuery: ${question}`;
-
-export const usePrefix = () => process.env.QUERY_PREFIX === 'on';
-
+/** A question's vector: the same embedder as the files, so the two can be compared. */
 export async function embedQuery(question: string, model = EMBED_MODEL): Promise<number[]> {
-  const [vector] = await embed([usePrefix() ? asQuery(question) : question], model);
+  const [vector] = await embed([question], model);
   return vector!;
 }
 

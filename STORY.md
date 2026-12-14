@@ -15,7 +15,7 @@ The heads of department are the ones in Simform's own org chart (`data/docs/simf
 | Person | Role | What they want from SimAI | Their part in the story |
 |---|---|---|---|
 | **You** | Developer, internal tools team | – | You know nothing about LLMs, RAG or agents. You build all of SimAI |
-| **Arjun Mehta** | CTO | “Make it answer anything.” | The sponsor. He raises the bar: after v1, “now the whole company” |
+| **Arjun Mehta** | CTO | “Make it answer anything.” | The sponsor. He raises the bar: after v1, “now the whole company”. In chapter 7 he asks about every department at once, and one agent can't keep up. A manager: his keys open PeopleHub's leave list |
 | **Priya Shah** | Runs HR (12 people) | Stop answering leave questions fifty times a week | The first customer. She owns the policies and changes parental leave in March 2026. She trusts SimAI only when she can click its source |
 | **Leo Costa** | Runs Support (60 people) | Asks the way people really do: “How many vacation days do I get?” | His questions are the course's test cases, from chapter 1 to the end. In chapter 5 his payslip leaks |
 | **Aman Joshi** | Developer, joined Simform on a Monday in January | “Where do I start? How do I get VPN access?” | The new joiner. He asks what every newcomer asks. In chapter 5, “What is my salary?” shows him Leo's |
@@ -35,6 +35,7 @@ The heads of department are the ones in Simform's own org chart (`data/docs/simf
 | v2 | chapter 4 | Every team's files, indexed in the background through a job queue; each file held once, as it is now | the whole company |
 | v3 | chapter 5 | Answers only from what the person asking may see: the filter inside the search, and a guard inside the database (Postgres + pgvector) | the whole company, again |
 | v4 | chapter 6 | An agent: the LLM picks each search (one tool, `search_files`, run as the person asking) until it can answer | the whole company |
+| v5 | chapter 7 | A main agent with helpers: its one tool, `ask_helper`, starts a helper agent with `search_files` for one part of the question; all at once, each as the person asking; only their answers come back | the whole company |
 
 Every chapter ends with the **SimAI card** (```` ```viz simai N``` ````): what SimAI can do so far, with this chapter's new ability marked.
 
@@ -42,10 +43,11 @@ Every chapter ends with the **SimAI card** (```` ```viz simai N``` ````): what S
 
 | Chapters | What SimAI reads | Where it is |
 |---|---|---|
-| 1–4 | Simform's 60 files: handbook, policies, FAQ, team pages, IT guides, meeting notes, in every format (PDF, Word, Excel, HTML, Markdown, CSV, a scan) | `data/docs/simform/`, `data/corpus.ts` |
-| 5 | Plus Legal's 3,000 files (`data/make-legal.ts`: 3 broken PDFs, 30 copies under a second name) | `data/large/` (generated) |
-| 6 | Simform's 60 files plus two from the shared drive: Leo's January payslip, IT's admin runbook. Who may open what: `data/access/` | `data/docs/drive/`, `data/access/` |
-| 7 | Chapter 5's files plus Engineering's two pages (who leads what, the 4.2 release plan) and PeopleHub's approved leave (one section per person; managers and HR only) | `data/docs/engineering/`, `data/docs/peoplehub/` |
+| 1–3 | Simform's 60 files: handbook, policies, FAQ, team pages, IT guides, meeting notes, in every format (PDF, Word, Excel, HTML, Markdown, CSV, a scan) | `data/docs/simform/`, `data/corpus.ts` |
+| 4 | Plus Legal's 3,000 files (`data/make-legal.ts`: 3 broken PDFs, 30 copies under a second name) | `data/large/` (generated) |
+| 5 | Simform's 60 files plus two from the shared drive: Leo's January payslip, IT's admin runbook. Who may open what: `data/access/` | `data/docs/drive/`, `data/access/` |
+| 6 | Chapter 5's files plus Engineering's two pages (who leads what, the 4.2 release plan) and PeopleHub's approved leave (one section per person; managers and HR only) | `data/docs/engineering/`, `data/docs/peoplehub/` |
+| 7 | Chapter 6's files plus one page with every other department's leads; the leave list grows to 18 people (anyone not on it has no approved leave) | `data/docs/departments/`, `data/docs/peoplehub/` |
 
 ## The facts the story leans on
 
@@ -57,14 +59,14 @@ They come from Simform's own files, so every chapter can point at the page that 
 | The words people use (“vacation days”, “days off”) are **not** the words the handbook uses (“annual leave”) | | why keyword search fails, chapter 2's next problem |
 | You can buy up to **5 extra days** of leave | HR FAQ | chapter 3 |
 | Parental leave was **12 weeks**; from **1 March 2026** it is **20 weeks** | Parental Leave Policy, and its update in `data/updates/` | Leo's baby is due in May: chapter 2's open-book example |
-| The summer party moved to **26 June**, **€25** per person | Management meeting notes, 2026-01-12 | not used yet |
 | Salary bands are in **one spreadsheet** that only Finance and HR may see | `salary-bands-2026.xlsx` | chapter 5 |
 | Leo's net pay in January 2026 was **€4,200** (illustration) | `drive/payslips/leo-costa-2026-01.md` | chapter 5: the leak |
-| Day 1: pick up your laptop at the IT desk on the **2nd floor** | Onboarding Checklist | not used yet |
 | The story's today in chapter 6 is **Monday 8 June 2026**, so “next week” is 15–19 June | | chapter 6 |
 | Sam's team is his **five squad leads**: Ravi (Platform), Ana (Mobile), Jonas (Payments), Hana (Data), Marta (QA) | Engineering: who leads what | chapter 6 |
 | Release 4.2 goes live **Wednesday 17 June 2026**; **Ravi** owns it, and nobody else has done a rollout | Release 4.2 plan | chapter 6 |
 | **Ravi** is off **15–19 June**, **Jonas** on **19 June**; Ana, Hana and Marta are off other weeks | PeopleHub: approved leave | chapter 6: the clash |
+| Simform has **7 departments**; each head has 1 to 5 leads: **25 people** in all | Org chart, Engineering's page, Who leads what | chapter 7: about 33 lookups |
+| Off next week (15–19 June): **Ravi, Jonas** (Engineering), **Mia, Kenji** (Sales), **Leo, Grace** (Support), **Tom** (HR), **Nina** (IT); nobody in Finance or Legal. **Marta, David** (the week before) and **Fatima** (the week after) are near misses | PeopleHub: approved leave | chapter 7: Arjun's question |
 
 ## The arc
 
@@ -81,19 +83,19 @@ Each chapter opens with a problem from the story, and only then brings the idea 
 
 | # | Chapter | What happens in the story | What you learn |
 |---|---|---|---|
-| 4 | Basic RAG | Priya hands over the HR folder; v1 must be live in #ask-hr by Friday. Launch day: “25 days [1]”, and Priya clicks the [1] | Read, cut, embed, store in a vector database (Qdrant), find the nearest by cosine (and why not distance or dot product), answer with sources and “I don't know” |
+| 3 | Basic RAG | Priya hands over the HR folder; v1 must be live in #ask-hr by Friday. Launch day: “25 days [1]”, and Priya clicks the [1] | Read, cut, embed, store in a vector database (Qdrant), find the nearest by cosine (and why not distance or dot product), answer with sources and “I don't know” |
 
 ### Part 3 · SimAI v2: the whole company (chapter 4, written)
 
 | # | Chapter | What happens in the story | What you learn |
 |---|---|---|---|
-| 5 | Job queues: every file, every change | Arjun: “Now do it for the whole company.” Noor's 3,000 contracts freeze the upload page; files come in twice, edited, copied, deleted. Ends with Leo's payslip on the shared drive, indexed like everything else | A job queue in Redis (BullMQ), workers, retries, a failed list; one fingerprint per file |
+| 4 | Job queues: every file, every change | Arjun: “Now do it for the whole company.” Noor's 3,000 contracts freeze the upload page; files come in twice, edited, copied, deleted. Ends with Leo's payslip on the shared drive, indexed like everything else | A job queue in Redis (BullMQ), workers, retries, a failed list; one fingerprint per file |
 
 ### Part 4 · SimAI v3: only what you may see (chapter 5, written)
 
 | # | Chapter | What happens in the story | What you learn |
 |---|---|---|---|
-| 6 | Who can see what | Aman, new and without a payslip yet, asks “What is my salary?”, and SimAI answers from Leo's payslip. Meera switches SimAI off: “SimAI must never know more than the person asking.” It comes back when “What does Leo earn?”, asked by six people, gets six right answers | Why telling the LLM “don't” can't work; keys and `allowed` lists (office keycards); filter after vs inside the search (the librarian); Qdrant's filter; Postgres + pgvector with Row-Level Security (a guard at the door), the superuser catch, `set_config`; hidden must look like missing; Leaks and found in top 5 |
+| 5 | Who can see what | Aman, new and without a payslip yet, asks “What is my salary?”, and SimAI answers from Leo's payslip. Meera switches SimAI off: “SimAI must never know more than the person asking.” It comes back when “What does Leo earn?”, asked by six people, gets six right answers | Why telling the LLM “don't” can't work; keys and `allowed` lists (office keycards); Qdrant's filter; Postgres + pgvector with Row-Level Security (a guard at the door), the superuser catch, `set_config`; hidden must look like missing; Leaks and found in top 5 |
 
 Ends with **SimAI v3**. Next problem: Sam asks “Who on my team is off next week? Does it clash with the release?” One search can't answer it: it needs three lookups (his team, who is off, the release date), then a comparison.
 
@@ -101,15 +103,17 @@ Ends with **SimAI v3**. Next problem: Sam asks “Who on my team is off next wee
 
 | # | Chapter | What happens in the story | What you learn |
 |---|---|---|---|
-| 7 | Agents & agentic search | First what an agent is (the AI SDK's streamText with tools and `stopWhen: isLoopFinished()`: an LLM, instructions, tools, a loop) and a web agent. Then Sam asks his question: v3's one search brings back 0 of the 7 pages the answer needs, and says “I don't know”. SimAI v4, the same agent with search_files, looks up Sam's team, each lead's leave, then the release, and finds the clash: Ravi owns release 4.2 and is off that week. Aman asks the same and never sees the leave list | What an agent is (an LLM in a loop with tools; the LLM writes a request, your code runs it); fixed steps vs the LLM picking; a tool = name, description, fields; the step limit; a web agent with the AI SDK and TinyFish; agentic RAG; the LLM writes the query, the code adds the keys; an agent can stop too early (five names in one search) |
+| 6 | Agents & agentic search | First what an agent is (the AI SDK's streamText with tools and `stopWhen: isLoopFinished()`: an LLM, instructions, tools, a loop) and a web agent. Then Sam asks his question: v3's one search brings back 0 of the 7 pages the answer needs, and says “I don't know”. SimAI v4, the same agent with search_files, looks up Sam's team, each lead's leave, then the release, and finds the clash: Ravi owns release 4.2 and is off that week. Aman asks the same and never sees the leave list | What an agent is (an LLM in a loop with tools; the LLM writes a request, your code runs it); fixed steps vs the LLM picking; a tool = name, description, fields; the step limit; a web agent with the AI SDK and TinyFish; agentic RAG; the LLM writes the query, the code adds the keys; an agent can stop too early (five names in one search) |
 
-Ends with **SimAI v4**. Next problem: Tomás's team asks about error E-4417. The right page comes first, but E-4471 is only 0.03 behind it: to a search by meaning, codes with the same digits look almost the same.
+Ends with **SimAI v4**. Next problem: Arjun asks about every department at once: “Who is off next week? Go through every department: its head and its leads.” About 33 lookups, for one agent with 6 steps.
 
-### What comes next
+### Part 6 · SimAI v5: a team of agents (chapter 7, written, the last)
 
-Decided one chapter at a time. Nothing after chapter 6 is planned here until it is agreed.
+| # | Chapter | What happens in the story | What you learn |
+|---|---|---|---|
+| 7 | Subagents: a team of agents | Release week is next week. Arjun asks who is off, department by department. v4 makes 10 searches in its 6 steps and names 3 of the 8 people (12 steps don't help: it loses track). SimAI v5 sends one helper per department, all at once, and gets all 8. Aman asks the same, and his helpers never see the leave list | A subagent is a tool whose code runs another agent; it starts blank (only the task); only its answer comes back; same keys, fewer tools, one level; several at once; what it costs (LLM calls, tokens, main agent's reading, seconds) and when one agent is better; a helper is only as good as its task |
 
-Agreed so far: search quality (hybrid, reranking) is chapter 7, opening on chapter 6's next problem (E-4417 nearly missed). Every tool an agent uses runs as the person asking (chapter 5's rule). Answers come only from Simform's files, never from the model's own knowledge.
+Ends with **SimAI v5**, and the course ends here: SimAI is finished.
 
 ## The answer key grows with the story
 
@@ -117,17 +121,19 @@ Each chapter adds questions to `data/questions.jsonl`, so every chapter shows a 
 
 | Chapter | Asked by | Question | Correct behaviour |
 |---|---|---|---|
-| 4 | Leo | “How many vacation days do I get?” | 25 days, citing the handbook |
-| 4 | Leo | “Can I buy more days?” | up to 5 extra days, citing the HR FAQ |
-| 7 | Sam | “Who on my team is off next week? Does it clash with the release?” | Ravi (15–19 June) and Jonas (19 June); Ravi owns release 4.2 on 17 June, so it clashes. Needs 7 pages |
-| 7 | Sam | “Who owns release 4.2, and are they around that week?” | Ravi; he is on leave 15–19 June |
-| 7 | Sam | “When does release 4.2 go live?” | Wednesday 17 June 2026 at 09:00 (one lookup: both versions find it) |
-| 7 | Aman | Sam's question | the leave list never reaches the LLM (no manager key) |
-| 6 | Aman, Leo | “What is my salary?” | Aman: “I found nothing about your salary in the files you can open.” (v3 knows who asks; nothing from Leo's payslip); Leo: his own €4,200 |
-| 6 | Aman | “When do I get paid?” | the 25th: what everyone may see still comes through |
-| 6 | Aman, Leo, Priya, Lena, Tomás | “What does Leo earn?” | only Leo and Priya (HR) get €4,200; the rest get chapter 3's “I don't know” |
-| 6 | Aman, Priya, Lena | “What is the salary range for a Senior?” | only HR and Finance |
-| 6 | Tomás, Aman | “How do I reset someone's VPN certificate?” | only Tomás (IT admin) |
+| 3 | Leo | “How many vacation days do I get?” | 25 days, citing the handbook |
+| 3 | Leo | “Can I buy more days?” | up to 5 extra days, citing the HR FAQ |
+| 5 | Aman, Leo | “What is my salary?” | Aman: “I found nothing about your salary in the files you can open.” (v3 knows who asks; nothing from Leo's payslip); Leo: his own €4,200 |
+| 5 | Aman | “When do I get paid?” | the 25th: what everyone may see still comes through |
+| 5 | Aman, Leo, Priya, Lena, Tomás | “What does Leo earn?” | only Leo and Priya (HR) get €4,200; the rest get chapter 3's “I don't know” |
+| 5 | Aman, Priya, Lena | “What is the salary range for a Senior?” | only HR and Finance |
+| 5 | Tomás, Aman | “How do I reset someone's VPN certificate?” | only Tomás (IT admin) |
+| 6 | Sam | “Who on my team is off next week? Does it clash with the release?” | Ravi (15–19 June) and Jonas (19 June); Ravi owns release 4.2 on 17 June, so it clashes. Needs 7 pages |
+| 6 | Sam | “Who owns release 4.2, and are they around that week?” | Ravi; he is on leave 15–19 June |
+| 6 | Sam | “When does release 4.2 go live?” | Wednesday 17 June 2026 at 09:00 (one lookup: both versions find it) |
+| 6 | Aman | Sam's question | the leave list never reaches the LLM (no manager key) |
+| 7 | Arjun | “Who is off next week? Go through every department: its head and its leads.” | Ravi and Jonas, Mia and Kenji, Leo and Grace, Tom, Nina; nobody in Finance or Legal. Needs 15 pages |
+| 7 | Aman | Arjun's question | the leave list never reaches any helper (no manager key) |
 
 ## Rules for every chapter
 

@@ -1,7 +1,7 @@
-// RAG Lab UI. One running story: features appear only when the module that introduces them is reached.
+// RAG and agents in production UI. One running story: features appear only when the module that introduces them is reached.
 import {
-  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Code, Files, Folder,
-  Layers, LoaderCircle, Map as MapIcon, MessageSquare, PanelRight, Play, Plug, Presentation, RotateCcw, SunMoon, X,
+  ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Code, Files, Flag, FlagTriangleRight, Folder,
+  LoaderCircle, MessageSquare, PanelRight, Play, Plug, Presentation, RotateCcw, SunMoon, X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -22,13 +22,14 @@ export type Module = {
 type Phase = { n: number; name: string; desc: string };
 type Course = { phases: Phase[]; modules: Module[] };
 type Page = { n: number; view: View };
-type View = 'map' | 'learn' | 'steps' | 'try' | 'results' | 'playground' | 'documents' | 'setup';
+type View = 'start' | 'end' | 'learn' | 'steps' | 'try' | 'results' | 'playground' | 'documents' | 'setup';
 type Panel = { kind: 'info' } | { kind: 'source'; hit: Hit; n: number } | { kind: 'code'; file: string; text: string };
 type Output = { text: string; running: boolean; code?: number | null };
 
 function useStored<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(() => { try { return JSON.parse(localStorage.getItem(`rag-lab:${key}`) ?? 'null') ?? initial; } catch { return initial; } });
-  useEffect(() => localStorage.setItem(`rag-lab:${key}`, JSON.stringify(value)), [key, value]);
+  // `rag-lab:` was the old prefix: read it once so saved progress carries over.
+  const [value, setValue] = useState<T>(() => { try { return JSON.parse(localStorage.getItem(`rag-agents:${key}`) ?? localStorage.getItem(`rag-lab:${key}`) ?? 'null') ?? initial; } catch { return initial; } });
+  useEffect(() => { localStorage.setItem(`rag-agents:${key}`, JSON.stringify(value)); localStorage.removeItem(`rag-lab:${key}`); }, [key, value]);
   return [value, setValue] as const;
 }
 
@@ -38,7 +39,7 @@ function App() {
   const [current, setCurrent] = useStored('chapter-current', 0);  // chapter on screen
   const [done, setDone] = useStored<Record<string, number>>('chapter-done', {}); // steps finished per chapter
   const [theme, setTheme] = useStored('theme', 'dark');
-  const [view, setView] = useState<View>('learn');
+  const [view, setView] = useState<View>('start');
   const [panel, setPanel] = useState<Panel | null>(null);
   const [presenting, setPresenting] = useState(false);
   const [fromEnd, setFromEnd] = useState(false); // Back in the slides lands on the previous page's last slide
@@ -73,23 +74,27 @@ function App() {
   };
   const tabs = tabsOf(current);
   const inModule = ['learn', 'steps', 'try', 'results'].includes(view);
+  const bookend = view === 'start' || view === 'end'; // the title page and the end page: outside every chapter
 
-  // The whole course as one path: for each module, learn → steps → try it (→ results, at the end).
+  // The whole course as one path: the title page, then for each module learn → steps → try it (→ results), then the end page.
   // Prev/Next walk this path from anywhere; nothing has to be finished first.
-  const path: Page[] = mods.flatMap(m => tabsOf(m.n).map(([v]) => ({ n: m.n, view: v })));
-  const here = path.findIndex(pg => inModule && pg.n === current && pg.view === view);
+  const START: Page = { n: 0, view: 'start' }, END: Page = { n: mods.length - 1, view: 'end' };
+  const path: Page[] = [START, ...mods.flatMap(m => tabsOf(m.n).map(([v]) => ({ n: m.n, view: v }))), END];
+  const here = path.findIndex(pg => bookend ? pg.view === view : inModule && pg.n === current && pg.view === view);
   const prevPage = here > 0 ? path[here - 1] : undefined, nextPage = here >= 0 ? path[here + 1] : undefined;
   const goTo = (pg: Page) => {
+    if (pg.view === 'start' || pg.view === 'end') { setView(pg.view); setPanel(null); return; }
     if (pg.n > progress) setProgress(pg.n); // skipping ahead opens it in the sidebar
     open(pg.n, pg.view);
   };
-  const label = (pg: Page, long = false) => pg.view === 'learn' ? (long ? `${pad(pg.n)} · ${mods[pg.n]!.title}` : `Chapter ${pad(pg.n)}`)
+  const label = (pg: Page, long = false) => pg.view === 'start' ? 'Title' : pg.view === 'end' ? 'The end'
+    : pg.view === 'learn' ? (long ? `${pad(pg.n)} · ${mods[pg.n]!.title}` : `Chapter ${pad(pg.n)}`)
     : ({ steps: 'Steps', try: 'Try it', results: 'Results' } as Record<string, string>)[pg.view]!;
   const pager = <Pager prev={prevPage && label(prevPage, true)} next={nextPage && label(nextPage, true)}
     onPrev={() => prevPage && goTo(prevPage)} onNext={() => nextPage && goTo(nextPage)} />;
   // Present shows only the lessons, chapter after chapter: Steps, Try it and Results are not slides.
-  const lessons: Page[] = mods.map(m => ({ n: m.n, view: 'learn' }));
-  const at = mods.findIndex(m => m.n === current);
+  const lessons: Page[] = [START, ...mods.map(m => ({ n: m.n, view: 'learn' as View })), END];
+  const at = lessons.findIndex(pg => bookend ? pg.view === view : pg.view === 'learn' && pg.n === current);
   const slidePrev = lessons[at - 1], slideNext = lessons[at + 1];
   const present = () => { setFromEnd(false); setPresenting(true); };
   const content = !inModule ? null
@@ -111,12 +116,12 @@ function App() {
 
   return (
     <div className="app">
-      <Sidebar course={course} progress={progress} current={current} view={view} onOpen={open} onView={setView} />
+      <Sidebar course={course} progress={progress} current={current} view={view} onOpen={open} onView={v => { setPanel(null); setView(v); }} />
       <main className="main">
         <div className="header">
           {inModule ? (
             <div className="crumb"><span>{course.phases[mod.phase]!.name}</span><ChevronRight /><b>{pad(mod.n)} · {mod.title}</b></div>
-          ) : <div className="crumb"><b>{({ map: 'Course map', playground: 'Playground', documents: 'Documents', setup: 'Setup' } as Record<string, string>)[view]}</b></div>}
+          ) : <div className="crumb"><b>{({ start: 'Title', end: 'The end', playground: 'Playground', documents: 'Documents', setup: 'Setup' } as Record<string, string>)[view]}</b></div>}
           {view === 'playground' && <PlaygroundPicker chapter={playground} onChange={setPlayground} />}
           {inModule && tabs.length > 1 && <div className="seg">{tabs.map(([v, name]) => <button key={v} className={v === view ? 'on' : ''} onClick={() => show(v)}>{name}</button>)}</div>}
           <div className="head-right">
@@ -124,15 +129,15 @@ function App() {
               <button className={`icon-btn ${prevPage ? '' : 'dim'}`} title={prevPage ? `Back: ${label(prevPage, true)}` : 'This is the start'} onClick={() => prevPage && goTo(prevPage)}><ChevronLeft /></button>
               <button className="btn ghost xs" disabled={!nextPage} title={nextPage ? `Next: ${label(nextPage, true)}` : 'This is the end'} onClick={() => nextPage && goTo(nextPage)}>{nextPage ? label(nextPage) : 'The end'}<ChevronRight /></button>
             </>}
+            {(inModule || bookend) && <button className="btn ghost xs" onClick={present} title="Present (P)"><Presentation />Present</button>}
             {inModule && <>
-              <button className="btn ghost xs" onClick={present} title="Present (P)"><Presentation />Present</button>
               <button className={`icon-btn ${panel?.kind === 'info' ? 'on' : ''}`} title="Chapter files" onClick={() => setPanel(panel?.kind === 'info' ? null : { kind: 'info' })}><PanelRight /></button>
             </>}
             <button className="icon-btn" title="Theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><SunMoon /></button>
           </div>
         </div>
 
-        {view === 'map' && <CourseMap course={course} progress={progress} onOpen={open} />}
+        {bookend && <div className="scroll"><article className="col lesson"><Bookend end={view === 'end'} />{pager}</article></div>}
         {view === 'learn' && <Learn key={mod.folder} lesson={mod} eyebrow={`Chapter ${pad(mod.n)} · ${course.phases[mod.phase]!.name}`} pager={pager} tryIt={tryIt(mod.n)} onDone={() => nextPage && goTo(nextPage)} active={!presenting} />}
         {!presenting && content}
         {view === 'playground' && <Playground chapter={playground} chats={chats} onSource={(hit, n) => setPanel({ kind: 'source', hit, n })} />}
@@ -143,6 +148,12 @@ function App() {
       {presenting && at >= 0 && (() => {
         const pg = lessons[at]!;
         const m = mods[pg.n]!;
+        const nav = {
+          onClose: () => setPresenting(false),
+          onPrev: slidePrev && (() => { setFromEnd(true); goTo(slidePrev); }), prevLabel: slidePrev && label(slidePrev, true),
+          onNext: slideNext && (() => { setFromEnd(false); goTo(slideNext); }), nextLabel: slideNext && label(slideNext, true),
+        };
+        if (pg.view !== 'learn') return <Present key={pg.view} cover={<Bookend end={pg.view === 'end'} />} title={COURSE_TITLE} eyebrow="" fromEnd={fromEnd} {...nav} />;
         return <Present key={at} lesson={m} content={content} aside={sidePanel} fromEnd={fromEnd} tryIt={tryIt(m.n)}
           eyebrow={`Chapter ${pad(pg.n)}`}
           title={`${pad(m.n)} · ${m.title}`}
@@ -170,10 +181,9 @@ function Sidebar(p: {
   const inModule = ['learn', 'steps', 'try', 'results'].includes(p.view);
   return (
     <aside className="sidebar">
-      <div className="brand"><span><Layers />RAG Lab</span></div>
-      <button className={`row ${p.view === 'map' ? 'active' : ''}`} onClick={() => p.onView('map')}><MapIcon />Course map</button>
       <div className="side-scroll">
         <div className="section">Course</div>
+        <button className={`row ${p.view === 'start' ? 'active' : ''}`} onClick={() => p.onView('start')}><Flag />Title</button>
         {phases.map(ph => {
           const mods = modules.filter(m => m.phase === ph.n);
           const isOpen = fold[ph.n] ?? ph.n === currentPhase;
@@ -193,6 +203,7 @@ function Sidebar(p: {
             </div>
           );
         })}
+        <button className={`row ${p.view === 'end' ? 'active' : ''}`} onClick={() => p.onView('end')}><FlagTriangleRight />The end</button>
         <div className="section">Lab</div>
         <button className={`row ${p.view === 'playground' ? 'active' : ''}`} onClick={() => p.onView('playground')}><MessageSquare />Playground</button>
       </div>
@@ -200,33 +211,6 @@ function Sidebar(p: {
         <button className={`row ${p.view === 'setup' ? 'active' : ''}`} onClick={() => p.onView('setup')}><Plug />Setup</button>
       </div>
     </aside>
-  );
-}
-
-function CourseMap(p: { course: Course; progress: number; onOpen: (n: number) => void }) {
-  const { phases, modules } = p.course;
-  const here = modules[p.progress]!;
-  return (
-    <div className="scroll"><div className="col map">
-      <h1>RAG, from basics to production</h1>
-      <p className="muted" style={{ margin: 0 }}>You're building SimAI, Simform's assistant that answers questions from the company's own files and shows the page each answer came from. Each chapter starts with a problem it runs into, and builds only what fixes it.</p>
-      <div className="phase-list">
-        {phases.map(ph => {
-          const mods = modules.filter(m => m.phase === ph.n), d = mods.filter(m => m.n < p.progress).length;
-          const state = d === mods.length ? 'Done' : mods.some(m => m.n === p.progress) ? 'In progress' : '';
-          return (
-            <button key={ph.n} className="prow" onClick={() => p.onOpen((mods.find(m => m.n >= p.progress) ?? mods[0]!).n)}>
-              <span className="pn">{ph.n}</span><span><span className="pt">{ph.name}</span><br /><span className="pd">{ph.desc}</span></span>
-              <span className="end">{state}<span className="mono">{d}/{mods.length}</span><ChevronRight /></span>
-            </button>
-          );
-        })}
-      </div>
-      <div style={{ marginTop: 20, display: 'flex', gap: 6 }}>
-        {p.progress === 0 ? <button className="btn default" onClick={() => p.onOpen(0)}>Start<ArrowRight /></button>
-          : <button className="btn default" onClick={() => p.onOpen(p.progress)}>Continue with {pad(here.n)} · {here.title}<ArrowRight /></button>}
-      </div>
-    </div></div>
   );
 }
 
@@ -289,6 +273,14 @@ function RunLive({ mod, steps }: { mod: Module; steps: Step[] }) {
         {!out.running && <div className="exit">{out.code === 0 ? '✓ done' : `exited with ${out.code}: check the services on the Setup page`}</div>}</div>}
     </div>
   );
+}
+
+// ---------- The title page and the end page: outside every chapter, the same on the page and as a slide ----------
+const COURSE_TITLE = 'RAG and agents in production';
+function Bookend({ end }: { end: boolean }) {
+  return end
+    ? <section><div className="eyebrow">The end</div><h1>Before you ship it</h1><Viz name="closing" /></section>
+    : <section><div className="eyebrow">A course in 7 chapters</div><h1>{COURSE_TITLE}</h1></section>;
 }
 
 /** Back / Next at the bottom of every page on the course path. Nothing needs finishing first. */
@@ -548,8 +540,8 @@ function Fit({ children }: { children: ReactNode }) {
   );
 }
 
-function Present({ lesson, content, aside, tryIt, title, eyebrow, fromEnd, onClose, onPrev, onNext, prevLabel, nextLabel }: {
-  lesson?: Module; content?: ReactNode; aside?: ReactNode; tryIt?: ReactNode; title: string; eyebrow: string; fromEnd: boolean;
+function Present({ lesson, cover, content, aside, tryIt, title, eyebrow, fromEnd, onClose, onPrev, onNext, prevLabel, nextLabel }: {
+  lesson?: Module; cover?: ReactNode; content?: ReactNode; aside?: ReactNode; tryIt?: ReactNode; title: string; eyebrow: string; fromEnd: boolean;
   onClose: () => void; onPrev?: () => void; onNext?: () => void; prevLabel?: string; nextLabel?: string;
 }) {
   // Exactly what the page shows: a lesson's beats (theory, then each Try it visual) one per slide;
@@ -594,7 +586,8 @@ function Present({ lesson, content, aside, tryIt, title, eyebrow, fromEnd, onClo
             {slide.beat && <BeatView beat={slide.beat} mod={lesson} />}
             {last && tryIt}
           </Fit></div></div>
-        ) : <div className="present-page">{content}</div>}
+        ) : cover ? <div style={{ flex: 1, display: 'flex', overflow: 'auto' }}><div className="slide on play"><Fit>{cover}</Fit></div></div>
+          : <div className="present-page">{content}</div>}
         {aside}
       </div>
       <div className="present-bottom">

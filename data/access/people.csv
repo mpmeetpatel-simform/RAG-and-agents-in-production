@@ -5,3 +5,4 @@ priya,Priya Shah,HR,user:priya role:employee role:hr,5
 lena,Lena Vogel,Finance,user:lena role:employee role:finance,5
 tomas,Tomás Ruiz,IT,user:tomas role:employee role:admin,5
 sam,Sam Okafor,Engineering,user:sam role:employee role:manager,6
+arjun,Arjun Mehta,Leadership,user:arjun role:employee role:manager,7

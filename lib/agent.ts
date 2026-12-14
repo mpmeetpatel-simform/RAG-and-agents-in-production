@@ -17,7 +17,7 @@ export type Tool = {
   name: string;
   description: string;                              // the LLM reads this to decide when to use it
   input: Record<string, string>;                    // each field it must fill in, and what goes in it
-  run: (input: Record<string, string>) => Promise<{ forLlm: string; show: unknown }>;
+  run: (input: Record<string, string>, call: { id: string }) => Promise<{ forLlm: string; show: unknown }>; // call.id: this request's id
 };
 
 /** Everything that happens, in order, as it happens: the app draws a timeline from these. */
@@ -29,7 +29,8 @@ export type AgentEvent =
   | { type: 'result'; step: number; id: string; tool: string; show: unknown; error?: string; ms: number }
   | { type: 'text'; step: number; delta: string }                         // the answer, word by word
   | { type: 'llm'; step: number; ms: number; input: number; output: number; cached?: number } // cached: input tokens the provider reused (its prompt cache)
-  | { type: 'done'; text: string; steps: number; calls: number; ms: number; stopped: boolean };
+  | { type: 'done'; text: string; steps: number; calls: number; ms: number; stopped: boolean }
+  | { type: 'sub'; id: string; event: AgentEvent };                       // chapter 7: an event from the subagent that tool call `id` started
 
 const schemaOf = (t: Tool) => jsonSchema<Record<string, string>>({
   type: 'object', additionalProperties: false, required: Object.keys(t.input),
@@ -54,7 +55,7 @@ export async function runAgent(o: { system: string; question: string; tools: Too
       execute: async (input, { toolCallId }) => {
         const t0 = performance.now();
         try {
-          const r = await t.run(input);
+          const r = await t.run(input, { id: toolCallId });
           onEvent({ type: 'result', step, id: toolCallId, tool: t.name, show: r.show, ms: since(t0) });
           return r.forLlm;
         } catch (e) {

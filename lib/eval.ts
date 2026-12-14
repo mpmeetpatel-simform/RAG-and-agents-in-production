@@ -1,28 +1,21 @@
-// The answer key (chapter 09): the same questions, run through every setup the course built.
-//
-//   node lib/eval.ts                 dense search (chapter 3)
-//   node lib/eval.ts hybrid          chapter 8
-//   node lib/eval.ts rerank          chapter 8
-//   node lib/eval.ts rerank --judge  also generate answers and grade them with the LLM
+// The answer key (data/questions.jsonl): load its rows, and measure how well a search finds what each answer needs.
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { answer, judge } from './answer.ts';
-import { search, type Hit, type Mode } from './search.ts';
 
 /** `also`: other sentences that count as correct, e.g. the same fact in a newer version of the document.
  *  Chapter 5: `as` = who is asking, `expect` = whether they may see the quote (found) or must not (hidden). */
-export type Question = { q: string; answer: string; quote: string; also?: string[]; tenant: string; tags: string[]; as?: string; expect?: 'found' | 'hidden';
-  /** Chapter 6: every sentence a full answer needs (the quote is the first). With expect 'hidden', none may reach the LLM. */
+export type Question = { q: string; answer: string; quote: string; also?: string[]; tags: string[]; as?: string; expect?: 'found' | 'hidden';
+  /** Chapters 6–7: every sentence a full answer needs (the quote is the first). With expect 'hidden', none may reach the LLM. */
   chapter?: number; needs?: string[] };
 export type Result = { question: Question; rank: number | null; ms: number; correct?: boolean };
 
 const ROOT = join(import.meta.dirname, '..');
 
-export async function loadQuestions(tenant: string | null = 'simform'): Promise<Question[]> {
+export async function loadQuestions(): Promise<Question[]> {
   const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
   // Rows asked as someone (chapter 5) are left out: chapter 5's own test runs them, as that person.
-  return lines.map(l => JSON.parse(l) as Question).filter(q => (!tenant || q.tenant === tenant) && !q.as);
+  return lines.map(l => JSON.parse(l) as Question).filter(q => !q.as);
 }
 
 /** Chapter 5's rows: each one asked as a person, with what they may (found) or must not (hidden) get. */
@@ -31,10 +24,10 @@ export async function loadAccessQuestions(): Promise<Question[]> {
   return lines.map(l => JSON.parse(l) as Question).filter(q => q.as && !q.chapter);
 }
 
-/** Chapter 6's rows: questions that need more than one search, each asked as someone. */
-export async function loadAgentQuestions(): Promise<Question[]> {
+/** Chapter 6's (or 7's) rows: questions that need more than one search, each asked as someone. */
+export async function loadAgentQuestions(chapter = 6): Promise<Question[]> {
   const lines = (await readFile(join(ROOT, 'data', 'questions.jsonl'), 'utf8')).trim().split('\n');
-  return lines.map(l => JSON.parse(l) as Question).filter(q => q.chapter === 6);
+  return lines.map(l => JSON.parse(l) as Question).filter(q => q.chapter === chapter);
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[“”"]/g, '"').replace(/\s+/g, ' ');
@@ -68,7 +61,7 @@ export function metrics(results: Result[]): Metrics {
 /** Run every question through `find` and measure. */
 export async function evaluate(
   find: (question: Question) => Promise<{ content: string; title?: string; heading?: string; page?: number | null }[]>,
-  opts: { questions?: Question[]; judge?: boolean; quiet?: boolean } = {},
+  opts: { questions?: Question[]; quiet?: boolean } = {},
 ): Promise<{ results: Result[]; metrics: Metrics }> {
   const questions = opts.questions ?? (await loadQuestions());
   const results: Result[] = [];
@@ -77,10 +70,6 @@ export async function evaluate(
     const hits = await find(question);
     const ms = performance.now() - started;
     const result: Result = { question, rank: rankOf(hits.map(h => h.content), [question.quote, ...(question.also ?? [])]), ms };
-    if (opts.judge) {
-      const given = await answer(question.q, hits.slice(0, 5).map(h => ({ title: h.title ?? '', heading: h.heading ?? '', page: h.page, content: h.content })));
-      result.correct = await judge(question.q, question.answer, given);
-    }
     results.push(result);
     if (!opts.quiet) process.stdout.write(result.rank === null ? '·' : result.rank < 5 ? '●' : '○');
   }
@@ -96,7 +85,6 @@ export function printReport(name: string, { results, metrics: m }: { results: Re
     console.log(`  hit@1     ${m.hit1.toFixed(2)}   (share whose right chunk is first)`);
     console.log(`  MRR       ${m.mrr.toFixed(2)}   (average of 1 / position: 1 = always first, 0.5 = usually second)`);
     console.log(`  recall@10 ${m.recall10.toFixed(2)}`);
-    if (m.correct !== undefined) console.log(`  correct   ${m.correct.toFixed(2)}   (LLM judge)`);
     console.log(`  p95       ${Math.round(m.p95ms)} ms`);
   }
   const missed = results.filter(r => r.rank === null || r.rank >= 5);
@@ -116,14 +104,4 @@ export async function addToScoreboard(module: string, setup: string, m: Metrics)
   const same = (line: string) => line.split(' | ').slice(1, 3).join(' | ') === `${module} | ${setup}`;
   text = text.split('\n').filter(l => !same(l)).join('\n').trimEnd() + `\n${row}\n`;
   await writeFile(file, text);
-}
-
-// ----- CLI: node lib/eval.ts [dense|keyword|hybrid|rerank] [--judge] -----
-if (import.meta.main) {
-  const mode = (process.argv.find(a => ['dense', 'keyword', 'hybrid', 'rerank'].includes(a)) ?? 'dense') as Mode;
-  const withJudge = process.argv.includes('--judge');
-  const run = await evaluate(q => search(q.q, mode, { k: 10, tenant: q.tenant }) as Promise<Hit[]>, { judge: withJudge });
-  printReport(mode, run);
-  await addToScoreboard('eval', mode + (withJudge ? ' + judge' : ''), run.metrics);
-  process.exit(0);
 }

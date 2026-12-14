@@ -14,7 +14,7 @@ const rows = (file: string) => readFileSync(join(DIR, file), 'utf8').trim().spli
 export type Person = { id: string; name: string; team: string; keys: string[]; chapter: number };
 export type Rule = { path: string; allowed: string[] };
 
-/** Everyone the story has met by chapter `upTo` (people.csv's last column: the chapter they join the tests). Sam joins in 6. */
+/** Everyone the story has met by chapter `upTo` (people.csv's last column: the chapter they join the tests). Sam joins in 6, Arjun in 7. */
 const everyone = (): Person[] => rows('people.csv').map(([id, name, team, keys, chapter]) => ({ id: id!, name: name!, team: team!, keys: keys!.split(' '), chapter: Number(chapter) }));
 export const people = (upTo = 5): Person[] => everyone().filter(p => p.chapter <= upTo);
 export const rules = (): Rule[] => rows('files.csv').map(([path, allowed]) => ({ path: path!, allowed: allowed!.split(' ') }));
@@ -33,8 +33,8 @@ export const opens = (keys: string[], allowed: string[]) => allowed.find(a => ke
 export const maySee = (keys: string[], allowed: string[]) => opens(keys, allowed) !== null;
 
 /** A chapter's files, as paths under data/docs. Chapter 5: Simform's 60, plus the shared drive (Leo's payslip, IT's admin runbook).
- *  Chapter 6 adds Engineering's pages and PeopleHub's leave list. */
-const DIRS: Record<number, string[]> = { 5: ['simform', 'drive'], 6: ['simform', 'drive', 'engineering', 'peoplehub'] };
+ *  Chapter 6 adds Engineering's pages and PeopleHub's leave list; chapter 7, every department's leads. */
+const DIRS: Record<number, string[]> = { 5: ['simform', 'drive'], 6: ['simform', 'drive', 'engineering', 'peoplehub'], 7: ['simform', 'drive', 'engineering', 'peoplehub', 'departments'] };
 export const chapterFiles = (chapter = 5): string[] => DIRS[chapter]!.flatMap(dir =>
   readdirSync(join(DOCS, dir), { recursive: true, withFileTypes: true })
     .filter(e => e.isFile() && FORMATS.includes(extname(e.name)))

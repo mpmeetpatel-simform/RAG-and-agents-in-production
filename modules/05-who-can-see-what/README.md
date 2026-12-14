@@ -30,14 +30,6 @@ keycards
 
 - A file with no list? **No one** opens it. Missing means no.
 
-## When do we check?
-
-> A librarian brings you 5 books, then takes 2 away. You wanted 5.
-
-```viz
-where-to-check
-```
-
 ## How Qdrant does it
 
 **The list goes in with each chunk. The filter goes out with each question.**

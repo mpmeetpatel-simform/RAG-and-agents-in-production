@@ -1,6 +1,6 @@
 // The source of truth for the course documents.
 // `node data/make-data.ts` turns these into real files (PDF, Word, HTML, Excel…) under data/docs/.
-// Everything here is made up: Simform, Globex and Initech are fictional companies.
+// Everything here is made up: Simform is a fictional company.
 
 export type Doc = {
   path: string;            // where the file is written, under data/docs/
@@ -513,56 +513,6 @@ In two weeks, same time.
 `));
 }
 
-// ---------------------------------------------------------------- Other companies (module 10: tenants)
-export const OTHERS: Doc[] = [
-  { path: 'globex/employee-handbook.md', title: 'Globex Handbook', md: `
-# Globex Handbook
-
-## Annual leave
-Globex employees get 28 days of annual leave a year.
-
-## Remote work
-Globex staff can work from home up to 2 days a week.
-
-## Parental leave
-The primary caregiver receives 18 weeks of fully paid parental leave.
-` },
-  { path: 'globex/expense-policy.md', title: 'Globex Expense Policy', md: `
-# Globex Expense Policy
-
-## Meals
-While travelling you can claim up to €35 per day for meals.
-
-## Hotels
-Hotels are capped at €160 per night.
-` },
-  { path: 'globex/salary-bands.xlsx', title: 'Globex Salary Bands (confidential)', rows: [
-    ['Level', 'Min (€)', 'Max (€)'], ['G1', 41000, 52000], ['G2', 52000, 70000], ['G3', 70000, 92000],
-  ]},
-  { path: 'initech/employee-handbook.md', title: 'Initech Handbook', md: `
-# Initech Handbook
-
-## Annual leave
-Initech employees get 22 days of annual leave a year.
-
-## Remote work
-Initech is fully remote. Everyone works from home, and we meet in person once a quarter.
-
-## Parental leave
-The primary caregiver receives 14 weeks of fully paid parental leave.
-` },
-  { path: 'initech/expense-policy.md', title: 'Initech Expense Policy', md: `
-# Initech Expense Policy
-
-## Meals
-While travelling you can claim up to €45 per day for meals.
-
-## Home office
-Every employee gets €1,000 to set up a home office.
-` },
-];
-
-// ---------------------------------------------------------------- Module 11: an updated policy arrives
 // ---------------------------------------------------------------- the shared drive (chapter 5)
 // Files that came in when chapter 4 opened SimAI to every team. Not for everyone: who may open each one is in data/access/files.csv.
 // Leo's pay is an illustration, picked by hand.
@@ -621,7 +571,7 @@ The release owner decides whether to roll back, within one hour of going live.
 # PeopleHub: approved leave, summer 2026
 
 ## About this list
-Approved annual leave from June to August 2026, one section per person. Managers and HR only.
+Approved annual leave from June to August 2026, one section per person. Anyone not on this list has no approved leave this summer. Managers and HR only.
 
 ## Ravi Kumar
 Ravi Kumar: annual leave from Monday 15 June to Friday 19 June 2026 (5 days).
@@ -646,6 +596,67 @@ Mia Jansen: annual leave on Wednesday 17 June 2026 (1 day).
 
 ## Priya Shah
 Priya Shah: annual leave from Monday 6 July to Friday 10 July 2026 (5 days).
+
+## Omar Farouk
+Omar Farouk: annual leave from Monday 27 July to Friday 31 July 2026 (5 days).
+
+## Kenji Ito
+Kenji Ito: annual leave on Thursday 18 June and Friday 19 June 2026 (2 days).
+
+## Grace Mensah
+Grace Mensah: annual leave from Monday 15 June to Wednesday 17 June 2026 (3 days).
+
+## Pablo Reyes
+Pablo Reyes: annual leave from Monday 20 July to Friday 24 July 2026 (5 days).
+
+## Fatima Khan
+Fatima Khan: annual leave from Monday 22 June to Friday 26 June 2026 (5 days).
+
+## Tom Becker
+Tom Becker: annual leave from Monday 15 June to Friday 19 June 2026 (5 days).
+
+## Elena Rossi
+Elena Rossi: annual leave from Monday 10 August to Friday 14 August 2026 (5 days).
+
+## David Cohen
+David Cohen: annual leave on Friday 12 June 2026 (1 day).
+
+## Nina Petrova
+Nina Petrova: annual leave on Friday 19 June 2026 (1 day).
+
+## Arash Karimi
+Arash Karimi: annual leave from Monday 6 July to Friday 10 July 2026 (5 days).
+` },
+];
+
+// ---------------------------------------------------------------- Every department's leads (chapter 7)
+// Arjun's question goes through every department: its head, and the leads who report to the head.
+// Engineering's are on its own page (above); the other six are here, one section per department.
+// Who is off is in the leave list above; anyone not in it has no approved leave this summer. Names are illustrations.
+export const DEPARTMENTS: Doc[] = [
+  { path: 'departments/who-leads-what.md', title: 'Who leads what, department by department', md: `
+# Who leads what, department by department
+
+## About this page
+Each department's head, and the leads who report to the head. Engineering's leads are on Engineering's own page.
+
+## Sales
+Mia Jansen runs Sales. Her leads: Omar Farouk (Enterprise), Julia Berg (Partners) and Kenji Ito (Inside sales).
+
+## Support
+Leo Costa runs Support. His leads: Grace Mensah (Tier 1), Pablo Reyes (Tier 2) and Ines Duarte (Support tooling).
+
+## HR
+Priya Shah runs HR. Her leads: Fatima Khan (Recruiting) and Tom Becker (People operations).
+
+## Finance
+Lena Vogel runs Finance. Her leads: Elena Rossi (Payroll) and David Cohen (Accounts).
+
+## IT
+Tomás Ruiz runs IT. His leads: Nina Petrova (Helpdesk) and Arash Karimi (Infrastructure).
+
+## Legal
+Noor Haddad runs Legal. Her lead: Sofia Lindqvist (Contracts).
 ` },
 ];
 

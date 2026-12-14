@@ -1,7 +1,7 @@
 // Behind the scenes: every model call and search a playground made, exactly as sent and as received.
 // The server records them (lib/calls.ts) and streams them while they happen, like core-loop's work log:
 // each model call shows its thinking and the tools it asks for as they arrive.
-import { ArrowDownUp, Binary, Bot, ChevronDown, ChevronRight, Database, ListTree, LoaderCircle, Wrench } from 'lucide-react';
+import { Binary, Bot, ChevronDown, ChevronRight, Database, ListTree, LoaderCircle, Wrench } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { Call, LlmCall } from '../../lib/calls.ts';
 import { highlight } from './highlight.ts';
@@ -39,7 +39,7 @@ export async function postLive<T>(url: string, body: object, onCalls: (calls: Ca
 
 const secs = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`);
 const n = (x: number) => x.toLocaleString('en');
-const ICON = { embed: Binary, search: Database, llm: Bot, rerank: ArrowDownUp, tool: Wrench, note: ListTree };
+const ICON = { embed: Binary, search: Database, llm: Bot, tool: Wrench, note: ListTree };
 
 function sub(c: Call) {
   switch (c.kind) {
@@ -48,7 +48,6 @@ function sub(c: Call) {
     case 'llm': return c.state === 'running' ? `${c.model} · ${c.toolCalls?.length ? 'asking for a tool' : c.text ? 'writing…' : c.reasoning || c.thinks ? 'thinking…' : 'waiting for the first word…'}`
       : c.state === 'error' ? `${c.model} · failed`
       : c.usage ? `${c.model} · read ${n(c.usage.input)} tokens, wrote ${n(c.usage.output)}${c.usage.reasoning ? ` (${n(c.usage.reasoning)} thinking)` : ''}` : c.model;
-    case 'rerank': return `${c.model} · ${c.scores.length} call${c.scores.length === 1 ? '' : 's'} back`;
     case 'tool': return `${c.name}(${c.input.length > 48 ? c.input.slice(0, 48) + '…' : c.input})`;
     default: return '';
   }
@@ -70,7 +69,7 @@ export function Calls({ calls, empty }: { calls?: Call[]; empty?: ReactNode }) {
   const [open, setOpen] = useState<number[]>([]);
   const toggle = (i: number) => setOpen(o => (o.includes(i) ? o.filter(x => x !== i) : [...o, i]));
   if (!calls?.length) return empty ? <div className="behind muted">{empty}</div> : null;
-  const models = calls.filter(c => c.kind === 'llm' || c.kind === 'rerank').length;
+  const models = calls.filter(c => c.kind === 'llm').length;
   const all = open.length === calls.length;
   return (
     <div className="behind">
@@ -83,7 +82,7 @@ export function Calls({ calls, empty }: { calls?: Call[]; empty?: ReactNode }) {
         const Icon = ICON[c.kind];
         return <div key={i}>
           <button className="step" onClick={() => toggle(i)}>
-            {(c.kind === 'llm' && c.state === 'running') || (c.kind === 'rerank' && c.title.startsWith('Reranker reading')) ? <LoaderCircle className="spin" /> : <Icon />}<span>{c.title}</span><span className="mono muted ellipsis">{sub(c)}</span>
+            {c.kind === 'llm' && c.state === 'running' ? <LoaderCircle className="spin" /> : <Icon />}<span>{c.title}</span><span className="mono muted ellipsis">{sub(c)}</span>
             <span className="end mono">{c.ms ? secs(c.ms) : ''}{open.includes(i) ? <ChevronDown /> : <ChevronRight />}</span>
           </button>
           {c.kind === 'llm' && <Work c={c} />}
@@ -157,13 +156,6 @@ function Detail({ c }: { c: Call }) {
       <pre className="sql-box">{c.text || (c.state === 'running' ? '…' : '(none)')}</pre>
       {c.usage && <Line k="cost" v={`read ${n(c.usage.input)} tokens · wrote ${n(c.usage.output)}${c.usage.reasoning ? ` (${n(c.usage.reasoning)} of them thinking)` : ''}, as the provider counted them`} />}
       <Line k="time" v={`${c.firstMs !== undefined ? `first word after ${secs(c.firstMs)} · ` : ''}done after ${secs(c.ms)}`} />
-    </div>;
-    case 'rerank': return <div className="tl-detail">
-      <Line k="POST" v={c.url} /><Line k="model" v={c.model} /><Line k="options" v={JSON.stringify(c.options)} />
-      <div className="lbl">sent, for chunk 1 (every chunk gets this prompt with its own text)</div>
-      <pre className="sql-box">{c.prompt}</pre>
-      <div className="lbl">got back: how sure it is of “yes”, one call per chunk</div>
-      <Rows rows={c.scores.map(s => ({ label: label('', s.heading).replace(/^ › /, ''), score: s.yes.toFixed(2), extra: secs(s.ms) }))} />
     </div>;
     case 'tool': return <div className="tl-detail">
       <div className="lbl">input</div>

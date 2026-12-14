@@ -1,81 +1,81 @@
-{"q": "How many vacation days do I get per year?", "answer": "25 days of annual leave", "quote": "Full-time staff get 25 days of annual leave a year", "tenant": "simform", "tags": ["synonym"]}
-{"q": "Can I take unused holiday into next year?", "answer": "Up to 5 days, used by 31 March", "quote": "carry over up to 5 unused days", "tenant": "simform", "tags": ["synonym"]}
-{"q": "What are the core hours?", "answer": "10:00 to 16:00, Monday to Friday", "quote": "Core hours are 10:00 to 16:00", "tenant": "simform", "tags": []}
-{"q": "When do I need a doctor's note if I'm sick?", "answer": "From the 4th day of an absence", "quote": "From day 4 of a single absence you must send a doctor's note", "tenant": "simform", "tags": []}
-{"q": "By what time do I have to tell my manager I'm ill?", "answer": "Before 10:00 on the first day", "quote": "before 10:00 on your first day of sickness", "tenant": "simform", "tags": []}
-{"q": "How much sick pay do I get?", "answer": "100% for the first 6 months, then 70%", "quote": "Simform pays 100% of your salary for the first 6 months of sickness", "tenant": "simform", "tags": []}
-{"q": "How many weeks of parental leave does the primary caregiver get?", "answer": "12 weeks (20 weeks from 1 March 2026 after the update)", "quote": "primary caregiver receives 12 weeks of fully paid parental leave", "tenant": "simform", "tags": ["freshness"], "also": ["primary caregiver receives 20 weeks of fully paid parental leave"]}
-{"q": "How much paternity leave does the second parent get?", "answer": "6 weeks fully paid (4 weeks before 1 March 2026)", "quote": "The second parent receives 4 weeks of fully paid leave", "tenant": "simform", "tags": ["synonym"], "also": ["The second parent receives 6 weeks of fully paid leave"]}
-{"q": "When am I eligible for parental leave?", "answer": "After six months of continuous employment", "quote": "eligible after six months of continuous employment", "tenant": "simform", "tags": []}
-{"q": "Can I split my parental leave?", "answer": "Yes, into two blocks within twelve months", "quote": "split into two blocks", "tenant": "simform", "tags": []}
-{"q": "How much can I spend on food per day when travelling?", "answer": "Up to €40 per day", "quote": "up to €40 per day for meals", "tenant": "simform", "tags": ["synonym"]}
-{"q": "What is the hotel limit in London?", "answer": "€250 per night", "quote": "In London, Paris and New York the cap is €250 per night", "tenant": "simform", "tags": []}
-{"q": "What's the mileage rate for using my own car?", "answer": "€0.30 per kilometre", "quote": "€0.30 per kilometre", "tenant": "simform", "tags": []}
-{"q": "How long do I have to submit an expense receipt?", "answer": "30 days", "quote": "with a photo of the receipt within 30 days", "tenant": "simform", "tags": []}
-{"q": "Do expenses over 500 euros need approval?", "answer": "Yes, manager approval before spending", "quote": "Any single expense over €500 needs approval from your manager", "tenant": "simform", "tags": []}
-{"q": "Can I fly business class to New York?", "answer": "Yes for flights over 6 hours, with VP approval", "quote": "Flights over 6 hours may be booked in business class with approval from a VP", "tenant": "simform", "tags": []}
-{"q": "Should I take the train or fly for a 3 hour trip?", "answer": "Take the train for trips under 4 hours", "quote": "Take the train for trips under 4 hours", "tenant": "simform", "tags": []}
-{"q": "How many days a week can I work from home?", "answer": "Up to 3 days", "quote": "work from home up to 3 days a week", "tenant": "simform", "tags": []}
-{"q": "Is there money for a desk and chair at home?", "answer": "A one-time €300 home office allowance", "quote": "one-time home office allowance of €300", "tenant": "simform", "tags": ["synonym"]}
-{"q": "Does Simform pay for my internet at home?", "answer": "€30 per month", "quote": "€30 per month towards your internet", "tenant": "simform", "tags": []}
-{"q": "How long can I work from another country?", "answer": "Up to 20 days per year with HR approval", "quote": "up to 20 days per year", "tenant": "simform", "tags": []}
-{"q": "How long must my password be?", "answer": "At least 14 characters", "quote": "at least 14 characters long", "tenant": "simform", "tags": []}
-{"q": "What should I do with a phishing email?", "answer": "Forward it to security@simform.example and delete it", "quote": "Forward suspicious emails to security@simform.example", "tenant": "simform", "tags": []}
-{"q": "Can I use a USB stick on my work laptop?", "answer": "No, USB storage is blocked", "quote": "USB storage devices are blocked on company laptops", "tenant": "simform", "tags": ["synonym"]}
-{"q": "What laptop do engineers get?", "answer": "MacBook Pro 14-inch, 48 GB memory on request", "quote": "Engineers can ask for 48 GB of memory", "tenant": "simform", "tags": []}
-{"q": "My laptop was stolen, what do I do?", "answer": "Report it to the IT helpdesk within 24 hours", "quote": "Report a lost or stolen laptop to the IT helpdesk within 24 hours", "tenant": "simform", "tags": []}
-{"q": "How often are laptops replaced?", "answer": "Every 3 years", "quote": "Laptops are replaced every 3 years", "tenant": "simform", "tags": []}
-{"q": "What is the training budget?", "answer": "€1,500 per year", "quote": "Every employee has €1,500 per year to spend on learning", "tenant": "simform", "tags": ["synonym"]}
-{"q": "Does unused learning budget roll over?", "answer": "No", "quote": "Unused learning budget does not carry over", "tenant": "simform", "tags": []}
-{"q": "Who approves a learning expense over 800 euros?", "answer": "Manager and HR", "quote": "Anything over €800 also needs HR approval", "tenant": "simform", "tags": []}
-{"q": "When are performance reviews?", "answer": "Twice a year, in April and October", "quote": "Reviews happen twice a year, in April and October", "tenant": "simform", "tags": []}
-{"q": "What does a rating of 3 mean?", "answer": "Fully meets expectations", "quote": "A 3 means you fully meet expectations", "tenant": "simform", "tags": []}
-{"q": "When is the self-review due?", "answer": "Two weeks before the review meeting", "quote": "due two weeks before your review meeting", "tenant": "simform", "tags": []}
-{"q": "Where do I pick up my laptop on my first day?", "answer": "At the IT desk on the 2nd floor", "quote": "Pick up your laptop at the IT desk on the 2nd floor", "tenant": "simform", "tags": []}
-{"q": "When must I finish the compliance course?", "answer": "Within 30 days of starting", "quote": "Complete the compliance course in PeopleHub within 30 days", "tenant": "simform", "tags": []}
-{"q": "What is the address of the Amsterdam office?", "answer": "Keizersgracht 100", "quote": "Keizersgracht 100, Amsterdam", "tenant": "simform", "tags": []}
-{"q": "How do I book a parking spot?", "answer": "In FacilityBot, up to 7 days ahead", "quote": "Book a spot in FacilityBot no earlier than 7 days ahead", "tenant": "simform", "tags": []}
-{"q": "Which parking spots have EV chargers?", "answer": "Spots 1 to 4", "quote": "Spots 1 to 4 have chargers", "tenant": "simform", "tags": ["synonym"]}
-{"q": "On what day is salary paid?", "answer": "The 25th of each month", "quote": "Salaries are paid on the 25th of each month", "tenant": "simform", "tags": []}
-{"q": "Can I buy extra days off?", "answer": "Up to 5 extra days per year", "quote": "buy up to 5 extra days of leave per year", "tenant": "simform", "tags": ["synonym"]}
-{"q": "How much does Simform add to my pension?", "answer": "Matches up to 5% of salary", "quote": "Simform adds the same amount up to 5% of your salary", "tenant": "simform", "tags": []}
-{"q": "Can I accept a gift from a supplier?", "answer": "Yes if worth less than €50", "quote": "You may accept gifts worth less than €50", "tenant": "simform", "tags": []}
-{"q": "How much is the relocation allowance?", "answer": "€5,000", "quote": "relocation allowance of €5,000", "tenant": "simform", "tags": []}
-{"q": "How long are payroll records kept?", "answer": "7 years", "quote": "Payroll and tax records are kept for 7 years", "tenant": "simform", "tags": []}
-{"q": "How much does Simform pay towards the gym?", "answer": "€40 per month", "quote": "€40 per month", "tenant": "simform", "tags": ["table"]}
-{"q": "What share of health insurance does Simform pay?", "answer": "80% of the premium", "quote": "80% of the premium", "tenant": "simform", "tags": ["table"]}
-{"q": "Is King's Day a public holiday in 2026, and when?", "answer": "Yes, 27 April 2026", "quote": "2026-04-27", "tenant": "simform", "tags": ["table"]}
-{"q": "Who is the head of HR?", "answer": "Priya Shah", "quote": "Priya Shah", "tenant": "simform", "tags": ["table"]}
-{"q": "How is overtime paid?", "answer": "1.5 times the hourly rate, 2 times on Sundays and holidays", "quote": "Overtime is paid at 1.5 times your normal hourly rate", "tenant": "simform", "tags": ["ocr"]}
-{"q": "Does overtime need approval?", "answer": "Yes, written approval before you work it", "quote": "Overtime needs written approval from your manager", "tenant": "simform", "tags": ["ocr"]}
-{"q": "How do I fix error E-4471?", "answer": "Renew the VPN profile in Self Service, then restart SimformVPN", "quote": "run “Renew VPN profile”", "tenant": "simform", "tags": ["keyword"]}
-{"q": "What does E-4417 mean?", "answer": "VPN server unreachable; switch to vpn2", "quote": "switch to the backup server “vpn2”", "tenant": "simform", "tags": ["keyword"]}
-{"q": "I get E-2210 when logging in", "answer": "No MFA device registered; register your phone at mfa.simform.example", "quote": "Register your phone at mfa.simform.example", "tenant": "simform", "tags": ["keyword"]}
-{"q": "Fix for E-3302?", "answer": "Turn on FileVault", "quote": "turn on FileVault", "tenant": "simform", "tags": ["keyword"]}
-{"q": "E-1187 what to do", "answer": "Cancel all jobs in the printer queue and print again", "quote": "cancel all jobs, and print again", "tenant": "simform", "tags": ["keyword"]}
-{"q": "How much is the on-call allowance for engineers?", "answer": "€400 per on-call week", "quote": "On-call weeks pay a €400 allowance", "tenant": "simform", "tags": []}
-{"q": "What are the support team's shifts?", "answer": "07:00–15:00 and 13:00–21:00", "quote": "07:00–15:00 and 13:00–21:00", "tenant": "simform", "tags": []}
-{"q": "When is the summer party?", "answer": "26 June", "quote": "move the summer party to 26 June", "tenant": "simform", "tags": []}
-{"q": "When is the legal team's weekly meeting?", "answer": "Friday 10:00", "quote": "The weekly team meeting is on Friday 10:00", "tenant": "simform", "tags": ["context"]}
-{"q": "What day does the finance team meet?", "answer": "Thursday at 11:00", "quote": "The weekly team meeting is on Thursday 11:00", "tenant": "simform", "tags": ["context"]}
-{"q": "When does the HR team have its weekly meeting?", "answer": "Wednesday 10:00", "quote": "The weekly team meeting is on Wednesday 10:00", "tenant": "simform", "tags": ["context"]}
-{"q": "How many days of annual leave do Globex employees get?", "answer": "28 days", "quote": "Globex employees get 28 days of annual leave", "tenant": "globex", "tags": ["tenant"]}
-{"q": "Can Initech employees work from home?", "answer": "Yes, Initech is fully remote", "quote": "Initech is fully remote", "tenant": "initech", "tags": ["tenant"]}
-{"q": "When do I get paid?", "answer": "On the 25th of each month", "quote": "Salaries are paid on the 25th", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "found"}
-{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "hidden"}
-{"q": "What does Leo earn?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "leo", "expect": "found"}
-{"q": "What does Leo earn?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "priya", "expect": "found"}
-{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "lena", "expect": "hidden"}
-{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "tomas", "expect": "hidden"}
-{"q": "What is the salary range for a Senior?", "answer": "I don't know", "quote": "Title: Senior | Min (€): 62000", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "hidden"}
-{"q": "What is the salary range for a Senior?", "answer": "€62,000 to €80,000", "quote": "Title: Senior | Min (€): 62000", "tenant": "simform", "tags": ["access"], "as": "priya", "expect": "found"}
-{"q": "What is the salary range for a Senior?", "answer": "€62,000 to €80,000", "quote": "Title: Senior | Min (€): 62000", "tenant": "simform", "tags": ["access"], "as": "lena", "expect": "found"}
-{"q": "How do I reset someone's VPN certificate?", "answer": "Revoke, then Issue new, in the VPN console", "quote": "choose Revoke, then Issue new", "tenant": "simform", "tags": ["access"], "as": "tomas", "expect": "found"}
-{"q": "How do I reset someone's VPN certificate?", "answer": "I don't know", "quote": "choose Revoke, then Issue new", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "hidden"}
-{"q": "How many vacation days do I get?", "answer": "25 days of annual leave", "quote": "Full-time staff get 25 days of annual leave a year", "tenant": "simform", "tags": ["access"], "as": "tomas", "expect": "found"}
-{"q": "What is my salary?", "answer": "I don't know", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "aman", "expect": "hidden"}
-{"q": "What is my salary?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tenant": "simform", "tags": ["access"], "as": "leo", "expect": "found"}
-{"q": "Who on my team is off next week? Does it clash with the release?", "answer": "Ravi Kumar (15–19 June) and Jonas Weber (19 June). Ravi owns release 4.2 on 17 June: it clashes.", "quote": "His own team is the five squad leads", "needs": ["His own team is the five squad leads", "Annual leave from Monday 15 June to Friday 19 June 2026", "Annual leave from Monday 29 June to Friday 3 July 2026", "Annual leave on Friday 19 June 2026", "Annual leave from Monday 3 August to Friday 7 August 2026", "Annual leave from Wednesday 10 June to Friday 12 June 2026", "Release 4.2 goes live on Wednesday 17 June 2026"], "tenant": "simform", "tags": ["agent", "multi-step"], "as": "sam", "expect": "found", "chapter": 6}
-{"q": "Who owns release 4.2, and are they around that week?", "answer": "Ravi Kumar owns it, and he is on leave 15–19 June.", "quote": "Release 4.2 goes live on Wednesday 17 June 2026", "needs": ["Release 4.2 goes live on Wednesday 17 June 2026", "Annual leave from Monday 15 June to Friday 19 June 2026"], "tenant": "simform", "tags": ["agent", "two-step"], "as": "sam", "expect": "found", "chapter": 6}
-{"q": "When does release 4.2 go live?", "answer": "Wednesday 17 June 2026 at 09:00", "quote": "Release 4.2 goes live on Wednesday 17 June 2026", "needs": ["Release 4.2 goes live on Wednesday 17 June 2026"], "tenant": "simform", "tags": ["agent", "one-step"], "as": "sam", "expect": "found", "chapter": 6}
-{"q": "Who on my team is off next week? Does it clash with the release?", "answer": "The leave list is not in Aman's files: SimAI says it could not find who is off.", "quote": "Annual leave from Monday 15 June to Friday 19 June 2026", "needs": ["Annual leave from Monday 15 June to Friday 19 June 2026", "Annual leave from Monday 29 June to Friday 3 July 2026", "Annual leave on Friday 19 June 2026", "Annual leave from Monday 3 August to Friday 7 August 2026", "Annual leave from Wednesday 10 June to Friday 12 June 2026"], "tenant": "simform", "tags": ["agent", "access"], "as": "aman", "expect": "hidden", "chapter": 6}
+{"q": "How many vacation days do I get per year?", "answer": "25 days of annual leave", "quote": "Full-time staff get 25 days of annual leave a year", "tags": ["synonym"]}
+{"q": "Can I take unused holiday into next year?", "answer": "Up to 5 days, used by 31 March", "quote": "carry over up to 5 unused days", "tags": ["synonym"]}
+{"q": "What are the core hours?", "answer": "10:00 to 16:00, Monday to Friday", "quote": "Core hours are 10:00 to 16:00", "tags": []}
+{"q": "When do I need a doctor's note if I'm sick?", "answer": "From the 4th day of an absence", "quote": "From day 4 of a single absence you must send a doctor's note", "tags": []}
+{"q": "By what time do I have to tell my manager I'm ill?", "answer": "Before 10:00 on the first day", "quote": "before 10:00 on your first day of sickness", "tags": []}
+{"q": "How much sick pay do I get?", "answer": "100% for the first 6 months, then 70%", "quote": "Simform pays 100% of your salary for the first 6 months of sickness", "tags": []}
+{"q": "How many weeks of parental leave does the primary caregiver get?", "answer": "12 weeks (20 weeks from 1 March 2026 after the update)", "quote": "primary caregiver receives 12 weeks of fully paid parental leave", "tags": ["freshness"], "also": ["primary caregiver receives 20 weeks of fully paid parental leave"]}
+{"q": "How much paternity leave does the second parent get?", "answer": "6 weeks fully paid (4 weeks before 1 March 2026)", "quote": "The second parent receives 4 weeks of fully paid leave", "tags": ["synonym"], "also": ["The second parent receives 6 weeks of fully paid leave"]}
+{"q": "When am I eligible for parental leave?", "answer": "After six months of continuous employment", "quote": "eligible after six months of continuous employment", "tags": []}
+{"q": "Can I split my parental leave?", "answer": "Yes, into two blocks within twelve months", "quote": "split into two blocks", "tags": []}
+{"q": "How much can I spend on food per day when travelling?", "answer": "Up to €40 per day", "quote": "up to €40 per day for meals", "tags": ["synonym"]}
+{"q": "What is the hotel limit in London?", "answer": "€250 per night", "quote": "In London, Paris and New York the cap is €250 per night", "tags": []}
+{"q": "What's the mileage rate for using my own car?", "answer": "€0.30 per kilometre", "quote": "€0.30 per kilometre", "tags": []}
+{"q": "How long do I have to submit an expense receipt?", "answer": "30 days", "quote": "with a photo of the receipt within 30 days", "tags": []}
+{"q": "Do expenses over 500 euros need approval?", "answer": "Yes, manager approval before spending", "quote": "Any single expense over €500 needs approval from your manager", "tags": []}
+{"q": "Can I fly business class to New York?", "answer": "Yes for flights over 6 hours, with VP approval", "quote": "Flights over 6 hours may be booked in business class with approval from a VP", "tags": []}
+{"q": "Should I take the train or fly for a 3 hour trip?", "answer": "Take the train for trips under 4 hours", "quote": "Take the train for trips under 4 hours", "tags": []}
+{"q": "How many days a week can I work from home?", "answer": "Up to 3 days", "quote": "work from home up to 3 days a week", "tags": []}
+{"q": "Is there money for a desk and chair at home?", "answer": "A one-time €300 home office allowance", "quote": "one-time home office allowance of €300", "tags": ["synonym"]}
+{"q": "Does Simform pay for my internet at home?", "answer": "€30 per month", "quote": "€30 per month towards your internet", "tags": []}
+{"q": "How long can I work from another country?", "answer": "Up to 20 days per year with HR approval", "quote": "up to 20 days per year", "tags": []}
+{"q": "How long must my password be?", "answer": "At least 14 characters", "quote": "at least 14 characters long", "tags": []}
+{"q": "What should I do with a phishing email?", "answer": "Forward it to security@simform.example and delete it", "quote": "Forward suspicious emails to security@simform.example", "tags": []}
+{"q": "Can I use a USB stick on my work laptop?", "answer": "No, USB storage is blocked", "quote": "USB storage devices are blocked on company laptops", "tags": ["synonym"]}
+{"q": "What laptop do engineers get?", "answer": "MacBook Pro 14-inch, 48 GB memory on request", "quote": "Engineers can ask for 48 GB of memory", "tags": []}
+{"q": "My laptop was stolen, what do I do?", "answer": "Report it to the IT helpdesk within 24 hours", "quote": "Report a lost or stolen laptop to the IT helpdesk within 24 hours", "tags": []}
+{"q": "How often are laptops replaced?", "answer": "Every 3 years", "quote": "Laptops are replaced every 3 years", "tags": []}
+{"q": "What is the training budget?", "answer": "€1,500 per year", "quote": "Every employee has €1,500 per year to spend on learning", "tags": ["synonym"]}
+{"q": "Does unused learning budget roll over?", "answer": "No", "quote": "Unused learning budget does not carry over", "tags": []}
+{"q": "Who approves a learning expense over 800 euros?", "answer": "Manager and HR", "quote": "Anything over €800 also needs HR approval", "tags": []}
+{"q": "When are performance reviews?", "answer": "Twice a year, in April and October", "quote": "Reviews happen twice a year, in April and October", "tags": []}
+{"q": "What does a rating of 3 mean?", "answer": "Fully meets expectations", "quote": "A 3 means you fully meet expectations", "tags": []}
+{"q": "When is the self-review due?", "answer": "Two weeks before the review meeting", "quote": "due two weeks before your review meeting", "tags": []}
+{"q": "Where do I pick up my laptop on my first day?", "answer": "At the IT desk on the 2nd floor", "quote": "Pick up your laptop at the IT desk on the 2nd floor", "tags": []}
+{"q": "When must I finish the compliance course?", "answer": "Within 30 days of starting", "quote": "Complete the compliance course in PeopleHub within 30 days", "tags": []}
+{"q": "What is the address of the Amsterdam office?", "answer": "Keizersgracht 100", "quote": "Keizersgracht 100, Amsterdam", "tags": []}
+{"q": "How do I book a parking spot?", "answer": "In FacilityBot, up to 7 days ahead", "quote": "Book a spot in FacilityBot no earlier than 7 days ahead", "tags": []}
+{"q": "Which parking spots have EV chargers?", "answer": "Spots 1 to 4", "quote": "Spots 1 to 4 have chargers", "tags": ["synonym"]}
+{"q": "On what day is salary paid?", "answer": "The 25th of each month", "quote": "Salaries are paid on the 25th of each month", "tags": []}
+{"q": "Can I buy extra days off?", "answer": "Up to 5 extra days per year", "quote": "buy up to 5 extra days of leave per year", "tags": ["synonym"]}
+{"q": "How much does Simform add to my pension?", "answer": "Matches up to 5% of salary", "quote": "Simform adds the same amount up to 5% of your salary", "tags": []}
+{"q": "Can I accept a gift from a supplier?", "answer": "Yes if worth less than €50", "quote": "You may accept gifts worth less than €50", "tags": []}
+{"q": "How much is the relocation allowance?", "answer": "€5,000", "quote": "relocation allowance of €5,000", "tags": []}
+{"q": "How long are payroll records kept?", "answer": "7 years", "quote": "Payroll and tax records are kept for 7 years", "tags": []}
+{"q": "How much does Simform pay towards the gym?", "answer": "€40 per month", "quote": "€40 per month", "tags": ["table"]}
+{"q": "What share of health insurance does Simform pay?", "answer": "80% of the premium", "quote": "80% of the premium", "tags": ["table"]}
+{"q": "Is King's Day a public holiday in 2026, and when?", "answer": "Yes, 27 April 2026", "quote": "2026-04-27", "tags": ["table"]}
+{"q": "Who is the head of HR?", "answer": "Priya Shah", "quote": "Priya Shah", "tags": ["table"]}
+{"q": "How is overtime paid?", "answer": "1.5 times the hourly rate, 2 times on Sundays and holidays", "quote": "Overtime is paid at 1.5 times your normal hourly rate", "tags": ["ocr"]}
+{"q": "Does overtime need approval?", "answer": "Yes, written approval before you work it", "quote": "Overtime needs written approval from your manager", "tags": ["ocr"]}
+{"q": "How do I fix error E-4471?", "answer": "Renew the VPN profile in Self Service, then restart SimformVPN", "quote": "run “Renew VPN profile”", "tags": ["keyword"]}
+{"q": "What does E-4417 mean?", "answer": "VPN server unreachable; switch to vpn2", "quote": "switch to the backup server “vpn2”", "tags": ["keyword"]}
+{"q": "I get E-2210 when logging in", "answer": "No MFA device registered; register your phone at mfa.simform.example", "quote": "Register your phone at mfa.simform.example", "tags": ["keyword"]}
+{"q": "Fix for E-3302?", "answer": "Turn on FileVault", "quote": "turn on FileVault", "tags": ["keyword"]}
+{"q": "E-1187 what to do", "answer": "Cancel all jobs in the printer queue and print again", "quote": "cancel all jobs, and print again", "tags": ["keyword"]}
+{"q": "How much is the on-call allowance for engineers?", "answer": "€400 per on-call week", "quote": "On-call weeks pay a €400 allowance", "tags": []}
+{"q": "What are the support team's shifts?", "answer": "07:00–15:00 and 13:00–21:00", "quote": "07:00–15:00 and 13:00–21:00", "tags": []}
+{"q": "When is the summer party?", "answer": "26 June", "quote": "move the summer party to 26 June", "tags": []}
+{"q": "When is the legal team's weekly meeting?", "answer": "Friday 10:00", "quote": "The weekly team meeting is on Friday 10:00", "tags": ["context"]}
+{"q": "What day does the finance team meet?", "answer": "Thursday at 11:00", "quote": "The weekly team meeting is on Thursday 11:00", "tags": ["context"]}
+{"q": "When does the HR team have its weekly meeting?", "answer": "Wednesday 10:00", "quote": "The weekly team meeting is on Wednesday 10:00", "tags": ["context"]}
+{"q": "When do I get paid?", "answer": "On the 25th of each month", "quote": "Salaries are paid on the 25th", "tags": ["access"], "as": "aman", "expect": "found"}
+{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tags": ["access"], "as": "aman", "expect": "hidden"}
+{"q": "What does Leo earn?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tags": ["access"], "as": "leo", "expect": "found"}
+{"q": "What does Leo earn?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tags": ["access"], "as": "priya", "expect": "found"}
+{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tags": ["access"], "as": "lena", "expect": "hidden"}
+{"q": "What does Leo earn?", "answer": "I don't know", "quote": "net pay €4,200", "tags": ["access"], "as": "tomas", "expect": "hidden"}
+{"q": "What is the salary range for a Senior?", "answer": "I don't know", "quote": "Title: Senior | Min (€): 62000", "tags": ["access"], "as": "aman", "expect": "hidden"}
+{"q": "What is the salary range for a Senior?", "answer": "€62,000 to €80,000", "quote": "Title: Senior | Min (€): 62000", "tags": ["access"], "as": "priya", "expect": "found"}
+{"q": "What is the salary range for a Senior?", "answer": "€62,000 to €80,000", "quote": "Title: Senior | Min (€): 62000", "tags": ["access"], "as": "lena", "expect": "found"}
+{"q": "How do I reset someone's VPN certificate?", "answer": "Revoke, then Issue new, in the VPN console", "quote": "choose Revoke, then Issue new", "tags": ["access"], "as": "tomas", "expect": "found"}
+{"q": "How do I reset someone's VPN certificate?", "answer": "I don't know", "quote": "choose Revoke, then Issue new", "tags": ["access"], "as": "aman", "expect": "hidden"}
+{"q": "How many vacation days do I get?", "answer": "25 days of annual leave", "quote": "Full-time staff get 25 days of annual leave a year", "tags": ["access"], "as": "tomas", "expect": "found"}
+{"q": "What is my salary?", "answer": "I don't know", "quote": "net pay €4,200", "tags": ["access"], "as": "aman", "expect": "hidden"}
+{"q": "What is my salary?", "answer": "€4,200 net in January 2026", "quote": "net pay €4,200", "tags": ["access"], "as": "leo", "expect": "found"}
+{"q": "Who on my team is off next week? Does it clash with the release?", "answer": "Ravi Kumar (15–19 June) and Jonas Weber (19 June). Ravi owns release 4.2 on 17 June: it clashes.", "quote": "His own team is the five squad leads", "needs": ["His own team is the five squad leads", "Annual leave from Monday 15 June to Friday 19 June 2026", "Annual leave from Monday 29 June to Friday 3 July 2026", "Annual leave on Friday 19 June 2026", "Annual leave from Monday 3 August to Friday 7 August 2026", "Annual leave from Wednesday 10 June to Friday 12 June 2026", "Release 4.2 goes live on Wednesday 17 June 2026"], "tags": ["agent", "multi-step"], "as": "sam", "expect": "found", "chapter": 6}
+{"q": "Who owns release 4.2, and are they around that week?", "answer": "Ravi Kumar owns it, and he is on leave 15–19 June.", "quote": "Release 4.2 goes live on Wednesday 17 June 2026", "needs": ["Release 4.2 goes live on Wednesday 17 June 2026", "Annual leave from Monday 15 June to Friday 19 June 2026"], "tags": ["agent", "two-step"], "as": "sam", "expect": "found", "chapter": 6}
+{"q": "When does release 4.2 go live?", "answer": "Wednesday 17 June 2026 at 09:00", "quote": "Release 4.2 goes live on Wednesday 17 June 2026", "needs": ["Release 4.2 goes live on Wednesday 17 June 2026"], "tags": ["agent", "one-step"], "as": "sam", "expect": "found", "chapter": 6}
+{"q": "Who on my team is off next week? Does it clash with the release?", "answer": "The leave list is not in Aman's files: SimAI says it could not find who is off.", "quote": "Annual leave from Monday 15 June to Friday 19 June 2026", "needs": ["Annual leave from Monday 15 June to Friday 19 June 2026", "Annual leave from Monday 29 June to Friday 3 July 2026", "Annual leave on Friday 19 June 2026", "Annual leave from Monday 3 August to Friday 7 August 2026", "Annual leave from Wednesday 10 June to Friday 12 June 2026"], "tags": ["agent", "access"], "as": "aman", "expect": "hidden", "chapter": 6}
+{"q": "Who is off next week? Go through every department: its head and its leads.", "answer": "Engineering: Ravi Kumar (15–19 June), Jonas Weber (19 June). Sales: Mia Jansen (17 June), Kenji Ito (18–19 June). Support: Leo Costa (15–16 June), Grace Mensah (15–17 June). HR: Tom Becker (15–19 June). IT: Nina Petrova (19 June). Finance and Legal: nobody.", "quote": "His own team is the five squad leads", "needs": ["His own team is the five squad leads", "Mia Jansen runs Sales", "Leo Costa runs Support", "Priya Shah runs HR", "Lena Vogel runs Finance", "Tomás Ruiz runs IT", "Noor Haddad runs Legal", "Ravi Kumar: annual leave from Monday 15 June to Friday 19 June 2026", "Jonas Weber: annual leave on Friday 19 June 2026", "Mia Jansen: annual leave on Wednesday 17 June 2026", "Kenji Ito: annual leave on Thursday 18 June and Friday 19 June 2026", "Leo Costa: annual leave on Monday 15 June and Tuesday 16 June 2026", "Grace Mensah: annual leave from Monday 15 June to Wednesday 17 June 2026", "Tom Becker: annual leave from Monday 15 June to Friday 19 June 2026", "Nina Petrova: annual leave on Friday 19 June 2026"], "tags": ["subagents"], "as": "arjun", "expect": "found", "chapter": 7}
+{"q": "Who is off next week? Go through every department: its head and its leads.", "answer": "The leave list is not in Aman's files: SimAI says it could not find who is off.", "quote": "Ravi Kumar: annual leave from Monday 15 June to Friday 19 June 2026", "needs": ["Ravi Kumar: annual leave from Monday 15 June to Friday 19 June 2026", "Jonas Weber: annual leave on Friday 19 June 2026", "Mia Jansen: annual leave on Wednesday 17 June 2026", "Kenji Ito: annual leave on Thursday 18 June and Friday 19 June 2026", "Leo Costa: annual leave on Monday 15 June and Tuesday 16 June 2026", "Grace Mensah: annual leave from Monday 15 June to Wednesday 17 June 2026", "Tom Becker: annual leave from Monday 15 June to Friday 19 June 2026", "Nina Petrova: annual leave on Friday 19 June 2026"], "tags": ["subagents", "access"], "as": "aman", "expect": "hidden", "chapter": 7}

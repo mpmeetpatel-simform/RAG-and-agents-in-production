@@ -14,10 +14,10 @@ export const PHASES = [
   { n: 1, name: 'SimAI v1', desc: 'Basic RAG over HR’s files: read, cut, find, answer with sources' },
   { n: 2, name: 'Scale', desc: 'SimAI for the whole company: thousands of files, indexed in the background' },
   { n: 3, name: 'Access', desc: 'SimAI v3: answers only from what the person asking may see' },
-  { n: 4, name: 'Agents', desc: 'SimAI v4: an LLM that picks its own searches' },
+  { n: 4, name: 'Agents', desc: 'SimAI v4–v5: an LLM that picks its own searches, and hands work to helper agents' },
 ];
 // Which phase each chapter belongs to (index 0 = chapter 1).
-const PHASE_OF = [0, 0, 1, 2, 3, 4];
+const PHASE_OF = [0, 0, 1, 2, 3, 4, 4];
 
 // input: what the script reads from the command line, with its default (shown as a labelled box).
 // manual: why this step waits for a press of Run (slow, or it changes data). Other steps run as soon as they're opened.

@@ -33,8 +33,8 @@ export const reset = () => sql.unsafe(`drop schema if exists ${SCHEMA} cascade`)
 export const person = (id: string) => people(6).find(p => p.id === id);
 
 /** One search, as `keys`: chapter 5's v3 search (the WHERE in the code, the guard in the database) on chapter 6's table. */
-export async function searchFiles(query: string, keys: string[]): Promise<Found[]> {
-  return searchPostgres(await embedQuery(query), keys, { schema: SCHEMA });
+export async function searchFiles(query: string, keys: string[], schema = SCHEMA): Promise<Found[]> {
+  return searchPostgres(await embedQuery(query), keys, { schema });
 }
 
 /** SimAI v3's answer, from the pages one search found. */
@@ -48,7 +48,7 @@ export async function oneSearch(question: string, who: Person) {
 
 /** SimAI's rules. They never change, so they go first; what changes (the day, who is asking) goes last. */
 export const RULES = `You answer questions from Simform employees, using Simform's files.
-- You have one tool, search_files. It searches the files the person asking may open, and returns the 5 closest pages.
+- search_files searches the files the person asking may open, and returns the 5 closest pages.
 - First work out which facts the answer needs. Then search for each one on its own: one person or one thing per search.
   A search returns only 5 pages, so a search with five names in it finds some of them and misses the rest.
 - Use what one search found to decide the next. Search as often as you need.
@@ -63,8 +63,8 @@ export const RULES = `You answer questions from Simform employees, using Simform
 export const instructions = (who: Pick<Person, 'name' | 'team'>, today = TODAY) => `${RULES}\n- Today is ${today}.${askedBy(who)}`;
 
 /** The one tool: search_files, run as `keys`. Every page any search returns gets one number for the whole run
- *  (kept in `pages`), so the answer can cite them all. */
-export function filesTool(keys: string[], pages: Found[] = []): Tool {
+ *  (kept in `pages`), so the answer can cite them all. `schema`: whose table to search (chapter 7 has its own, ch07). */
+export function filesTool(keys: string[], pages: Found[] = [], schema = SCHEMA, label = covers): Tool {
   const numberOf = (h: Found) => {
     let i = pages.findIndex(p => p.path === h.path && p.heading === h.heading);
     if (i < 0) i = pages.push(h) - 1;
@@ -74,8 +74,8 @@ export function filesTool(keys: string[], pages: Found[] = []): Tool {
     name: 'search_files', description: 'Search Simform\'s files (only those the person asking may open). Returns the 5 closest pages, numbered.',
     input: { query: 'what to look for: a few words, one fact at a time' },
     run: async ({ query }) => {
-      const hits = await searchFiles(query!, keys);
-      const numbered = hits.map(h => ({ n: numberOf(h), path: h.path, title: h.title, heading: h.heading, content: h.content, score: h.score, covers: covers(h) }));
+      const hits = await searchFiles(query!, keys, schema);
+      const numbered = hits.map(h => ({ n: numberOf(h), path: h.path, title: h.title, heading: h.heading, content: h.content, score: h.score, covers: label(h) }));
       return { show: numbered, forLlm: numbered.map(h => `[${h.n}] ${h.heading}\n${h.content}`).join('\n\n') || 'Nothing found.' };
     },
   };

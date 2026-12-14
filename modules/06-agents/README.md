@@ -61,4 +61,4 @@ agentic-rag
 simai 6
 ```
 
-SimAI is **v4**: it answers questions that need several lookups. Then Tomás's team asks about error **E-4417**, the VPN server. The right page comes first, but **E-4471** (an expired certificate) is only **0.03** behind it. To a search by meaning, two codes with the same digits look almost the same.
+SimAI is **v4**: it answers questions that need several lookups. Then Arjun asks it about **every** department: “Who is off next week? Go through every department: its head and its leads.” That's 7 departments and 25 people: about **33 lookups**, for one agent with 6 steps.

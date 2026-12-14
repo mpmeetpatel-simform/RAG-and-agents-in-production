@@ -53,8 +53,6 @@ kbd { font: 500 10.5px "JetBrains Mono", monospace; color: var(--muted-foregroun
 /* ---------- Sidebar ---------- */
 .sidebar { background: var(--sidebar); display: flex; flex-direction: column; padding: 8px 6px; font-size: 13px; min-height: 0; }
 .side-scroll { flex: 1; overflow-y: auto; min-height: 0; }
-.brand { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 10px; font-weight: 600; }
-.brand span { display: flex; gap: 8px; align-items: center; }
 .row { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; width: 100%; }
 .row:hover, .row.active { background: var(--sidebar-selection); }
 .row .end { margin-left: auto; }
@@ -157,18 +155,6 @@ tr.cur td { color: var(--foreground); font-weight: 600; }
 .cellbar { display: flex; align-items: center; gap: 10px; }
 .meter { width: 96px; height: 4px; border-radius: 4px; background: var(--muted); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--foreground); opacity: .75; }
-
-/* ---------- Course map ---------- */
-.map { padding: 48px 0 120px; }
-.map h1 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 6px; }
-.phase-list { margin-top: 28px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.prow { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--border); width: 100%; }
-.prow:first-child { border-top: 0; }
-.prow:hover { background: color-mix(in oklch, var(--foreground) 2.5%, transparent); }
-.prow .pn { font: 500 12px "JetBrains Mono", monospace; color: var(--muted-foreground); }
-.prow .pt { font-weight: 600; }
-.prow .pd { color: var(--muted-foreground); font-size: 13px; }
-.prow .end { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: 12px; }
 
 /* ---------- Try it (chat) ---------- */
 .user-bubble { display: flex; justify-content: flex-end; margin: 24px 0; }
@@ -665,3 +651,20 @@ pre.sql-box { margin: 4px 0; padding: 8px 10px; background: var(--code); border:
 /* Plain links (search results, setup notes): the text's own colour, underlined, so they read on any background. */
 a:not(.btn) { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 2px; }
 a:not(.btn):hover { text-decoration-color: currentColor; }
+
+/* ---------- Playground layout: intro, labelled rows, Try chips, More ---------- */
+.pg-intro { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; }
+.pg-intro b { font-weight: 600; }
+.pg-field { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; }
+.pg-label { color: var(--muted-foreground); font-size: 12px; line-height: 30px; }
+.pg-value { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.pg-value > form { width: 100%; }
+.pg-hint { font-size: 12px; color: var(--muted-foreground); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pg-tries { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.pg-tries .btn.on { background: var(--muted); }
+.pg-trythis { display: grid; gap: 6px; font-size: 13px; }
+.pg-trythis ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted-foreground); }
+.pg-trythis ol b { color: var(--foreground); font-weight: 500; }
+.pg-more-body { display: grid; gap: 10px; padding: 8px 0 0 20px; }
+.pg-value .seg { flex-wrap: wrap; max-width: 100%; }
+.pg-value .seg button { white-space: nowrap; }

@@ -3,7 +3,7 @@
 //   Redis       keys “ch04:…”, BullMQ's queues included (“ch04:index:wait”; BullMQ's default prefix is “bull”)
 //   files       data/large/ch04/
 // So a chapter can be looked at, reset or deleted without touching another: everything it owns starts with its id.
-//   Postgres    schema “ch05” (chapter 5), “ch06” (chapter 6), and “ch03”, “ch04”: the Playground's copy of those chapters' Qdrant chunks
+//   Postgres    schema “ch05” (chapter 5), “ch06” (chapter 6), “ch07” (chapter 7), and “ch03”, “ch04”: the Playground's copy of those chapters' Qdrant chunks
 import { join } from 'node:path';
 
 export type Space = {
@@ -23,3 +23,4 @@ export const CH3 = space(3);
 export const CH4 = space(4);
 export const CH5 = space(5);
 export const CH6 = space(6);
+export const CH7 = space(7);

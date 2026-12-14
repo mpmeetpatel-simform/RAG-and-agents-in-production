@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "rag-lab",
+      "name": "rag-and-agents-in-production",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
         "app"

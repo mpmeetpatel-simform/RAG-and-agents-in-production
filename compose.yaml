@@ -1,7 +1,7 @@
 # The containers the course needs (the models run on your Mac with llama-server).
 # Start and stop them on the app's Setup page.
 # Fixed project name, so renaming the folder keeps the same database volume.
-name: rag-basics-to-production
+name: rag-and-agents-in-production
 services:
   qdrant:
     # The vector database for basic RAG (chapter 3): stores each chunk's vector and finds the nearest.
@@ -18,6 +18,14 @@ services:
       POSTGRES_PASSWORD: rag
       POSTGRES_DB: rag
     volumes: [pgvector_data:/var/lib/postgresql]
+
+  pgweb:
+    # A web page to browse the Postgres tables: http://localhost:8081. Start with: podman compose up -d pgweb
+    image: docker.io/sosedoff/pgweb:latest
+    ports: ["8081:8081"]
+    command: ["pgweb", "--bind=0.0.0.0", "--listen=8081", "--url=postgres://rag:rag@postgres:5432/rag?sslmode=disable"]
+    depends_on: [postgres]
+    restart: always
 
   redis:
     # The job queue for background workers (chapter 4): BullMQ keeps its queues here

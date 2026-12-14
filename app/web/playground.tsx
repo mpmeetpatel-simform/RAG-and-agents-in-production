@@ -5,20 +5,23 @@
 //   5 · Who can see what   log in as someone; Qdrant and Postgres answer side by side, filter and guard on or off (pg5.tsx)
 //   6 · Web agent          the smallest agent: an LLM, a web search, a loop (pg6.tsx)
 //   6 · Agentic RAG        SimAI v4: the agent searches Simform's files as the person logged in (pg6.tsx)
+//   7 · Subagents          SimAI v5: a main agent hands each part to a helper agent (pg7.tsx)
 import { Copy, Pencil, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Chat, type Chapter, type Hit, type useChat } from './chat.tsx';
 import { post, Range, Seg } from './viz/kit.tsx';
 import { AccessPlayground } from './pg5.tsx';
 import { AgenticPlayground, WebAgentPlayground } from './pg6.tsx';
+import { TeamPlayground } from './pg7.tsx';
 
 type Chats = Record<Chapter, ReturnType<typeof useChat>>;
-export type Tab = Chapter | 5 | 'web' | 'rag';
+export type Tab = Chapter | 5 | 'web' | 'rag' | 'team';
 
 export function Playground({ chapter, chats, onSource }: { chapter: Tab; chats: Chats; onSource: (hit: Hit, n: number) => void }) {
   if (chapter === 5) return <AccessPlayground />;
   if (chapter === 'web') return <WebAgentPlayground />;
   if (chapter === 'rag') return <AgenticPlayground />;
+  if (chapter === 'team') return <TeamPlayground />;
   if (chapter === 3) return <Chat key={3} chat={chats[3]} onSource={onSource} />;
   return (
     <div className="pg4">
@@ -28,7 +31,7 @@ export function Playground({ chapter, chats, onSource }: { chapter: Tab; chats: 
   );
 }
 
-export const PLAYGROUNDS: [string, string][] = [['3', '3 · Basic RAG'], ['4', '4 · Job queues'], ['5', '5 · Who can see what'], ['web', '6 · Web agent'], ['rag', '6 · Agentic RAG']];
+export const PLAYGROUNDS: [string, string][] = [['3', '3 · Basic RAG'], ['4', '4 · Job queues'], ['5', '5 · Who can see what'], ['web', '6 · Web agent'], ['rag', '6 · Agentic RAG'], ['team', '7 · Subagents']];
 const toTab = (v: string) => (/^\d+$/.test(v) ? Number(v) : v) as Tab;
 export const PlaygroundPicker = ({ chapter, onChange }: { chapter: Tab; onChange: (c: Tab) => void }) =>
   <Seg value={String(chapter)} options={PLAYGROUNDS} onChange={v => onChange(toTab(v))} />;

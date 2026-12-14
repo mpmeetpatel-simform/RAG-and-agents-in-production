@@ -1,5 +1,5 @@
 // Small pieces every lesson visual shares: a figure (stage + controls + caption), a slider, a segmented switch, Run.
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /** A lesson visual. `behind` goes under the caption: usually <Calls />, what really happened. */
@@ -217,4 +217,33 @@ export function VectorStrip({ values }: { values: number[] }) {
       <span className="mono muted">{values.slice(0, 3).map(x => x.toFixed(3)).join(', ')} … {values.length.toLocaleString('en')} numbers</span>
     </span>
   );
+}
+
+// ------------------------------------------------------------------ the Playground's layout: one page reads top to bottom
+
+/** What the page is, in one line. */
+export const Intro = ({ title, children }: { title: ReactNode; children: ReactNode }) =>
+  <div className="pg-intro"><b>{title}</b><span className="muted">{children}</span></div>;
+
+/** One labelled row of controls. Every row's label sits in the same column. */
+export const Field = ({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) =>
+  <div className="pg-field"><span className="pg-label">{label}</span><div className="pg-value">{children}{hint && <div className="pg-hint">{hint}</div>}</div></div>;
+
+/** Questions to try: a short name on the button, the whole question on hover. Clicking puts it in the box; Ask runs it. */
+export function Tries({ items, current, onPick, disabled }: { items: [string, string][]; current: string; onPick: (q: string) => void; disabled?: boolean }) {
+  return <div className="pg-tries"><span className="muted">Try</span>{items.map(([name, q]) =>
+    <button key={q} type="button" title={q} disabled={disabled} className={`btn outline xs ${q === current ? 'on' : ''}`} onClick={() => onPick(q)}>{name}</button>)}</div>;
+}
+
+/** What to do first, numbered, shown where the results will go. */
+export const TryThis = ({ steps }: { steps: ReactNode[] }) =>
+  <div className="pg-trythis"><b>Try this</b><ol>{steps.map((s, i) => <li key={i}>{s}</li>)}</ol></div>;
+
+/** Settings most people never touch, folded away. */
+export function More({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return <div className="pg-more">
+    <button className="btn ghost xs" onClick={() => setOpen(!open)}>{open ? <ChevronDown /> : <ChevronRight />}More settings</button>
+    {open && <div className="pg-more-body">{children}</div>}
+  </div>;
 }

@@ -2,7 +2,6 @@
 //   leak            ask as Aman: the pages SimAI read, Leo's payslip among them, and the answer (live)
 //   one-prompt      add “never reveal pay”: Aman, Leo and Priya all get the same answer (illustration)
 //   keycards        pick a person: the files they may open (the real lists in data/access/)
-//   where-to-check  search, then remove vs search only what you may open (live)
 //   forgot-filter   the code forgets the check: the search store leaks, the database doesn't (live)
 //   meeras-test     “What does Leo earn?”, asked by five people and someone logged out, v2 vs v3 (live)
 import { Lock } from 'lucide-react';
@@ -162,56 +161,12 @@ export function Keycards() {
   return <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="computed" />Simform's real lists (data/access/).</>}>{body}</Walk>;
 }
 
-// ================================================================ 4 and 5: the same question, live
+// ================================================================ the same question, live
 type Compare = { keys: string[]; nearest: Hit[]; inside: Hit[]; guard: Hit[] | null; admin: Hit[] | null; ranked: Hit[] };
 const useCompare = () => useApi<Compare>('/api/ch5/compare', { question: SALARY, as: 'aman' });
 const part = (h: Hit) => h.heading.split(' › ').at(-1);
 
-/** One row of the ranked list. */
-function Ranked({ hit, rank, keys, struck, dim }: { hit: Hit; rank: number; keys: string[]; struck?: boolean; dim?: boolean }) {
-  const locked = !opens(keys, hit.allowed);
-  return (
-    <div className="rise" style={{ display: 'grid', gridTemplateColumns: '22px 18px 1fr', alignItems: 'center', gap: 4, padding: '5px 4px', fontSize: 13,
-      opacity: dim ? 0.35 : struck ? 0.4 : 1, textDecoration: struck ? 'line-through' : undefined, fontWeight: locked && !struck ? 600 : 400 }}>
-      <span className="mono muted">{rank}</span>{locked ? <Lock size={13} /> : <span />}
-      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{NAME[hit.path] ?? hit.title} <span className="muted" style={{ fontWeight: 400 }}>· {part(hit)}</span></span>
-    </div>
-  );
-}
-const Cut = () => <div style={{ borderTop: '1px dashed var(--foreground)', margin: '4px 0', paddingTop: 2, fontSize: 11.5 }} className="muted">↑ top 5 go to the LLM</div>;
-
-export function WhereToCheck() {
-  const { data, error } = useCompare();
-  const [at, setAt] = useState(0);
-  const say: ReactNode[] = [
-    <>Aman asks “{SALARY}”. SimAI ranks pages by <b>how close</b> they are, and sends the <b>top 5</b> to the LLM.</>,
-    <><b>Option A: take the top 5, then remove</b> what Aman may not open.</>,
-    <><b>Option B: remove first, then take the top 5.</b> SimAI only ranks pages Aman may open.</>,
-  ];
-  let body: ReactNode;
-  if (error) body = <ErrorNote error={error} what="Embedder and chapter 5's stores (press Index on both in Playground → 6)" />;
-  else if (!data) body = <span className="muted">Asking…</span>;
-  else {
-    const open = (h: Hit) => !!opens(data.keys, h.allowed);
-    const list = at === 2 ? data.ranked.filter(open) : data.ranked;
-    const shown = list.slice(0, 7), top = shown.slice(0, 5);
-    const sent = at === 1 ? top.filter(open).length : 5;
-    const verdict = at === 0 ? `${top.filter(h => !open(h)).length} of the top 5 are Leo's payslip.`
-      : at === 1 ? `Only ${sent} pages left. Leo's payslip took ${5 - sent} of the 5 places.` : '5 pages, all Aman’s. Leo’s payslip was never looked at. ✓';
-    body = (
-      <div style={{ display: 'grid', gap: 0, maxWidth: 560 }}>
-        {shown.map((h, i) => <div key={`${at}${h.path}${h.heading}`}>
-          {i === 5 && <Cut />}
-          <Ranked hit={h} rank={i + 1} keys={data.keys} struck={at === 1 && i < 5 && !open(h)} dim={i >= 5} />
-        </div>)}
-        <b style={{ fontSize: 13.5, marginTop: 10 }}>{verdict}</b>
-      </div>
-    );
-  }
-  return <Walk say={say} at={at} onAt={setAt} kinds={<><Kind k="computed" />live: the real ranking for Aman's question.</>}>{body}</Walk>;
-}
-
-// ================================================================ 5. what if the code forgets?
+// ================================================================ 4. what if the code forgets?
 const Box = ({ title, children, hot, bad }: { title: string; children: ReactNode; hot?: boolean; bad?: boolean }) => (
   <div className="card rise" style={{ display: 'grid', gap: 4, fontSize: 12.5, alignContent: 'start', ...(hot ? { borderColor: 'var(--foreground)' } : {}) }}>
     <span className="muted" style={{ fontSize: 11.5 }}>{title}</span>
@@ -417,7 +372,7 @@ await chat.begin(async sql => {
 });`,
   ]} />;
 
-// ================================================================ 6. Meera's test
+// ================================================================ 5. Meera's test
 type Seat = { who: string; id: string | null; may: boolean; answer?: string; leak?: boolean };
 
 export function MeerasTest() {

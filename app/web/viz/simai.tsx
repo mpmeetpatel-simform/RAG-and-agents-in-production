@@ -8,8 +8,9 @@ const ABILITIES: [chapter: number, what: string, how: string][] = [
   [4, 'Take in every file, every change', 'a job queue in Redis (BullMQ), workers, retries, a failed list; each file stored once, as it is now'],
   [5, 'Answer only from what you may see', 'a list on every file; search only what you may open; the database checks too'],
   [6, 'Look things up step by step', 'an agent: the LLM picks each search, as the person asking, until it can answer'],
+  [7, 'Split a big question between helpers', 'subagents: one helper agent per part, all at once, each as the person asking; only their answers come back'],
 ];
-const STATUS = ['', 'not built yet', 'v0: a pilot that went wrong', 'v1: live in #ask-hr', 'v2: live for the whole company', 'v3: back on, for everyone', 'v4: answers that need several lookups'];
+const STATUS = ['', 'not built yet', 'v0: a pilot that went wrong', 'v1: live in #ask-hr', 'v2: live for the whole company', 'v3: back on, for everyone', 'v4: answers that need several lookups', 'v5: a main agent and its helpers'];
 
 const Dot = ({ on }: { on: boolean }) =>
   <i style={{ width: 8, height: 8, borderRadius: 8, flex: 'none', background: on ? 'var(--success)' : 'transparent', border: on ? 0 : '1px solid var(--border-strong)' }} />;

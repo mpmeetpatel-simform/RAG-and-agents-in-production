@@ -1,6 +1,6 @@
 // Everything the course runs on, and how to start and stop it. The app's Setup page uses this.
 //   Models     → llama-server (llama.cpp) runs the GGUF files LM Studio downloaded
-//   Containers → Podman runs Qdrant, Docling, and later Postgres and Redis (see compose.yaml)
+//   Containers → Podman runs Qdrant, Redis, Postgres and Docling (see compose.yaml)
 //   ChatGPT    → signed in through aisubs (lib/ai.ts)
 import './env.ts';
 import { execFile, spawn } from 'node:child_process';
@@ -18,7 +18,6 @@ const ROOT = join(import.meta.dirname, '..');
 const installed = (cmd: string) => (env.PATH ?? '').split(delimiter).some(dir => dir && existsSync(join(dir, cmd)));
 const MODELS_DIR = (env.MODELS_DIR ?? '~/.lmstudio/models').replace(/^~/, homedir());
 const EMBED_URL = env.EMBED_URL ?? 'http://localhost:8082/v1';
-const RERANK_URL = env.RERANK_URL ?? 'http://localhost:8081';
 export const NEXT_URL = env.NEXT_URL ?? 'http://localhost:8084';
 const QDRANT_URL = env.QDRANT_URL ?? 'http://localhost:6333';
 
@@ -31,10 +30,6 @@ const MODELS = {
   nextWord: {
     file: 'Qwen/Qwen3-0.6B-GGUF/Qwen3-0.6B-Q8_0.gguf', url: NEXT_URL,
     flags: ['-c', '4096'], // a small chat model, only for chapter 2: shows how it picks the next word
-  },
-  reranker: {
-    file: 'DevQuasar/Qwen.Qwen3-Reranker-0.6B-GGUF/Qwen.Qwen3-Reranker-0.6B.Q8_0.gguf', url: RERANK_URL,
-    flags: ['-c', '16384', '-np', '8'], // 8 chunks scored at the same time
   },
 };
 type ModelId = keyof typeof MODELS;
@@ -140,10 +135,6 @@ export const SERVICES = {
     up: () => startContainer('redis', env.REDIS_URL ?? 'redis://localhost:6379'), down: () => stopContainer('redis'),
   },
   search: { name: 'TinyFish', what: 'web search · the tool of chapter 6’s web agent', group: 'Web search', check: async () => !!process.env.TINYFISH_API_KEY?.trim() },
-  reranker: {
-    name: 'Reranker', what: 'Qwen3-Reranker-0.6B · reorders results', group: 'Language models',
-    check: () => ping(`${RERANK_URL}/health`), up: () => startModel('reranker'), down: () => stopModel('reranker'),
-  },
 } satisfies Record<string, Service>;
 
 export type ServiceId = keyof typeof SERVICES;

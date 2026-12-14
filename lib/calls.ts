@@ -15,7 +15,6 @@ export type LlmCall = {
 export type Call = LlmCall | ({ title: string; ms: number } & (
   | { kind: 'embed'; model: string; url: string; texts: string[]; dims: number; vector: number[] }
   | { kind: 'search'; how: string; sql: string; settings: string[]; params: string[]; rows: { title: string; heading: string; score: number }[] }
-  | { kind: 'rerank'; model: string; url: string; options: Record<string, unknown>; prompt: string; scores: { heading: string; yes: number; ms: number }[] }
   | { kind: 'tool'; name: string; input: string; output: string }
   | { kind: 'note'; detail: string }
 ));

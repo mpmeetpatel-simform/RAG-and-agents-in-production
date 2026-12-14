@@ -33,7 +33,7 @@ function publicUrl(url: string): URL {
 async function getPublic(url: string): Promise<Response> {
   let at = publicUrl(url);
   for (let hop = 0; hop <= 5; hop++) {
-    const res = await fetch(at, { redirect: 'manual', headers: { 'user-agent': 'RAG-Lab course agent' }, signal: AbortSignal.timeout(15_000) });
+    const res = await fetch(at, { redirect: 'manual', headers: { 'user-agent': 'RAG-and-agents course agent' }, signal: AbortSignal.timeout(15_000) });
     const next = res.headers.get('location');
     if (res.status < 300 || res.status >= 400 || !next) return res;
     at = publicUrl(new URL(next, at).href);

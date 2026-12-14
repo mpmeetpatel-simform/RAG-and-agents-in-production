@@ -8,15 +8,9 @@ export type Table = { name: string; rows: number; rls: boolean; columns: Column[
 
 const KIND: Record<string, string> = { hnsw: 'Fast vector search (HNSW) on', ivfflat: 'Fast vector search (IVFFlat) on', btree: 'Fast lookup by', gin: 'Fast lookup by' };
 
-// The database grows as the course goes on. A step shows it as it is at that step's module, so chapter 3 sees
-// the 2 tables it made, not the columns that later chapters add.
-const ADDED_IN: Record<string, number> = {
-  ingest_files: 5, boilerplate: 8, traces: 10, quarantine: 10,
-  'chunks.tenant': 6, 'chunks.groups': 6, 'chunks.rls': 6, 'chunks.context': 9,
-  'documents.tenant': 6, 'documents.groups': 6, 'documents.version': 5, 'documents.status': 5,
-  chunks_hnsw: 8, chunks_ivf: 8, chunks_tenant: 6, documents_path_version: 5, documents_one_current: 5, chunks_fts: 9,
-};
-const at = (upto: number, name: string) => (ADDED_IN[name] ?? 0) <= upto;
+// Each chapter keeps its tables in its own schema (lib/space.ts): ch05, ch06, ch07, and the Playground's copies ch03, ch04.
+// A step shows only the schemas of its chapter and the ones before it.
+const at = (upto: number, name: string) => Number(name.match(/^ch(\d\d)\./)?.[1] ?? 0) <= upto;
 
 /** The course's own tables, in every schema: chapter 5 keeps its tables in schema ch05 (lib/space.ts).
  *  A table outside public is named with its schema: “ch05.chunks”. `ref` is the name, quoted, ready for SQL. */
@@ -48,16 +42,16 @@ export async function dbSnapshot(upto = 99): Promise<{ tables: Table[]; extensio
   const out: Table[] = [];
   for (const t of tables.filter(t => at(upto, t.name))) {
     const [{ n }] = await sql.unsafe(`select count(*)::int as n from ${t.ref}`);
-    const cols: Column[] = columns.filter((c: { oid: number }) => c.oid === t.oid).filter((c: { name: string }) => at(upto, `${t.name}.${c.name}`)).map((c: { name: string; type: string }) => ({ name: c.name, type: c.type }));
+    const cols: Column[] = columns.filter((c: { oid: number }) => c.oid === t.oid).map((c: { name: string; type: string }) => ({ name: c.name, type: c.type }));
     for (const k of keys.filter((k: { oid: number }) => k.oid === t.oid)) {
       // "PRIMARY KEY (id)" or "FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE"
       const names = (k.def.match(/KEY \(([^)]+)\)/)?.[1] ?? '').split(',').map((s: string) => s.trim());
       const ref = k.def.match(/REFERENCES (\w+)/)?.[1];
       for (const c of cols) if (names.includes(c.name)) Object.assign(c, k.type === 'p' ? { key: 'pk' } : { key: 'fk', ref });
     }
-    const idx = indexes.filter((i: { oid: number; name: string }) => i.oid === t.oid && !/_pkey$/.test(i.name) && at(upto, i.name))
+    const idx = indexes.filter((i: { oid: number; name: string }) => i.oid === t.oid && !/_pkey$/.test(i.name))
       .map((i: { name: string; def: string }) => ({ name: i.name, kind: describeIndex(i.def) }));
-    out.push({ name: t.name, rows: n, rls: t.rls && at(upto, `${t.name}.rls`), columns: cols, indexes: idx });
+    out.push({ name: t.name, rows: n, rls: t.rls, columns: cols, indexes: idx });
   }
   return { tables: out, extensions };
 }
@@ -90,7 +84,7 @@ export async function sampleRows(table: string, upto = 99, o: { offset?: number;
     const s = typeof v === 'object' ? JSON.stringify(v) : String(v);
     return o.full || s.length <= 160 ? s : `${s.slice(0, 157)}…`;
   };
-  const columns = rows.length ? Object.keys(rows[0]).filter(c => at(upto, `${table}.${c}`)) : [];
+  const columns = rows.length ? Object.keys(rows[0]) : [];
   return { columns, rows: rows.map((r: Record<string, unknown>) => columns.map(c => show(r[c]))) };
 }
 

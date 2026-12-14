@@ -4,4 +4,5 @@ simform/salary-bands-2026.xlsx,role:hr role:finance
 drive/it/admin-runbook.md,role:admin
 simform/*,role:employee
 engineering/*,role:employee
+departments/*,role:employee
 peoplehub/*,role:manager role:hr

@@ -35,7 +35,7 @@ const PAGE = 10;
 type Opts = { pick?: string; text?: string; offset?: number };
 
 /** A llama-server: which model file, how much text at once, and (for embedders) a text to turn into numbers. */
-async function model(id: 'embedder' | 'nextWord' | 'reranker', text?: string): Promise<Live> {
+async function model(id: 'embedder' | 'nextWord', text?: string): Promise<Live> {
   const base = MODEL_URLS[id].replace(/\/v1$/, '');
   const props = await get<{ model_path?: string; total_slots?: number; build_info?: string; default_generation_settings?: { n_ctx?: number } }>(`${base}/props`);
   const facts: [string, string][] = [
@@ -184,14 +184,14 @@ const api = async (): Promise<Live> => ({ facts: [['address', `http://localhost:
 
 export const BUILT_IN = {
   readers: { name: 'File readers', what: 'unpdf · mammoth · htmlparser2 · xlsx', group: 'Parsing', needs: undefined },
-  api: { name: 'RAG Lab API', what: 'this app’s own endpoints', group: 'API', needs: undefined },
+  api: { name: 'Course app API', what: 'this app’s own endpoints', group: 'API', needs: undefined },
   bullmq: { name: 'BullMQ', what: 'job queues · waiting, running, done, failed', group: 'Job queue', needs: 'redis' },
 } as const satisfies Record<string, { name: string; what: string; group: string; needs?: ServiceId }>;
 export type LiveId = ServiceId | keyof typeof BUILT_IN;
 
 export async function live(id: LiveId, opts: Opts = {}): Promise<Live> {
   switch (id) {
-    case 'embedder': case 'nextWord': case 'reranker': return model(id, opts.text);
+    case 'embedder': case 'nextWord': return model(id, opts.text);
     case 'qdrant': return qdrant(opts);
     case 'postgres': return postgres(opts);
     case 'redis': return redis();
