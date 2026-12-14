@@ -27,7 +27,7 @@ The code above, running: **web_search** (TinyFish, a search API) and **read_page
 web-agent
 ```
 
-- This is **not SimAI**: it answers from the open web. Try your own questions in **Playground → 7 · Web agent**.
+- This is **not SimAI**: it answers from the open web. Try your own questions in **Playground → Web agent**.
 
 ## Sam asks
 

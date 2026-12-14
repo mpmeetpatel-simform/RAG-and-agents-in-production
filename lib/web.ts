@@ -29,9 +29,21 @@ function publicUrl(url: string): URL {
   return u;
 }
 
+/** GET a public page. Redirects are followed by hand, so each hop is checked too: a public link must not bounce to localhost. */
+async function getPublic(url: string): Promise<Response> {
+  let at = publicUrl(url);
+  for (let hop = 0; hop <= 5; hop++) {
+    const res = await fetch(at, { redirect: 'manual', headers: { 'user-agent': 'RAG-Lab course agent' }, signal: AbortSignal.timeout(15_000) });
+    const next = res.headers.get('location');
+    if (res.status < 300 || res.status >= 400 || !next) return res;
+    at = publicUrl(new URL(next, at).href);
+  }
+  throw new Error('Too many redirects.');
+}
+
 /** A page's text, cut to `max` characters (about a thousand words): enough to answer from, small enough to send back. */
 export async function readPage(url: string, max = 6000): Promise<{ title: string; text: string }> {
-  const res = await fetch(publicUrl(url), { headers: { 'user-agent': 'RAG-Lab course agent' }, signal: AbortSignal.timeout(15_000) });
+  const res = await getPublic(url);
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   const type = res.headers.get('content-type') ?? '';
   if (!/html|text/.test(type)) throw new Error(`Not a web page (${type || 'unknown type'}).`);
@@ -43,7 +55,8 @@ export async function readPage(url: string, max = 6000): Promise<{ title: string
 
 // ------------------------------------------------------------------ the web agent: these two tools, and its instructions
 
-export const WEB_SYSTEM = `You answer questions by searching the web.
+/** Built on each run, so a server left running for days still tells the LLM the right date. */
+export const webSystem = () => `You answer questions by searching the web.
 - Use web_search to find pages. Use read_page when the snippets are not enough.
 - Search again with different words if the results don't answer the question.
 - Answer only from what the tools returned, not from memory. Put the link after each fact.

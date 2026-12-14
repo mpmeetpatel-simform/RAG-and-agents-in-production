@@ -5,7 +5,7 @@
 // The lesson's visuals (viz/agents.tsx) use the same pieces.
 import { ChevronDown, ChevronRight, LoaderCircle, Square } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Range, Seg } from './viz/kit.tsx';
+import { postLines, Range, Seg } from './viz/kit.tsx';
 
 // ------------------------------------------------------------------ the run: events streamed from the server (lib/agent.ts)
 
@@ -59,18 +59,7 @@ export function useAgent() {
     const ctl = (stop.current = new AbortController());
     setEvents([]); setBusy(true);
     try {
-      const res = await fetch(url, { method: 'POST', body: JSON.stringify(body), signal: ctl.signal });
-      if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      let rest = '';
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        const lines = (rest + value).split('\n');
-        rest = lines.pop()!;
-        const got = lines.filter(Boolean).map(l => JSON.parse(l) as Ev);
-        if (got.length) setEvents(prev => [...prev, ...got]);
-      }
+      await postLines<Ev>(url, body, ctl.signal, got => setEvents(prev => [...prev, ...got]));
     } catch (e) {
       if (!ctl.signal.aborted) setEvents(prev => [...prev, { type: 'error', error: (e as Error).message }]);
     }

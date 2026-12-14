@@ -6,7 +6,7 @@ import { getRequestListener } from '@hono/node-server';
 import react from '@vitejs/plugin-react';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
@@ -26,9 +26,8 @@ import { allowedFor, chapterFiles, keysOf, maySee, people, rules } from '../lib/
 import { answer } from '../lib/answer.ts';
 import * as ch6 from '../lib/agentic.ts';
 import { runAgent, type AgentEvent } from '../lib/agent.ts';
-import { hasSearchKey, WEB_SYSTEM, WEB_TOOLS } from '../lib/web.ts';
+import { hasSearchKey, webSystem, WEB_TOOLS } from '../lib/web.ts';
 import * as ch7 from '../lib/harness.ts';
-import { writeFile } from 'node:fs/promises';
 import { LARGE, noorsUpload } from '../data/make-legal.ts';
 import { PHASES, readCourse, readModule, ROOT, stepPath } from './course.ts';
 import { dbSnapshot, queueSnapshot, sampleRows } from './inspect.ts';
@@ -236,7 +235,7 @@ async function oneSearch6(question: string, who: NonNullable<ReturnType<typeof c
   send({ type: 'result', step: 0, id: 'one', tool: 'search_files', ms: Math.round(performance.now() - t),
     show: hits.map((h, i) => ({ n: i + 1, path: h.path, title: h.title, heading: h.heading, content: h.content, score: h.score, covers: ch6.covers(h) })) });
   send({ type: 'step', step: 1, messages: 1 });
-  const { text } = await ch6.oneSearch(question, who);
+  const text = await ch6.answerFrom(question, hits, who);
   send({ type: 'text', step: 1, delta: text });
   send({ type: 'done', text, steps: 1, calls: 1, ms: Math.round(performance.now() - t), stopped: false });
 }
@@ -364,13 +363,13 @@ const api = router({
   } },
   '/api/ch6': async () => json({
     people: ch6.people6(), chunks: await ch6.count(), searchKey: hasSearchKey(), today: ch6.TODAY, question: ch6.SAMS_QUESTION, needed: ch6.NEEDED,
-    webSystem: WEB_SYSTEM, webTools: WEB_TOOLS.map(({ name, description, input }) => ({ name, description, input })),
+    webSystem: webSystem(), webTools: WEB_TOOLS.map(({ name, description, input }) => ({ name, description, input })),
   }),
   '/api/ch6/index': { POST: async () => { try { return json({ chunks: await ch6.index() }); } catch (e) { return fail(e, 503); } } },
   '/api/ch6/reset': { POST: async () => { try { await ch6.reset(); return json({ ok: true }); } catch (e) { return fail(e, 503); } } },
   '/api/ch6/web': { POST: async req => {
     const { question, maxSteps } = await req.json();
-    return ndjson(async send => { await runAgent({ system: WEB_SYSTEM, question: String(question), tools: WEB_TOOLS, maxSteps: steps(maxSteps), onEvent: send }); });
+    return ndjson(async send => { await runAgent({ system: webSystem(), question: String(question), tools: WEB_TOOLS, maxSteps: steps(maxSteps), onEvent: send }); });
   } },
   // mode “one”: SimAI v3, one search. mode “agent”: SimAI v4. `as`: who is logged in (their keys never come from the browser).
   '/api/ch6/rag': { POST: async req => {

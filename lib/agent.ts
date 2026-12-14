@@ -40,13 +40,12 @@ const schemaOf = (t: Tool) => jsonSchema<Record<string, string>>({
  *  with what it has: an agent that never stops would cost money forever.
  *  Chapter 7: `system` may be a function, built again before every step; `cacheKey` asks the provider to reuse
  *  the start of a prompt it has seen (its prompt cache). */
-export async function runAgent(o: { system: string | ((step: number) => string); question: string; tools: Tool[]; maxSteps?: number; onEvent?: (e: AgentEvent) => void; title?: string; cacheKey?: string }) {
+export async function runAgent(o: { system: string | ((step: number) => string); question: string; tools: Tool[]; maxSteps?: number; onEvent?: (e: AgentEvent) => void; cacheKey?: string }) {
   const { question, tools, maxSteps = 6, onEvent = () => {}, cacheKey } = o;
   const systemAt = (step: number) => (typeof o.system === 'function' ? o.system(step) : o.system);
-  const system = systemAt(1);
   const started = performance.now();
   const { model, account } = await chatModel(); // one account for the whole run: its thinking goes back to it, encrypted
-  onEvent({ type: 'start', question, system, tools: tools.map(({ name, description, input }) => ({ name, description, input })), maxSteps, model: model.modelId });
+  onEvent({ type: 'start', question, system: systemAt(1), tools: tools.map(({ name, description, input }) => ({ name, description, input })), maxSteps, model: model.modelId });
 
   const messages: ModelMessage[] = [{ role: 'user', content: question }];
   let calls = 0, text = '';

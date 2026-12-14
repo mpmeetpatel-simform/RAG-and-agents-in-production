@@ -1,14 +1,14 @@
 // ④ SimAI v5
 // Chapter 6's agent inside the harness, asked as Leo: once with the search working, once with Postgres down.
 //
-// Needs: chapter 6's index (Playground → 7 · Agentic RAG → Index), the Embedder, Postgres and ChatGPT.
+// Needs: chapter 6's index (Playground → 6 · Agentic RAG → Index), the Embedder, Postgres and ChatGPT.
 import { needChat } from '../../lib/ai.ts';
 import { count, person } from '../../lib/agentic.ts';
 import { simai } from '../../lib/harness.ts';
 
 const question = process.argv.slice(2).join(' ') || 'How many vacation days do I get?';
 await needChat();
-if (!(await count())) { console.log('Chapter 6\'s files are not indexed yet: Playground → 7 · Agentic RAG → Index.'); process.exit(1); }
+if (!(await count())) { console.log('Chapter 6\'s files are not indexed yet: Playground → 6 · Agentic RAG → Index.'); process.exit(1); }
 const leo = person('leo')!;
 
 for (const down of [false, true]) {

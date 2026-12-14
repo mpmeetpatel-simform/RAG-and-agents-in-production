@@ -3,9 +3,8 @@
 //
 // Needs: the Embedder and Qdrant (Docling for the scanned PDF), started on the app's Setup page; ChatGPT for the answer.
 // @manual The first run takes a few minutes: it reads, cuts and embeds 62 files into chapter 5's collection, ch05.
-import { needChat } from '../../lib/ai.ts';
+import { embedQuery, needChat } from '../../lib/ai.ts';
 import { answer } from '../../lib/answer.ts';
-import { embedQuery } from '../../lib/ai.ts';
 import { keysOf, maySee } from '../../lib/access.ts';
 import { fillQdrant, searchQdrant } from '../../lib/guard.ts';
 

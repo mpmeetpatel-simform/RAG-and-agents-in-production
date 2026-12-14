@@ -17,7 +17,7 @@ limit ${k};`;
 export function pgCopy(store: Store) {
   const schema = store.name, table = `${schema}.chunks`; // ch03.chunks
   let copied: string | null = null;                       // what the copy was made from, last time
-  let busy: Promise<void> | null = null;                  // one copy at a time
+  let queue: Promise<unknown> = Promise.resolve();        // one check-and-copy at a time
 
   /** Ids, files and fingerprints in Qdrant now: if this changes, the copy is old. */
   const version = async () => (await store.all(false)).map(p => `${p.id} ${p.payload.path} ${p.payload.hash}`).sort().join('\n');
@@ -39,11 +39,14 @@ export function pgCopy(store: Store) {
   }
 
   /** Make sure Postgres holds what Qdrant holds. Returns how many chunks it holds. */
-  async function sync() {
-    while (busy) await busy;
-    const now = await version();
-    if (now !== copied) { busy = copy(now).finally(() => { busy = null; }); await busy; }
-    return now ? now.split('\n').length : 0;
+  function sync(): Promise<number> {
+    const run = queue.then(async () => {
+      const now = await version();
+      if (now !== copied) await copy(now);
+      return now ? now.split('\n').length : 0;
+    });
+    queue = run.catch(() => {}); // a failed copy doesn't block the next one
+    return run;
   }
 
   /** The k chunks nearest to the vector, as Postgres finds them. */

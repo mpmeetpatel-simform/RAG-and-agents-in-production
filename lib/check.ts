@@ -9,6 +9,8 @@
 /** What the tools brought back during one run. */
 export type Got = { failed: number; pages: number[]; links: string[] };
 export const nothing = (): Got => ({ failed: 0, pages: [], links: [] });
+/** A tool failed and nothing at all came back: no answer can rest on anything. */
+export const nothingCameBack = (got: Got) => got.failed > 0 && !got.pages.length && !got.links.length;
 
 export const citations = (answer: string) => [...new Set([...answer.matchAll(/\[(\d+)\]/g)].map(m => Number(m[1])))];
 export const linksIn = (answer: string) => [...new Set([...answer.matchAll(/https?:\/\/[^\s)\]>"']+/g)].map(m => m[0].replace(/[.,;:]+$/, '')))];
@@ -19,7 +21,7 @@ const plain = (url: string) => url.replace(/#.*$/, '').replace(/\/+$/, '').repla
 /** Every problem with this answer. None = it may be sent. */
 export function check(answer: string, got: Got): string[] {
   const problems: string[] = [];
-  if (got.failed > 0 && !got.pages.length && !got.links.length) problems.push(`a tool failed ${got.failed === 1 ? 'once' : `${got.failed} times`} and nothing came back`);
+  if (nothingCameBack(got)) problems.push(`a tool failed ${got.failed === 1 ? 'once' : `${got.failed} times`} and nothing came back`);
   for (const n of citations(answer)) if (!got.pages.includes(n)) problems.push(`[${n}] is not a page any search returned`);
   for (const url of linksIn(answer)) if (!got.links.some(l => plain(l) === plain(url))) problems.push(`${url} was never found or opened`);
   return problems;

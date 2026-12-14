@@ -8,8 +8,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { highlightLines } from '../highlight.ts';
 import { Timeline, useAgent } from '../pg6.tsx';
-import { Bubble, GrowingCode, Label, type CodeLine } from './agents.tsx';
-import { ErrorNote, Kind, Seg, Walk } from './kit.tsx';
+import { GrowingCode, type CodeLine } from './agents.tsx';
+import { Bubble, ErrorNote, Kind, Label, postLines, Seg, Walk } from './kit.tsx';
 
 /** Code with some lines marked (`mark`) and some faded (`dim`). */
 function Code({ text, mark = [], dim = false }: { text: string; mark?: number[]; dim?: boolean }) {
@@ -36,20 +36,9 @@ function useLines<T>() {
     const ctl = (stop.current = new AbortController());
     setRows([]); setError(null); setBusy(true);
     try {
-      const res = await fetch(url, { method: 'POST', body: JSON.stringify(body), signal: ctl.signal });
-      if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
-      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-      let rest = '';
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        const lines = (rest + value).split('\n');
-        rest = lines.pop()!;
-        for (const l of lines.filter(Boolean)) {
-          const o = JSON.parse(l);
-          if (o.type === 'error') setError(o.error); else setRows(prev => [...prev, o]);
-        }
-      }
+      await postLines<T & { type?: string; error?: string }>(url, body, ctl.signal, got => {
+        for (const o of got) if (o.type === 'error') setError(o.error!); else setRows(prev => [...prev, o]);
+      });
     } catch (e) { if (!ctl.signal.aborted) setError((e as Error).message); }
     if (stop.current === ctl) setBusy(false);
   }
@@ -228,10 +217,10 @@ export function TheCheck() {
           {ran && !check && <span className="muted rise" style={{ fontSize: 12 }}>No harness: nothing checked the answer. It went out as the LLM wrote it.</span>}
         </div>
         <div style={{ minWidth: 0 }}>
-          {a.run.error ? <ErrorNote error={a.run.error} what={agent === 'simai' ? 'Postgres and the Embedder (and press Index in Playground → 7 · Agentic RAG)' : 'chat model'} />
+          {a.run.error ? <ErrorNote error={a.run.error} what={agent === 'simai' ? 'Postgres and the Embedder (and press Index in Playground → 6 · Agentic RAG)' : 'chat model'} />
             : a.run.start || a.busy ? <Timeline run={a.run} busy={a.busy} compact />
             : <span className="muted">{ASK[agent].who}: “{ASK[agent].question}” Press Run.</span>}
-          {blocked && <p className="muted" style={{ fontSize: 12 }}>{agent === 'simai' ? 'SimAI needs chapter 6’s files: Playground → 7 · Agentic RAG → Index.' : 'A working web search needs a TinyFish key: Setup → Web search → TinyFish. “Tool down” needs none.'}</p>}
+          {blocked && <p className="muted" style={{ fontSize: 12 }}>{agent === 'simai' ? 'SimAI needs chapter 6’s files: Playground → 6 · Agentic RAG → Index.' : 'A working web search needs a TinyFish key: Setup → Web search → TinyFish. “Tool down” needs none.'}</p>}
         </div>
       </div>
       <div className="ctrl">

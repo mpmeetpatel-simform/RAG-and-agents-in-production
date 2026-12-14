@@ -68,6 +68,31 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
 export const Bar = ({ value, dim }: { value: number; dim?: boolean }) =>
   <div className={`bar ${dim ? 'dim' : ''}`}><i style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} /></div>;
 
+/** POST JSON to the app's API; throws the server's error message. */
+export const post = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error ?? r.statusText); return d; });
+
+/** POST, then hand over the JSON objects the server writes, one per line, as they arrive. */
+export async function postLines<T>(url: string, body: unknown, signal: AbortSignal, onLines: (got: T[]) => void) {
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify(body), signal });
+  if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error ?? res.statusText);
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    const lines = (rest + value).split('\n');
+    rest = lines.pop()!;
+    const got = lines.filter(Boolean).map(l => JSON.parse(l) as T);
+    if (got.length) onLines(got);
+  }
+}
+
+/** A chat bubble: the person on the right, SimAI (`bot`) on the left. */
+export const Bubble = ({ children, bot }: { children: ReactNode; bot?: boolean }) =>
+  <div className="doc rise" style={{ fontSize: 13.5, padding: '7px 12px', justifySelf: bot ? 'start' : 'end', maxWidth: '90%', ...(bot ? { background: 'var(--foreground)', color: 'var(--background)' } : {}) }}>{children}</div>;
+export const Label = ({ children }: { children: ReactNode }) => <span className="tag" style={{ justifySelf: 'start' }}>{children}</span>;
+
 /** POST to the app's API, debounced; for visuals that use the real models. */
 export function useApi<T>(path: string, body: unknown, delay = 300): { data: T | null; error: string | null; loading: boolean } {
   const [state, setState] = useState<{ data: T | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: true });

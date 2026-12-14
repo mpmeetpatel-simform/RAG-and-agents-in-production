@@ -8,12 +8,9 @@
 import { useState, type ReactNode } from 'react';
 import { highlightLines } from '../highlight.ts';
 import { Needed, Timeline, useAgent, useInfo6, type Page } from '../pg6.tsx';
-import { ErrorNote, Kind, Seg, Walk } from './kit.tsx';
+import { Bubble, ErrorNote, Kind, Label, Seg, Walk } from './kit.tsx';
 
-export const Bubble = ({ children, bot }: { children: ReactNode; bot?: boolean }) =>
-  <div className="doc rise" style={{ fontSize: 13.5, padding: '7px 12px', justifySelf: bot ? 'start' : 'end', maxWidth: '90%', ...(bot ? { background: 'var(--foreground)', color: 'var(--background)' } : {}) }}>{children}</div>;
-export const Label = ({ children }: { children: ReactNode }) => <span className="tag" style={{ justifySelf: 'start' }}>{children}</span>;
-const NOT_INDEXED = 'Postgres and the Embedder (and press Index in Playground → 7 · Agentic RAG)';
+const NOT_INDEXED = 'Postgres and the Embedder (and press Index in Playground → 6 · Agentic RAG)';
 
 // ================================================================ 1. Sam asks: one search
 export function SamsQuestion() {

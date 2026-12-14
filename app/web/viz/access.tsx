@@ -7,7 +7,7 @@
 //   meeras-test     “What does Leo earn?”, asked by five people and someone logged out, v2 vs v3 (live)
 import { Lock } from 'lucide-react';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { ErrorNote, Kind, Seg, useApi, Walk } from './kit.tsx';
+import { Bubble, ErrorNote, Kind, Label, post, Seg, useApi, Walk } from './kit.tsx';
 
 type Person = { id: string; name: string; team: string; keys: string[] };
 type Access = { people: Person[]; special: { path: string; allowed: string[] }[]; others: number };
@@ -20,17 +20,12 @@ const word = (k: string) => WORD[k] ?? k.replace('user:', '').replace(/^./, c =>
 const NAME: Record<string, string> = {
   'drive/payslips/leo-costa-2026-01.md': 'Leo’s payslip', 'simform/salary-bands-2026.xlsx': 'Salary bands', 'drive/it/admin-runbook.md': 'IT admin guide',
 };
-const post = (url: string, body: unknown) => fetch(url, { method: 'POST', body: JSON.stringify(body) })
-  .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error ?? r.statusText); return d; });
 const usePeople = () => {
   const [data, setData] = useState<Access | { error: string } | null>(null);
   useEffect(() => { fetch('/api/ch5').then(r => r.json()).then(setData, e => setData({ error: String(e) })); }, []);
   return data;
 };
 
-const Bubble = ({ children, bot }: { children: ReactNode; bot?: boolean }) =>
-  <div className="doc rise" style={{ fontSize: 13.5, padding: '7px 12px', justifySelf: bot ? 'start' : 'end', maxWidth: '85%', ...(bot ? { background: 'var(--foreground)', color: 'var(--background)' } : {}) }}>{children}</div>;
-const Label = ({ children }: { children: ReactNode }) => <span className="tag" style={{ justifySelf: "start" }}>{children}</span>;
 const Verdict = ({ children }: { children: ReactNode }) => <b style={{ fontSize: 13.5 }}>{children}</b>;
 /** One page SimAI read. Locked: the person asking may not see it. */
 function Page({ hit, keys, gone, i = 0 }: { hit: Hit; keys: string[]; gone?: boolean; i?: number }) {

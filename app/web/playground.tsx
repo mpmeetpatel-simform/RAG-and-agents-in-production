@@ -8,7 +8,7 @@
 import { Copy, Pencil, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Chat, type Chapter, type Hit, type useChat } from './chat.tsx';
-import { Range, Seg } from './viz/kit.tsx';
+import { post, Range, Seg } from './viz/kit.tsx';
 import { AccessPlayground } from './pg5.tsx';
 import { AgenticPlayground, WebAgentPlayground } from './pg6.tsx';
 
@@ -65,9 +65,6 @@ function outcome(r: Row): [string, string] {
     case 'failed': return [`failed · ${l.reason} · ${many(l.tries, 'try', 'tries')}`, RED];
   }
 }
-
-const post = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
-  .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error ?? r.statusText); return d; });
 
 function Files() {
   const [snap, setSnap] = useState<Snap | { error: string } | null>(null);
