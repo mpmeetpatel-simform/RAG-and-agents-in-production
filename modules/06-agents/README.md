@@ -61,4 +61,4 @@ agentic-rag
 simai 6
 ```
 
-SimAI is **v4**: it answers questions that need several lookups. Look at what you wrote around the LLM to get there: its instructions, one tool, the keys from the login, a step limit, numbered pages. None of that is the model, and it decides how well the agent does. It has a name: **the harness**.
+SimAI is **v4**: it answers questions that need several lookups. Then Tomás's team asks about error **E-4417**, the VPN server. The right page comes first, but **E-4471** (an expired certificate) is only **0.03** behind it. To a search by meaning, two codes with the same digits look almost the same.

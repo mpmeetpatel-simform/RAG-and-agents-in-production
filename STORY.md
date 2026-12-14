@@ -103,21 +103,13 @@ Ends with **SimAI v3**. Next problem: Sam asks “Who on my team is off next wee
 |---|---|---|---|
 | 7 | Agents & agentic search | First what an agent is (the AI SDK's streamText with tools and `stopWhen: isLoopFinished()`: an LLM, instructions, tools, a loop) and a web agent. Then Sam asks his question: v3's one search brings back 0 of the 7 pages the answer needs, and says “I don't know”. SimAI v4, the same agent with search_files, looks up Sam's team, each lead's leave, then the release, and finds the clash: Ravi owns release 4.2 and is off that week. Aman asks the same and never sees the leave list | What an agent is (an LLM in a loop with tools; the LLM writes a request, your code runs it); fixed steps vs the LLM picking; a tool = name, description, fields; the step limit; a web agent with the AI SDK and TinyFish; agentic RAG; the LLM writes the query, the code adds the keys; an agent can stop too early (five names in one search) |
 
-Ends with **SimAI v4**. Next: everything written around the LLM in this chapter has a name, the harness.
-
-### Part 6 · The harness (chapter 7, written)
-
-Two slides, no code and no new SimAI version.
-
-| # | Chapter | What happens in the story | What you learn |
-|---|---|---|---|
-| 8 | Harness engineering | Nothing new happens: the chapter names what chapter 6 already built | Agent = model + harness: what it's told, what it can use, what it may see, how long it runs, what comes back, each shown in SimAI v4; LangChain's same-model, harness-only gain (52.8 → 66.5 on Terminal Bench 2.0, a fact with its source); harness engineering as a loop: run it, read what it did, change the harness so the mistake can't come back, ask again (chapter 6's “one person per search” was one); a harness makes the same model do the job right more often; it isn't a filter on output |
+Ends with **SimAI v4**. Next problem: Tomás's team asks about error E-4417. The right page comes first, but E-4471 is only 0.03 behind it: to a search by meaning, codes with the same digits look almost the same.
 
 ### What comes next
 
-Decided one chapter at a time. Nothing after chapter 7 is planned here until it is agreed.
+Decided one chapter at a time. Nothing after chapter 6 is planned here until it is agreed.
 
-Agreed so far: search quality (hybrid, reranking) is chapter 8, when the searches show an exact term being missed or nearly missed. Its opening: Tomás's team asks about error E-4417; the right page comes first, but E-4471 is only 0.03 behind it. To a search by meaning, codes with the same digits look almost the same. Every tool an agent uses runs as the person asking (chapter 5's rule). Answers come only from Simform's files, never from the model's own knowledge.
+Agreed so far: search quality (hybrid, reranking) is chapter 7, opening on chapter 6's next problem (E-4417 nearly missed). Every tool an agent uses runs as the person asking (chapter 5's rule). Answers come only from Simform's files, never from the model's own knowledge.
 
 ## The answer key grows with the story
 

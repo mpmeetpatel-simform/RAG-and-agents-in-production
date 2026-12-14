@@ -110,7 +110,7 @@ One continuous engineering story. You build **SimAI**, an assistant for **Simfor
 
 Chapters 1–5 are written. Later chapters are decided one at a time and added here once agreed.
 
-Folders are `modules/01-…` to `modules/07-…` (later chapters will be added a new way); the folder number is the chapter number. The “Chapter” column in `SCOREBOARD.md` uses the same numbers.
+Folders are `modules/01-…` to `modules/06-…` (later chapters will be added a new way); the folder number is the chapter number. The “Chapter” column in `SCOREBOARD.md` uses the same numbers.
 
 ---
 
